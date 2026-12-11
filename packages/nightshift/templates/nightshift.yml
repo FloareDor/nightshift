@@ -109,6 +109,8 @@ jobs:
           NIGHTSHIFT_TEST_CMD: ${{ vars.NIGHTSHIFT_TEST_CMD }}
           NIGHTSHIFT_DEPLOYMENTS: ${{ needs.triage.outputs.deployments }}
       - uses: actions/upload-artifact@v4
+        # also on failure: a missing model key still leaves a result explaining it
+        if: always()
         with:
           name: nightshift-result
           path: ${{ runner.temp }}/nightshift-result

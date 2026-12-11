@@ -15,7 +15,7 @@ import { analyze, commitSubjectOf, investigate, publish, triage, type Analysis }
 import { postSlack, slackMessage } from "./slack.js";
 import { parseDeployments, readEventFile } from "./event.js";
 import { GitHub } from "./github.js";
-import { resolveEngine } from "./model.js";
+import { missingKey, resolveEngine } from "./model.js";
 import { init, terminalIO } from "./init.js";
 import { fetchVercelContext, parseVercelContext, type VercelContext } from "./vercel.js";
 
@@ -147,6 +147,18 @@ async function main() {
 
     case "investigate": {
       const e = event();
+      const noKey = env.GITHUB_ACTIONS === "true" ? missingKey() : undefined;
+      if (noKey) {
+        // still write a result, so the publish job puts the reason on the issue (and in Slack)
+        const dir = resultDir(values.out);
+        mkdirSync(dir, { recursive: true });
+        const finding = { verdict: "unsure", title: `${e.name} on ${e.routePath ?? e.path}`, summary: noKey, why: "nightshift has no model key yet, so it could not investigate.", rootCause: "not investigated", evidence: [], confidence: 0 };
+        writeFileSync(join(dir, "analysis.json"), JSON.stringify({ finding, steps: 0, tokens: 0, trace: [] }, null, 2));
+        writeFileSync(join(dir, "fix.patch"), "");
+        console.error(`nightshift: ${noKey}`);
+        process.exitCode = 1;
+        return;
+      }
       const analysis = await analyze({
         event: e,
         cwd,

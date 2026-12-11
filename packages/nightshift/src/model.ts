@@ -36,3 +36,26 @@ export function defaultSpec(env: NodeJS.ProcessEnv = process.env): string {
   if (!env.ANTHROPIC_API_KEY && env.AI_GATEWAY_API_KEY) return "gateway:anthropic/claude-sonnet-5.5";
   return DEFAULT_MODEL;
 }
+
+/**
+ * The credential a model spec needs, if it is missing. Checked in GitHub Actions before the
+ * investigation starts, so a forgotten secret gives a clear message instead of a provider error.
+ */
+export function missingKey(env: NodeJS.ProcessEnv = process.env): string | undefined {
+  const spec = env.NIGHTSHIFT_MODEL || defaultSpec(env);
+  const provider = spec.split(":")[0];
+  const need: Record<string, string[]> = {
+    anthropic: ["ANTHROPIC_API_KEY"],
+    openai: ["OPENAI_API_KEY"],
+    gateway: ["AI_GATEWAY_API_KEY", "VERCEL_OIDC_TOKEN"],
+    "claude-code": ["CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY"],
+  };
+  const names = need[provider];
+  if (!names || names.some((n) => env[n])) return undefined;
+  const nothing = !["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "AI_GATEWAY_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN"].some((n) => env[n]);
+  return (
+    (nothing ? "No model key is set, so nothing was investigated." : `NIGHTSHIFT_MODEL is "${spec}" but ${names[0]} is not set.`) +
+    " Add a repository secret (Settings > Secrets and variables > Actions): ANTHROPIC_API_KEY, OPENAI_API_KEY or AI_GATEWAY_API_KEY," +
+    " or use your Claude plan: run `claude setup-token` and save the token as CLAUDE_CODE_OAUTH_TOKEN."
+  );
+}
