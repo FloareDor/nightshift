@@ -14,7 +14,7 @@ import notCode from "./data/slack-notcode.json";
 import bench from "./data/bench.json";
 import { CUT, FADE, local, BEAT } from "./beats";
 import { Card, Caret, Line, MONO, Note, Owl, SANS, T, typed, useAt, useEyes, useRise, Wordmark } from "./ui";
-import { Arrow, Burst, CHALK, HAND, Marked, Moon, OwlSketch, Padlock, Sketch, Star, Tick, Zzz, useDraw } from "./sketch";
+import { Arrow, Burst, CHALK, HAND, Moon, OwlSketch, Sketch, Star, Tick, Zzz, useDraw } from "./sketch";
 
 const center: React.CSSProperties = { alignItems: "center", justifyContent: "center" };
 const REAL = "real run"; // model and run details stay in src/data for anyone who checks
@@ -116,7 +116,7 @@ export function Awake() {
           <OwlSketch size={230} open={eyes} look={look} seed={25} />
         </div>
         <div style={{ opacity: tag, ...word }}>
-          nightshift <Marked kind="underline" at={local(CUT.awake, 7)} dur={8}>wakes up.</Marked>
+          nightshift wakes up.
         </div>
       </div>
     </AbsoluteFill>
@@ -207,7 +207,7 @@ export function Reads() {
               return (
                 <div key={sha} style={{ padding: "14px 12px", borderRadius: 10, background: isC ? `rgba(245,165,36,${0.1 * culprit})` : "transparent", display: "flex", gap: 14, alignItems: "baseline" }}>
                   {isC ? (
-                    <Marked kind="circle" at={ROW0 + culpritRow * GAP + 10} dur={9}><span style={{ fontFamily: MONO, fontSize: 19, color: culprit > 0.5 ? T.amber : T.dim }}>{sha}</span></Marked>
+                    <span style={{ fontFamily: MONO, fontSize: 19, color: culprit > 0.5 ? T.amber : T.dim }}>{sha}</span>
                   ) : (
                     <span style={{ fontFamily: MONO, fontSize: 19, color: T.dim }}>{sha}</span>
                   )}
@@ -236,7 +236,7 @@ export function NotWhere() {
   return (
     <AbsoluteFill style={{ ...center, gap: 90, paddingBottom: 140 }}>
       <Line size={72}>
-        The bug <Marked kind="underline" at={local(CUT.notWhere, 1)} dur={8}>isn't</Marked> where it crashed.
+        The bug isn't where it crashed.
       </Line>
       <div style={{ position: "relative", display: "flex", gap: 60, alignItems: "stretch" }}>
         <Sketch w={1380} h={10} style={{ position: "absolute", left: 0, top: "100%" }}>
@@ -253,7 +253,7 @@ export function NotWhere() {
           <div style={{ padding: "26px 30px", fontFamily: MONO, fontSize: 26, color: T.dim }}>
             data/coupons.json
             <div style={{ color: T.paper, marginTop: 10 }}>
-              "type": <Marked kind="circle" at={local(CUT.notWhere, 5)} dur={9}><span style={{ color: T.amber }}>"percentage"</span></Marked>
+              "type": <span style={{ color: T.amber }}>"percentage"</span>
               <span style={{ color: T.faint }}>{"  // code expects \"percent\""}</span>
             </div>
           </div>
@@ -293,7 +293,7 @@ export function Proves() {
         </Card>
       </div>
       <div style={{ fontFamily: HAND, fontWeight: 600, fontSize: 46, color: CHALK, ...c }}>
-        <Marked kind="underline" at={local(CUT.proves, 6)} dur={8}>Checked by nightshift.</Marked> <span style={{ color: T.dim }}>Not claimed by the model.</span>
+        Checked by nightshift. <span style={{ color: T.dim }}>Not claimed by the model.</span>
       </div>
       <div style={{ position: "absolute", left: 110, bottom: 40, transform: `rotate(${nod}deg)`, transformOrigin: "50% 90%", opacity: owl }}>
         <OwlSketch size={120} look={0.6} seed={29} />
@@ -353,7 +353,7 @@ function Mrkdwn({ text, hi }: { text: string; hi?: Hi }) {
         ) : hi && p.includes(hi.text) ? (
           <span key={i}>
             {unesc(p.slice(0, p.indexOf(hi.text)))}
-            <Marked kind="circle" at={hi.at} dur={10}><span style={{ color: T.paper }}>{hi.text}</span></Marked>
+            <span style={{ color: T.paper }}>{hi.text}</span>
             {unesc(p.slice(p.indexOf(hi.text) + hi.text.length))}
           </span>
         ) : (
@@ -475,39 +475,34 @@ export function NotCode() {
   );
 }
 
-/* 9 ─ Yours to change: the whole thing is one workflow file in your repo */
-const JOBS: Array<[string, string, string]> = [
-  ["triage:", "opens an issue", ""],
-  ["investigate:", "one agent, five tools", "# your Claude plan or an API key"],
-  ["publish:", "a PR only if the test passes", ""],
+/* 9 ─ A simple agent you can build on: the real five tools */
+const TOOLS: Array<[string, string]> = [
+  ["bash", "run git, tests, anything (no credentials)"],
+  ["read_file", "read the code"],
+  ["write_file", "write the test and the fix"],
+  ["logs", "search production logs"],
+  ["finish", "report: fix, diagnosis, or not a code bug"],
 ];
 export function Yours() {
   const card = useRise(local(CUT.yours, 1));
   const tuck = useAt(local(CUT.yours, 4), 12);
   return (
-    <AbsoluteFill style={{ ...center, gap: 56 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 26 }}>
-        <Padlock size={86} at={local(CUT.yours, 1)} />
-        <Line size={72}>Runs in your GitHub Actions.</Line>
-      </div>
+    <AbsoluteFill style={{ ...center, gap: 50 }}>
+      <Line size={72}>A simple agent. Five tools.</Line>
       <div style={{ position: "relative", ...card }}>
       <div style={{ position: "absolute", right: -56, top: -78, zIndex: 0, transform: `rotate(16deg) translateY(${(1 - tuck) * 70}px)` }}>
         <OwlSketch size={120} look={-0.7} lookY={0.5} seed={37} />
       </div>
-      <Card label=".github/workflows/nightshift.yml" tilt={0.5} style={{ width: 1300, zIndex: 1 }}>
-        <div style={{ padding: "18px 30px 24px" }}>
-          {JOBS.map(([job, what, note], i) => (
-            <div key={job} style={{ display: "flex", fontFamily: MONO, fontSize: 26, lineHeight: "60px", ...useRise(local(CUT.yours, 2 + i)) }}>
-              <span style={{ width: 240, flexShrink: 0, color: T.paper }}>{job}</span>
-              <span style={{ width: 470, flexShrink: 0, color: T.amber }}>{what}</span>
-              <span style={{ color: T.faint, whiteSpace: "nowrap" }}>{note}</span>
+      <Card label="nightshift/src/agent/tools.ts" tilt={0.5} style={{ width: 1200, zIndex: 1 }}>
+        <div style={{ padding: "14px 30px 20px" }}>
+          {TOOLS.map(([name, what], i) => (
+            <div key={name} style={{ display: "flex", fontFamily: MONO, fontSize: 26, lineHeight: "52px", ...useRise(local(CUT.yours, 1.5 + i * 0.6)) }}>
+              <span style={{ width: 240, flexShrink: 0, color: T.amber }}>{name}</span>
+              <span style={{ color: T.paper, whiteSpace: "nowrap" }}>{what}</span>
             </div>
           ))}
         </div>
       </Card>
-      </div>
-      <div style={{ fontFamily: HAND, fontWeight: 600, fontSize: 44, color: T.dim, ...useRise(local(CUT.yours, 5)) }}>
-        Your Claude plan or an API key. About 2,700 lines of TypeScript.
       </div>
     </AbsoluteFill>
   );
