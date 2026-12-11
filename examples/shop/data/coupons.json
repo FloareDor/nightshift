@@ -1,0 +1,5 @@
+[
+  { "code": "FIVEOFF", "type": "fixed", "amount": 5 },
+  { "code": "WELCOME", "type": "fixed", "amount": 10 },
+  { "code": "SAVE10", "type": "percentage", "percent": 10 }
+]
