@@ -116,7 +116,7 @@ export function Awake() {
           <OwlSketch size={230} open={eyes} look={look} seed={25} />
         </div>
         <div style={{ opacity: tag, ...word }}>
-          nightshift <Marked kind="underline" at={local(CUT.awake, 7)} dur={8}>isn't.</Marked>
+          nightshift <Marked kind="underline" at={local(CUT.awake, 7)} dur={8}>wakes up.</Marked>
         </div>
       </div>
     </AbsoluteFill>
@@ -169,7 +169,7 @@ export function Reads() {
   const peek = useAt(local(CUT.reads, 3), 14);
   return (
     <AbsoluteFill style={{ padding: "110px 120px" }}>
-      <Line size={64}>It reads the code and the history.</Line>
+      <Line size={64}>It reads the trace, the code and recent commits.</Line>
       <div style={{ display: "flex", gap: 32, marginTop: 100 }}>
         <div style={{ position: "relative", flex: 1.5, display: "flex", ...a }}>
         <div style={{ position: "absolute", right: 70, top: -82, zIndex: 0, transform: `translateY(${(1 - peek) * 70}px)`, opacity: peek }}>
@@ -283,7 +283,7 @@ export function Proves() {
   const nod = f > n0 ? Math.sin((f - n0) / 3) * 9 * Math.exp(-(f - n0) / 14) : 0;
   return (
     <AbsoluteFill style={{ ...center, gap: 64 }}>
-      <Line size={72}>It proves the fix.</Line>
+      <Line size={72}>A failing test first. Then the fix.</Line>
       <div style={{ display: "flex", gap: 28 }}>
         <Card label="without the fix" tone={T.red} tilt={-0.8} style={{ width: 640, ...a }}>
           <ProofBody lines={proof("without")} head="FAIL" color={T.red} mark={<Tick cross color={T.red} size={64} at={local(CUT.proves, 2)} />} />
@@ -467,7 +467,7 @@ export function NotCode() {
           <OwlSketch size={110} arms={arms} look={0.4} seed={35} />
         </div>
         <Line size={68}>Not a code bug?</Line>
-        <Line size={68} delay={10} color={T.dim}>It says so.</Line>
+        <Line size={68} delay={10} color={T.dim}>It says so. No PR.</Line>
       </div>
       <SlackCard msg={notCode} scale={1.6} start={local(CUT.notCode, 1)} width={1640} time="3:14 AM" tilt={-0.4} hi={{ text: "50 min before the error", at: local(CUT.notCode, 7) }} />
       <Note>{REAL}</Note>
@@ -477,8 +477,8 @@ export function NotCode() {
 
 /* 9 ─ Yours to change */
 const KNOBS: Array<[string, string, string]> = [
-  ["AI_GATEWAY_API_KEY", "your key", "or Anthropic / OpenAI"],
-  ["NIGHTSHIFT_MODEL", "gateway:openai/gpt-5.1", "any model you like"],
+  ["CLAUDE_CODE_OAUTH_TOKEN", "your Claude plan", "or an API key"],
+  ["NIGHTSHIFT_MODEL", "claude-code", "or any model"],
   ["NIGHTSHIFT_TEST_CMD", "npm test", "how it proves a fix"],
 ];
 export function Yours() {
@@ -488,7 +488,7 @@ export function Yours() {
     <AbsoluteFill style={{ ...center, gap: 56 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 26 }}>
         <Padlock size={86} at={local(CUT.yours, 1)} />
-        <Line size={72}>Your key. Your model. Your Actions.</Line>
+        <Line size={72}>Runs in your GitHub Actions.</Line>
       </div>
       <div style={{ position: "relative", ...card }}>
       <div style={{ position: "absolute", right: -56, top: -78, zIndex: 0, transform: `rotate(16deg) translateY(${(1 - tuck) * 70}px)` }}>
@@ -506,7 +506,7 @@ export function Yours() {
         </div>
       </Card>
       </div>
-      <div style={{ fontFamily: HAND, fontWeight: 600, fontSize: 44, color: T.dim, ...useRise(local(CUT.yours, 5)) }}>No server, no account. About 2,500 lines of TypeScript you can read.</div>
+      <div style={{ fontFamily: HAND, fontWeight: 600, fontSize: 44, color: T.dim, ...useRise(local(CUT.yours, 5)) }}>Your Claude plan or an API key. About 2,700 lines of TypeScript.</div>
     </AbsoluteFill>
   );
 }
@@ -531,7 +531,7 @@ export function Cta() {
         <OwlSketch size={130} draw={outline} fill={fill} open={open} seed={39} />
         <Wordmark size={110} />
       </div>
-      <div style={{ fontFamily: HAND, fontWeight: 600, fontSize: 48, color: T.dim, marginTop: 22, ...r1 }}>Open source on-call for Next.js. Runs in your GitHub Actions.</div>
+      <div style={{ fontFamily: HAND, fontWeight: 600, fontSize: 48, color: T.dim, marginTop: 22, ...r1 }}>An open-source on-call agent for Next.js.</div>
       <div style={{ marginTop: 52, fontFamily: MONO, fontSize: 38, color: T.paper, border: `1px solid ${T.line}`, background: T.surface, borderRadius: 12, padding: "20px 34px", minWidth: 500, ...r2 }}>
         <span style={{ color: T.faint }}>$ </span>
         {typed("npx nightshift init", f, 14, 1)}
