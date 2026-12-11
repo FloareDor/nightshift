@@ -6,7 +6,7 @@
 #   3. checkout: friendlier heading             <- live HEAD, unrelated
 #
 # Env NIGHTSHIFT_DEP=github:FloareDor/nightshift#release makes a repo you can push and run in Actions.
-# Then:  cd <dir> && ANTHROPIC_API_KEY=... npx nightshift run --event <this dir>/demo-event.json --dry-run
+# Then:  cd <dir> && ANTHROPIC_API_KEY=... npx nightshift-oncall run --event <this dir>/demo-event.json --dry-run
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")/.." && pwd)"
