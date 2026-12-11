@@ -9,6 +9,7 @@ import React from "react";
 import { AbsoluteFill, interpolate, useCurrentFrame } from "remotion";
 import analysis from "./data/analysis.json";
 import event from "./data/demo-event.json";
+import { CUT, local, BEAT } from "./beats";
 import { Card, Caret, Line, MONO, Note, Owl, Push, SANS, T, typed, useAt, useEyes, useRise, Wordmark } from "./ui";
 
 const center: React.CSSProperties = { alignItems: "center", justifyContent: "center" };
@@ -66,10 +67,11 @@ export function Down() {
 export function Awake() {
   const f = useCurrentFrame();
   const first = interpolate(f, [8, 22, 54, 64], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const eyes = useEyes(80);
-  const owlIn = useAt(60, 18);
-  const tag = useAt(96);
-  const look = interpolate(f, [108, 122], [0, -1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const open = local(CUT.awake, 18); // eyes open on the first kick
+  const eyes = useEyes(open);
+  const owlIn = useAt(open - 22, 18);
+  const tag = useAt(local(CUT.awake, 19));
+  const look = interpolate(f, [local(CUT.awake, 20), local(CUT.awake, 20) + 14], [0, -1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   return (
     <AbsoluteFill style={center}>
       <div style={{ position: "absolute", opacity: first, fontFamily: SANS, fontWeight: 600, fontSize: 84, letterSpacing: -3, color: T.paper }}>Your team is asleep.</div>
@@ -110,18 +112,18 @@ function rows(): Row[] {
 }
 
 const ROWS = rows();
-const GAP = 22;
-export const READ_FRAMES = 30 + ROWS.length * GAP + 70;
+const GAP = BEAT; // one trace row per beat
+const ROW0 = local(CUT.reads, 24);
 
 export function Reads() {
   const f = useCurrentFrame();
-  const shown = Math.min(ROWS.length, Math.max(0, Math.floor((f - 30) / GAP) + 1));
+  const shown = Math.min(ROWS.length, Math.max(0, Math.floor((f - ROW0) / GAP + 0.001) + 1));
   const culpritRow = ROWS.findIndex((r) => r.text.startsWith("git diff 01a3063"));
-  const culprit = useAt(30 + culpritRow * GAP + 8, 14);
+  const culprit = useAt(ROW0 + culpritRow * GAP + 8, 14);
   const H = 54;
   const visible = 10;
   const scroll = Math.max(0, shown - visible) * H;
-  const done = useAt(30 + ROWS.length * GAP + 6);
+  const done = useAt(ROW0 + ROWS.length * GAP + 6);
   const a = useRise(6);
   const b = useRise(16);
   return (
@@ -133,7 +135,7 @@ export function Reads() {
             <div style={{ height: H * visible, overflow: "hidden" }}>
               <div style={{ transform: `translateY(${-scroll}px)` }}>
                 {ROWS.slice(0, shown).map((r, i) => {
-                  const p = interpolate(f, [30 + i * GAP, 38 + i * GAP], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+                  const p = interpolate(f, [ROW0 + i * GAP, ROW0 + 8 + i * GAP], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
                   return (
                     <div key={i} style={{ height: H, display: "flex", flexDirection: "column", justifyContent: "center", opacity: p }}>
                       <div style={{ fontFamily: MONO, fontSize: 21, color: T.paper, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
@@ -178,8 +180,8 @@ export function Reads() {
 
 /* 5 ─ The bug isn't where it crashed */
 export function NotWhere() {
-  const a = useRise(18);
-  const b = useRise(34);
+  const a = useRise(local(CUT.notWhere, 43));
+  const b = useRise(local(CUT.notWhere, 44));
   return (
     <AbsoluteFill style={{ ...center, gap: 64 }}>
       <Line size={72}>The bug isn't where it crashed.</Line>
@@ -215,9 +217,9 @@ function proof(which: "without" | "with") {
 }
 
 export function Proves() {
-  const a = useRise(16);
-  const b = useRise(40);
-  const c = useRise(70);
+  const a = useRise(local(CUT.proves, 51));
+  const b = useRise(local(CUT.proves, 53));
+  const c = useRise(local(CUT.proves, 55));
   return (
     <AbsoluteFill style={{ ...center, gap: 64 }}>
       <Line size={72}>It proves the fix.</Line>

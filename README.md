@@ -1,3 +1,5 @@
+<img src="assets/logo.svg" width="64" alt="nightshift owl">
+
 # Nightshift
 
 Open source on-call agent for Next.js. When production throws, Nightshift finds the commit that caused it and opens a fix PR with a regression test. If the cause isn't code (an env var, a third-party outage, bad data), it says so instead of writing a fix.

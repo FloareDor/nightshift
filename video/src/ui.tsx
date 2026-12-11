@@ -61,19 +61,20 @@ export function Line({ children, delay = 0, size = 76, color = T.paper, style }:
  * The mark: a geometric owl. Paper face, ink eyes, amber irises.
  * `open` 0 = asleep (lids shut), 1 = awake.
  */
+/** The mark: V-browed head, two eyes, a beak. Nothing else. Same geometry as assets/mark.svg. */
+export const OWL_HEAD = "M14 12 L50 32 L86 12 V58 A36 36 0 0 1 14 58 Z";
 export function Owl({ size = 160, open = 1, look = 0 }: { size?: number; open?: number; look?: number }) {
-  const lid = Math.max(0.06, open);
+  const lid = Math.max(0.08, open);
   return (
     <svg width={size} height={size} viewBox="0 0 100 100">
-      <path d="M18 34 L24 10 L40 24 Q50 21 60 24 L76 10 L82 34 Q90 52 85 70 Q78 92 50 93 Q22 92 15 70 Q10 52 18 34 Z" fill={T.paper} />
-      {[36, 64].map((cx) => (
-        <g key={cx} transform={`translate(${cx} 50) scale(1 ${lid}) translate(${-cx} -50)`}>
-          <circle cx={cx} cy={50} r={13} fill={T.ink} />
-          <circle cx={cx + look * 3} cy={50} r={7.5} fill={T.amber} opacity={open > 0.15 ? 1 : 0} />
-          <circle cx={cx + look * 3.6} cy={50} r={3.2} fill={T.ink} opacity={open > 0.15 ? 1 : 0} />
+      <path d={OWL_HEAD} fill={T.paper} />
+      {[33, 67].map((cx) => (
+        <g key={cx} transform={`translate(${cx} 54) scale(1 ${lid}) translate(${-cx} -54)`}>
+          <circle cx={cx} cy={54} r={14} fill={T.ink} />
+          <circle cx={cx + look * 4.5} cy={54} r={5.5} fill={T.amber} opacity={open > 0.2 ? 1 : 0} />
         </g>
       ))}
-      <path d="M46 63 L54 63 L50 70 Z" fill={T.amber} />
+      <path d="M45 71 L55 71 L50 79 Z" fill={T.amber} />
     </svg>
   );
 }
