@@ -355,18 +355,6 @@ export function Slack() {
   );
 }
 
-/* 7c ─ what it's for */
-export function Customers() {
-  return (
-    <AbsoluteFill style={{ ...center, gap: 22 }}>
-      <Line size={72}>A tested fix is waiting</Line>
-      <Line size={72} delay={local(CUT.customers, 76) - 4} color={T.dim}>
-        before your customers notice.
-      </Line>
-    </AbsoluteFill>
-  );
-}
-
 /* 8 ─ Not a code bug? */
 export function NotCode() {
   return (

@@ -4,7 +4,7 @@ import { linearTiming, TransitionSeries } from "@remotion/transitions";
 import { fade } from "@remotion/transitions/fade";
 import { Stage } from "./ui";
 import { at, CUT, HOLD, sceneStart } from "./beats";
-import { Awake, Clock, Cta, Down, NotCode, NotWhere, OpensPR, Proves, Reads, Yours, Slack, Customers } from "./scenes";
+import { Awake, Clock, Cta, Down, NotCode, NotWhere, OpensPR, Proves, Reads, Yours, Slack } from "./scenes";
 
 const XFADE = 10;
 // [scene, beat its cut lands on]
@@ -17,7 +17,6 @@ const SCENES: Array<[React.FC, number]> = [
   [Proves, CUT.proves],
   [OpensPR, CUT.opensPR],
   [Slack, CUT.slack],
-  [Customers, CUT.customers],
   [NotCode, CUT.notCode],
   [Yours, CUT.yours],
   [Cta, CUT.cta],
