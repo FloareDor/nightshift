@@ -1,6 +1,6 @@
 /**
  * Script (one line of copy per screen):
- *   3:12 AM.  ·  Checkout is down.  ·  Your team is asleep. nightshift isn't.
+ *   3:12 AM.  ·  Checkout is down.  ·  You're asleep. nightshift isn't.
  *   It reads the code and the history.  ·  The bug isn't where it crashed.
  *   It proves the fix.  ·  Then it opens a PR.  ·  Not a code bug? It says so.  ·  CTA
  * Everything shown in the product shots comes from examples/shop/demo-run (a real run).
@@ -63,7 +63,7 @@ export function Down() {
   );
 }
 
-/* 3 ─ Your team is asleep. nightshift isn't. */
+/* 3 ─ You're asleep. nightshift isn't. */
 export function Awake() {
   const f = useCurrentFrame();
   const first = interpolate(f, [8, 22, 54, 64], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
@@ -74,7 +74,7 @@ export function Awake() {
   const look = interpolate(f, [local(CUT.awake, 20), local(CUT.awake, 20) + 14], [0, -1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   return (
     <AbsoluteFill style={center}>
-      <div style={{ position: "absolute", opacity: first, fontFamily: SANS, fontWeight: 600, fontSize: 84, letterSpacing: -3, color: T.paper }}>Your team is asleep.</div>
+      <div style={{ position: "absolute", opacity: first, fontFamily: SANS, fontWeight: 600, fontSize: 84, letterSpacing: -3, color: T.paper }}>You're asleep.</div>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 40, opacity: owlIn }}>
         <Owl size={220} open={eyes} look={look} />
         <div style={{ opacity: tag, fontFamily: SANS, fontWeight: 600, fontSize: 84, letterSpacing: -3, color: T.paper }}>nightshift isn't.</div>
@@ -305,7 +305,34 @@ export function NotCode() {
   );
 }
 
-/* 9 ─ CTA */
+/* 9 ─ Yours to change */
+const KNOBS: Array<[string, string, string]> = [
+  ["AI_GATEWAY_API_KEY", "your key", "or Anthropic / OpenAI"],
+  ["NIGHTSHIFT_MODEL", "gateway:openai/gpt-5.1", "any model you like"],
+  ["NIGHTSHIFT_TEST_CMD", "npm test", "how it proves a fix"],
+];
+export function Yours() {
+  const card = useRise(local(CUT.yours, 75));
+  return (
+    <AbsoluteFill style={{ ...center, gap: 56 }}>
+      <Line size={72}>Your key. Your model. Your Actions.</Line>
+      <Card label="repo settings · secrets and variables" style={{ width: 1300, ...card }}>
+        <div style={{ padding: "18px 30px 24px" }}>
+          {KNOBS.map(([k, v, why], i) => (
+            <div key={k} style={{ display: "flex", fontFamily: MONO, fontSize: 26, lineHeight: "60px", ...useRise(local(CUT.yours, 76 + i)) }}>
+              <span style={{ width: 400, flexShrink: 0, color: T.paper }}>{k}</span>
+              <span style={{ width: 430, flexShrink: 0, color: T.amber }}>{v}</span>
+              <span style={{ color: T.faint, whiteSpace: "nowrap" }}>{why}</span>
+            </div>
+          ))}
+        </div>
+      </Card>
+      <div style={{ fontFamily: SANS, fontSize: 30, color: T.dim, ...useRise(local(CUT.yours, 80)) }}>No server, no account. About 1,500 lines of TypeScript you can read.</div>
+    </AbsoluteFill>
+  );
+}
+
+/* 10 ─ CTA */
 export function Cta() {
   const f = useCurrentFrame();
   const eyes = useEyes(4);
@@ -320,7 +347,7 @@ export function Cta() {
         <Owl size={120} open={eyes} />
         <Wordmark size={110} />
       </div>
-      <div style={{ fontFamily: SANS, fontSize: 32, color: T.dim, marginTop: 26, ...r1 }}>Open source. Runs in your GitHub Actions.</div>
+      <div style={{ fontFamily: SANS, fontSize: 32, color: T.dim, marginTop: 26, ...r1 }}>A small open-source tool for Next.js. Fork it, change it.</div>
       <div style={{ marginTop: 60, fontFamily: MONO, fontSize: 34, color: T.paper, border: `1px solid ${T.line}`, background: T.surface, borderRadius: 12, padding: "20px 34px", minWidth: 460, ...r2 }}>
         <span style={{ color: T.faint }}>$ </span>
         {typed("npx nightshift init", f, 36, 1.5)}

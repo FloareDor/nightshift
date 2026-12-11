@@ -2,9 +2,9 @@
 
 # Nightshift
 
-Open source on-call agent for Next.js. When production throws, Nightshift finds the commit that caused it and opens a fix PR with a regression test. If the cause isn't code (an env var, a third-party outage, bad data), it says so instead of writing a fix.
+A small open-source on-call bot for Next.js, built to read, fork and tinker with. When production throws, Nightshift finds the commit that caused it and opens a fix PR with a regression test. If the cause isn't code (an env var, a third-party outage, bad data), it says so instead of writing a fix.
 
-No server, no dashboard. It runs in your GitHub Actions with your own model key.
+No server, no dashboard, no account. Bring your own model key (Anthropic, OpenAI, or Vercel AI Gateway for any model). It runs in your GitHub Actions, and the whole thing is about 1,500 lines of TypeScript.
 
 ```
 prod error ──> instrumentation.ts hook ──> repository_dispatch ──> GitHub Actions
