@@ -2,6 +2,8 @@
 
 # nightshift
 
+[![npm](https://img.shields.io/npm/v/nightshift-oncall)](https://www.npmjs.com/package/nightshift-oncall) [![ci](https://github.com/FloareDor/nightshift/actions/workflows/ci.yml/badge.svg)](https://github.com/FloareDor/nightshift/actions/workflows/ci.yml) [![license: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 **An open-source on-call agent for Next.js.** When production throws, nightshift finds the commit that caused it and opens a fix PR with a regression test. If the cause isn't code (an env var, a third-party outage, bad data), it says so instead of writing a fix.
 
 No server, no dashboard, no account. It runs in your GitHub Actions with your Claude plan or your own API key (Anthropic, OpenAI, or any model through Vercel AI Gateway). About 2,700 lines of TypeScript.
