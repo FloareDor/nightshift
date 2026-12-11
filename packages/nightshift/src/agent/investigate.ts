@@ -1,78 +1,74 @@
 import { generateText, hasToolCall, stepCountIs, type LanguageModel, type StopCondition } from "ai";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { exec } from "../exec.js";
-import { checkFix, type GateResult } from "../gate.js";
-import { GitHub } from "../github.js";
+import { changedFiles, checkFix, FORBIDDEN_PATH, fullDiff, type GateResult } from "../gate.js";
+import { GitHub, type Deployment } from "../github.js";
 import { postSlack } from "../slack.js";
 import type { ErrorEvent, Finding } from "../types.js";
 import { buildContext } from "./context.js";
 import { SYSTEM, userPrompt } from "./prompt.js";
 import { makeTools, type ToolState } from "./tools.js";
 
-export interface InvestigateOptions {
+export interface TriageResult {
+  /** Set when an open issue already covers this error group. */
+  skip: boolean;
+  issueNumber?: number;
+  issueUrl?: string;
+  regression: boolean;
+}
+
+/** One issue per error group. Open issue = already handled. Closed issue seen again = regression. */
+export async function triage(gh: GitHub, event: ErrorEvent, log: (m: string) => void = console.log): Promise<TriageResult> {
+  const existing = await gh.findIssue(event.fingerprint);
+  if (existing?.state === "open") {
+    await gh.comment(existing.number, `Seen again at ${event.at} on \`${event.path}\` (commit ${event.sha?.slice(0, 7) ?? "?"}). Already investigated, skipping.`);
+    log(`duplicate of #${existing.number}, skipping`);
+    return { skip: true, issueNumber: existing.number, issueUrl: existing.html_url, regression: false };
+  }
+  if (existing?.state === "closed") {
+    await gh.reopen(existing.number);
+    await gh.comment(existing.number, `Regression: this error came back at ${event.at} (commit ${event.sha?.slice(0, 7) ?? "?"}). Re-investigating.`);
+    return { skip: false, issueNumber: existing.number, issueUrl: existing.html_url, regression: true };
+  }
+  const issue = await gh.createIssue(issueTitle(event), issueBody(event));
+  return { skip: false, issueNumber: issue.number, issueUrl: issue.html_url, regression: false };
+}
+
+export interface AnalyzeOptions {
   event: ErrorEvent;
   cwd: string;
   model: LanguageModel;
-  repo?: string;
-  github?: GitHub;
-  /** Token used only by nightshift itself to push the fix branch (never given to the agent). */
-  pushToken?: string;
-  slackWebhook?: string;
+  deployments?: Deployment[];
   maxSteps?: number;
   maxTokens?: number;
-  /** Don't create issues, branches, PRs or Slack posts. Just print. */
-  dryRun?: boolean;
   log?: (msg: string) => void;
 }
 
-export interface InvestigateResult {
-  skipped?: "duplicate";
-  finding?: Finding;
+/** Everything the publish step needs. Serializable, so it can travel between jobs as an artifact. */
+export interface Analysis {
+  finding: Finding;
   gate?: GateResult;
-  prUrl?: string;
-  issueUrl?: string;
-  regression?: boolean;
+  /** Full, untruncated `git diff --binary` of what the agent changed (empty if nothing). */
+  patch: string;
   steps: number;
   tokens: number;
 }
 
-const MIN_CONFIDENCE_FOR_PR = 0.6;
+export const MIN_CONFIDENCE_FOR_PR = 0.6;
 
-export async function investigate(o: InvestigateOptions): Promise<InvestigateResult> {
+/** Runs the agent and the fix gate. Needs no GitHub credentials, and must not be given any. */
+export async function analyze(o: AnalyzeOptions): Promise<Analysis> {
   const log = o.log ?? ((m) => console.log(m));
   const { event, cwd } = o;
-  const gh = o.dryRun ? undefined : o.github;
 
-  // 1. Dedupe: one issue per error group. Open issue = already handled, just note it.
-  let issueNumber: number | undefined;
-  let issueUrl: string | undefined;
-  let regression = false;
-  if (gh) {
-    const existing = await gh.findIssue(event.fingerprint);
-    if (existing?.state === "open") {
-      await gh.comment(existing.number, `Seen again at ${event.at} on \`${event.path}\` (commit ${event.sha?.slice(0, 7) ?? "?"}). Already investigated, skipping.`);
-      log(`duplicate of #${existing.number}, skipping`);
-      return { skipped: "duplicate", issueUrl: existing.html_url, steps: 0, tokens: 0 };
-    }
-    if (existing?.state === "closed") {
-      regression = true;
-      await gh.reopen(existing.number);
-      await gh.comment(existing.number, `Regression: this error came back at ${event.at} (commit ${event.sha?.slice(0, 7) ?? "?"}). Re-investigating.`);
-      issueNumber = existing.number;
-      issueUrl = existing.html_url;
-    } else {
-      const issue = await gh.createIssue(issueTitle(event), issueBody(event));
-      issueNumber = issue.number;
-      issueUrl = issue.html_url;
-    }
-  }
+  // Prep work: timeline, live diff, where the frames live.
+  const ctx = await buildContext(event, cwd, o.deployments ?? []);
+  const base = (await exec("git rev-parse HEAD", { cwd })).out.trim();
 
-  // 2. Prep work: timeline, live diff, where the frames live.
-  const deployments = gh ? await gh.deployments() : [];
-  const ctx = await buildContext(event, cwd, deployments);
-
-  // 3. The agent: free to look, free to reason. Budget-capped.
+  // The agent: free to look, free to reason. Budget-capped.
   const state: ToolState = { written: new Set() };
   const maxTokens = o.maxTokens ?? 600_000;
   const overBudget: StopCondition<any> = ({ steps }) => steps.reduce((n, s) => n + (s.usage?.totalTokens ?? 0), 0) > maxTokens;
@@ -87,6 +83,9 @@ export async function investigate(o: InvestigateOptions): Promise<InvestigateRes
   const tokens = result.steps.reduce((n, s) => n + (s.usage?.totalTokens ?? 0), 0);
   log(`agent finished: ${result.steps.length} steps, ${tokens} tokens`);
 
+  // If the agent committed or switched branches, fold everything back into the working tree.
+  if (/^[0-9a-f]{40}$/.test(base)) await exec(`git reset -q --soft ${base} && git reset -q`, { cwd });
+
   let finding: Finding = state.finding ?? {
     verdict: "unsure",
     title: `${event.name} on ${event.routePath ?? event.path}`,
@@ -96,46 +95,169 @@ export async function investigate(o: InvestigateOptions): Promise<InvestigateRes
     confidence: 0,
   };
 
-  // 4. The gate. A "fix" has to prove itself or it becomes a diagnosis.
+  // The gate. A "fix" has to prove itself or it becomes a diagnosis.
   let gate: GateResult | undefined;
   if (finding.verdict === "fix") {
     gate = await checkFix(cwd);
-    if (finding.confidence < MIN_CONFIDENCE_FOR_PR) gate.reasons.push(`confidence ${finding.confidence} is below ${MIN_CONFIDENCE_FOR_PR}`), (gate.ok = false);
+    if (finding.confidence < MIN_CONFIDENCE_FOR_PR) {
+      gate.reasons.push(`confidence ${finding.confidence} is below ${MIN_CONFIDENCE_FOR_PR}`);
+      gate.ok = false;
+    }
     if (!gate.ok) {
       log(`fix rejected by gate: ${gate.reasons.join("; ")}`);
       finding = { ...finding, verdict: "diagnosis" };
     }
   } else if ((await exec("git status --porcelain", { cwd })).out.trim()) {
     // agent left changes behind without claiming a fix: keep them only as a suggested patch
-    gate = { ok: false, reasons: ["agent did not claim a fix"], changed: [], diff: (await exec("git add -A -N . && git diff", { cwd, maxOut: 20000 })).out, proof: "" };
+    gate = { ok: false, reasons: ["agent did not claim a fix"], changed: await changedFiles(cwd), diff: await fullDiff(cwd), proof: "" };
   }
 
-  // 5. Ship it.
+  return { finding, gate, patch: rawPatch(cwd), steps: result.steps.length, tokens };
+}
+
+export interface PublishOptions {
+  event: ErrorEvent;
+  analysis: Analysis;
+  /** Clean checkout of the same commit the analysis ran on (or the analysis checkout itself). */
+  cwd: string;
+  github: GitHub;
+  /** Client used to open the PR. Defaults to `github`. A PAT here makes the PR trigger CI. */
+  prGithub?: GitHub;
+  repo: string;
+  /** Token used only to push the fix branch. Never given to the agent. */
+  pushToken?: string;
+  issueNumber?: number;
+  issueUrl?: string;
+  regression?: boolean;
+  slackWebhook?: string;
+  log?: (msg: string) => void;
+}
+
+/**
+ * Opens the PR (if the gate passed) and reports. Runs no code from the repo:
+ * it only applies the patch, commits and pushes.
+ */
+export async function publish(o: PublishOptions): Promise<{ prUrl?: string; finding: Finding }> {
+  const log = o.log ?? ((m) => console.log(m));
+  const { event, analysis } = o;
+  let finding = analysis.finding;
+  const gate = analysis.gate;
+
   let prUrl: string | undefined;
-  if (finding.verdict === "fix" && gate?.ok && gh && o.repo && o.pushToken) {
+  if (finding.verdict === "fix" && gate?.ok && o.pushToken) {
     const branch = `nightshift/fix-${event.fingerprint}`;
-    const base = await gh.defaultBranch();
-    const commit = await exec(
-      `git checkout -B ${branch} && git add -A && git -c user.name="nightshift" -c user.email="nightshift@users.noreply.github.com" commit -m ${shq(`fix: ${finding.title}`)} && git push --force https://x-access-token:${o.pushToken}@github.com/${o.repo}.git HEAD:refs/heads/${branch}`,
-      { cwd, env: { ...process.env } },
-    );
+    const applied = await applyPatch(o.cwd, analysis.patch);
+    const base = await o.github.defaultBranch();
+    const commit = applied.ok
+      ? await exec(
+          `git checkout -q -B ${branch} && git add -A && git -c user.name="nightshift" -c user.email="nightshift@users.noreply.github.com" commit -q -m ${shq(`fix: ${finding.title}`)} && git push -q --force https://x-access-token:${o.pushToken}@github.com/${o.repo}.git HEAD:refs/heads/${branch}`,
+          { cwd: o.cwd, env: { ...process.env } },
+        )
+      : applied;
     if (commit.code === 0) {
-      const pr = await gh.createPull(branch, base, `fix: ${finding.title}`, prBody(event, finding, gate, issueNumber));
+      const pr = await (o.prGithub ?? o.github).createPull(branch, base, `fix: ${finding.title}`, prBody(event, finding, gate, o.issueNumber));
       prUrl = pr.html_url;
     } else {
       log(`push failed: ${commit.out.replaceAll(o.pushToken, "***").slice(0, 500)}`);
       finding = { ...finding, verdict: "diagnosis" };
-      gate.reasons.push("could not push the fix branch");
+      gate.ok = false;
+      gate.reasons.push(applied.ok ? "could not push the fix branch" : "could not apply the patch");
     }
+  } else if (finding.verdict === "fix" && gate?.ok) {
+    finding = { ...finding, verdict: "diagnosis" };
+    gate.ok = false;
+    gate.reasons.push("no token to push the fix branch");
   }
 
-  // 6. Report.
-  const report = reportMarkdown(event, finding, gate, prUrl, regression);
-  if (gh && issueNumber) await gh.comment(issueNumber, report);
-  if (!o.dryRun) await postSlack(o.slackWebhook, slackText(event, finding, prUrl, issueUrl, regression));
+  const report = reportMarkdown(event, finding, gate, prUrl, !!o.regression);
+  if (o.issueNumber) await o.github.comment(o.issueNumber, report);
+  await postSlack(o.slackWebhook, slackText(event, finding, prUrl, o.issueUrl, o.regression));
   log(report);
+  return { prUrl, finding };
+}
 
-  return { finding, gate, prUrl, issueUrl, regression, steps: result.steps.length, tokens };
+export interface InvestigateOptions extends AnalyzeOptions {
+  repo?: string;
+  github?: GitHub;
+  pushToken?: string;
+  slackWebhook?: string;
+  /** Don't create issues, branches, PRs or Slack posts. Just print. */
+  dryRun?: boolean;
+}
+
+export interface InvestigateResult {
+  skipped?: "duplicate";
+  finding?: Finding;
+  gate?: GateResult;
+  prUrl?: string;
+  issueUrl?: string;
+  regression?: boolean;
+  steps: number;
+  tokens: number;
+}
+
+/**
+ * All phases in one process. For local runs (`nightshift run`) and tests.
+ * In GitHub Actions the phases run as separate jobs so the agent never shares a
+ * machine with a write token (see templates/nightshift.yml).
+ */
+export async function investigate(o: InvestigateOptions): Promise<InvestigateResult> {
+  const log = o.log ?? ((m) => console.log(m));
+  const gh = o.dryRun ? undefined : o.github;
+
+  let t: TriageResult = { skip: false, regression: false };
+  if (gh) {
+    t = await triage(gh, o.event, log);
+    if (t.skip) return { skipped: "duplicate", issueUrl: t.issueUrl, steps: 0, tokens: 0 };
+  }
+
+  const deployments = o.deployments ?? (gh ? await gh.deployments() : []);
+  const analysis = await analyze({ ...o, deployments, log });
+
+  if (!gh || !o.repo) {
+    log(reportMarkdown(o.event, analysis.finding, analysis.gate, undefined, t.regression));
+    return { finding: analysis.finding, gate: analysis.gate, regression: t.regression, steps: analysis.steps, tokens: analysis.tokens };
+  }
+
+  const { prUrl, finding } = await publish({
+    event: o.event,
+    analysis,
+    cwd: o.cwd,
+    github: gh,
+    repo: o.repo,
+    pushToken: o.pushToken,
+    issueNumber: t.issueNumber,
+    issueUrl: t.issueUrl,
+    regression: t.regression,
+    slackWebhook: o.slackWebhook,
+    log,
+  });
+  return { finding, gate: analysis.gate, prUrl, issueUrl: t.issueUrl, regression: t.regression, steps: analysis.steps, tokens: analysis.tokens };
+}
+
+/** Untruncated diff of everything changed vs HEAD, including new files. */
+function rawPatch(cwd: string): string {
+  try {
+    execFileSync("git", ["add", "-A", "-N", "."], { cwd, stdio: "ignore" });
+    return execFileSync("git", ["diff", "--binary"], { cwd, maxBuffer: 50 * 1024 * 1024 }).toString();
+  } catch {
+    return "";
+  }
+}
+
+/** Applies the patch unless the working tree already holds the changes (single-process mode). */
+async function applyPatch(cwd: string, patch: string): Promise<{ ok: boolean; code: number; out: string }> {
+  if ((await exec("git status --porcelain", { cwd })).out.trim()) return { ok: true, code: 0, out: "" };
+  if (!patch.trim()) return { ok: false, code: 1, out: "empty patch" };
+  // re-checked here: analysis.json comes from the job that ran the agent, so it is not trusted
+  const touched = [...patch.matchAll(/^diff --git a\/(\S+) b\/(\S+)$/gm)].flatMap((m) => [m[1], m[2]]);
+  const bad = touched.filter((f) => FORBIDDEN_PATH.test(f));
+  if (bad.length) return { ok: false, code: 1, out: `patch touches forbidden paths: ${bad.join(", ")}` };
+  const dir = mkdtempSync(join(tmpdir(), "nightshift-"));
+  const file = join(dir, "fix.patch");
+  writeFileSync(file, patch);
+  const r = await exec(`git apply --whitespace=nowarn ${shq(file)}`, { cwd });
+  return { ok: r.code === 0, code: r.code, out: r.out };
 }
 
 function loadPlaybooks(cwd: string): string {

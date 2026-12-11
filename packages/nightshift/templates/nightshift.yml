@@ -1,0 +1,114 @@
+# Nightshift: investigates production errors sent by `nightshift/next` and opens fix PRs.
+# https://github.com/FloareDor/nightshift
+#
+# Three jobs on purpose. The agent reads attacker-influenced text (error messages) and
+# runs code, so it gets a machine with no write token at all:
+#   triage      issues: write    dedupe / regression check. Runs no repo code.
+#   investigate contents: read   the agent + fix gate. Only the model API key.
+#   publish     contents: write  applies the patch, pushes, opens the PR. Runs no repo code.
+name: nightshift
+
+on:
+  repository_dispatch:
+    types: [nightshift-error]
+
+# One investigation per error group at a time; queue, don't cancel.
+concurrency:
+  group: nightshift-${{ github.event.client_payload.e.fingerprint }}
+  cancel-in-progress: false
+
+permissions: {}
+
+env:
+  NIGHTSHIFT: nightshift@0
+
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+      deployments: read
+    outputs:
+      skip: ${{ steps.triage.outputs.skip }}
+      issue: ${{ steps.triage.outputs.issue }}
+      issue_url: ${{ steps.triage.outputs.issue_url }}
+      regression: ${{ steps.triage.outputs.regression }}
+      deployments: ${{ steps.triage.outputs.deployments }}
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: triage
+        run: npx --yes "$NIGHTSHIFT" triage
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  investigate:
+    needs: triage
+    if: needs.triage.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          # without this the token stays in .git/config and the agent could push with it
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: |
+          if [ -f pnpm-lock.yaml ]; then corepack enable && pnpm install --frozen-lockfile
+          elif [ -f yarn.lock ]; then corepack enable && yarn install --immutable
+          elif [ -f bun.lock ] || [ -f bun.lockb ]; then npm i -g bun && bun install --frozen-lockfile
+          else npm ci
+          fi
+      - name: Investigate
+        run: npx --yes "$NIGHTSHIFT" investigate --out "$RUNNER_TEMP/nightshift-result"
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          NIGHTSHIFT_MODEL: ${{ vars.NIGHTSHIFT_MODEL }}
+          NIGHTSHIFT_TEST_CMD: ${{ vars.NIGHTSHIFT_TEST_CMD }}
+          NIGHTSHIFT_DEPLOYMENTS: ${{ needs.triage.outputs.deployments }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nightshift-result
+          path: ${{ runner.temp }}/nightshift-result
+          retention-days: 7
+
+  publish:
+    needs: [triage, investigate]
+    # also runs when investigate failed or timed out, so the issue and Slack still hear about it
+    if: always() && needs.triage.result == 'success' && needs.triage.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: nightshift-result
+          path: ${{ runner.temp }}/nightshift-result
+      - name: Publish
+        run: npx --yes "$NIGHTSHIFT" publish --in "$RUNNER_TEMP/nightshift-result"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NIGHTSHIFT_PR_TOKEN: ${{ secrets.NIGHTSHIFT_PR_TOKEN }}
+          NIGHTSHIFT_SLACK_WEBHOOK: ${{ secrets.NIGHTSHIFT_SLACK_WEBHOOK }}
+          NIGHTSHIFT_ISSUE: ${{ needs.triage.outputs.issue }}
+          NIGHTSHIFT_ISSUE_URL: ${{ needs.triage.outputs.issue_url }}
+          NIGHTSHIFT_REGRESSION: ${{ needs.triage.outputs.regression }}

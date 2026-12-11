@@ -1,0 +1,5 @@
+[
+  { "id": "mug", "name": "Night owl mug", "price": 18 },
+  { "id": "hoodie", "name": "On-call hoodie", "price": 54 },
+  { "id": "stickers", "name": "Pager sticker pack", "price": 6.5 }
+]

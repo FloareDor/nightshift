@@ -15,16 +15,22 @@ export function scrubbedEnv(): NodeJS.ProcessEnv {
   for (const [k, v] of Object.entries(process.env)) {
     if (/TOKEN|KEY|SECRET|PASSWORD|WEBHOOK|CREDENTIAL|AUTH/i.test(k)) continue;
     if (k.startsWith("ACTIONS_") || k.startsWith("NIGHTSHIFT_")) continue;
+    // GIT_CONFIG_COUNT/KEY_n/VALUE_n go together (dropping only KEY_n breaks every git command)
+    // and can carry credentials, e.g. http.extraheader
+    if (k.startsWith("GIT_CONFIG_") || k === "GIT_ASKPASS" || k === "SSH_AUTH_SOCK") continue;
     env[k] = v;
   }
   env.CI = "true";
+  env.NO_COLOR = "1";
+  env.FORCE_COLOR = "0";
   return env;
 }
 
 export function exec(command: string, opts: { cwd: string; timeoutMs?: number; env?: NodeJS.ProcessEnv; maxOut?: number }): Promise<ExecResult> {
   const { cwd, timeoutMs = 120_000, env = scrubbedEnv(), maxOut = 12_000 } = opts;
   return new Promise((resolve) => {
-    const child = spawn("bash", ["-lc", command], { cwd, env, stdio: ["ignore", "pipe", "pipe"] });
+    // own process group, so a timeout also kills anything the command backgrounded
+    const child = spawn("bash", ["-lc", command], { cwd, env, stdio: ["ignore", "pipe", "pipe"], detached: true });
     let buf = "";
     let timedOut = false;
     const onData = (d: Buffer) => {
@@ -35,13 +41,29 @@ export function exec(command: string, opts: { cwd: string; timeoutMs?: number; e
     child.stderr.on("data", onData);
     const timer = setTimeout(() => {
       timedOut = true;
-      child.kill("SIGKILL");
+      try {
+        process.kill(-child.pid!, "SIGKILL");
+      } catch {
+        child.kill("SIGKILL");
+      }
     }, timeoutMs);
+    child.on("exit", () => {
+      try {
+        process.kill(-child.pid!, "SIGKILL"); // leftovers it started in the background (they would hold the pipes open)
+      } catch {
+        // group already gone
+      }
+    });
     child.on("close", (code) => {
       clearTimeout(timer);
-      resolve({ code: code ?? 1, out: truncate(buf, maxOut), timedOut });
+      resolve({ code: code ?? 1, out: truncate(stripAnsi(buf), maxOut), timedOut });
     });
   });
+}
+
+export function stripAnsi(s: string): string {
+  // eslint-disable-next-line no-control-regex
+  return s.replace(/\x1b\[[0-9;?]*[ -\/]*[@-~]/g, "");
 }
 
 /** Keep head and tail: errors are usually at the end, context at the start. */
