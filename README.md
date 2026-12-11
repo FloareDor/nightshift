@@ -15,7 +15,7 @@ No server, no dashboard, no account. It runs in your GitHub Actions with your Cl
 Needs Next.js 15+ and GitHub Actions.
 
 ```bash
-npx nightshift init
+npx nightshift-oncall init
 ```
 
 `init` finds your Next.js app (monorepos too) and:
@@ -83,7 +83,7 @@ No API key? Use your Claude Pro or Max plan. Then the investigation runs in the 
 
 ```bash
 claude setup-token        # prints a long-lived token for your plan
-npx nightshift init       # paste it when asked for a key
+npx nightshift-oncall init       # paste it when asked for a key
 ```
 
 Or by hand: save the token as the repo secret `CLAUDE_CODE_OAUTH_TOKEN`. If it's your only model secret, nightshift picks the Claude Code engine automatically; to choose a model, set `NIGHTSHIFT_MODEL=claude-code:opus` (or `claude-code:sonnet`).
@@ -116,7 +116,7 @@ What `init` sets up, if you'd rather do it by hand.
 **1. Hook** (`instrumentation.ts`, next to `app/` or in `src/`):
 
 ```ts
-import { nightshift } from "nightshift/next";
+import { nightshift } from "nightshift-oncall/next";
 export const onRequestError = nightshift();
 ```
 
