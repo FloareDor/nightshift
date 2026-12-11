@@ -1,0 +1,153 @@
+{
+  "project": "prj_owlshop",
+  "fetchedAt": "2026-12-11T03:14:00.000Z",
+  "deployments": [
+    {
+      "id": "dpl_33220ba3809e",
+      "url": "owl-shop-33220ba.vercel.app",
+      "sha": "33220ba3809efa23a944ae49859d4130534c3700",
+      "created_at": "2026-12-11T02:21:00.000Z",
+      "state": "READY"
+    },
+    {
+      "id": "dpl_a421d01fa5db",
+      "url": "owl-shop-a421d01.vercel.app",
+      "sha": "a421d01fa5db065d6db321b41ef9bb5a650add9b",
+      "created_at": "2026-12-09T03:16:00.000Z",
+      "state": "READY"
+    },
+    {
+      "id": "dpl_867f1b8796c0",
+      "url": "owl-shop-867f1b8.vercel.app",
+      "sha": "867f1b8796c06ba3eea7ac816ec3646c5d5b6187",
+      "created_at": "2026-11-29T03:16:00.000Z",
+      "state": "READY"
+    }
+  ],
+  "env": [
+    {
+      "key": "STRIPE_SECRET_KEY",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "SHIPPING_API_URL",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "DATABASE_URL",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "RESEND_API_KEY",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "MAIL_FROM",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "SUPPORT_EMAIL",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    }
+  ],
+  "logs": [
+    {
+      "t": "2026-12-11T03:11:04.615Z",
+      "level": "error",
+      "path": "/products/Lamp",
+      "status": 500,
+      "message": "⨯ TypeError: Cannot read properties of undefined (reading 'toLowerCase')"
+    },
+    {
+      "t": "2026-12-11T03:11:09.231Z",
+      "level": "info",
+      "message": "    at /var/task/.next/server/chunks/ssr/[root-of-the-server]__0-h-a65crnfyd._.js:1:185"
+    },
+    {
+      "t": "2026-12-11T03:11:13.846Z",
+      "level": "info",
+      "message": "    at eO (/var/task/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.prod.js:15:44999)"
+    },
+    {
+      "t": "2026-12-11T03:11:18.462Z",
+      "level": "info",
+      "message": "    at e (/var/task/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.prod.js:15:49653)"
+    },
+    {
+      "t": "2026-12-11T03:11:23.077Z",
+      "level": "info",
+      "message": "    at eK (/var/task/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.prod.js:15:51658)"
+    },
+    {
+      "t": "2026-12-11T03:11:27.692Z",
+      "level": "info",
+      "message": "    at e (/var/task/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.prod.js:15:61414)"
+    },
+    {
+      "t": "2026-12-11T03:11:32.308Z",
+      "level": "info",
+      "message": "    at e (/var/task/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.prod.js:15:62058)"
+    },
+    {
+      "t": "2026-12-11T03:11:36.923Z",
+      "level": "info",
+      "message": "    at e (/var/task/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.prod.js:15:62118)"
+    },
+    {
+      "t": "2026-12-11T03:11:41.538Z",
+      "level": "info",
+      "message": "    at e (/var/task/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.prod.js:15:62058)"
+    },
+    {
+      "t": "2026-12-11T03:11:46.154Z",
+      "level": "info",
+      "message": "    at e (/var/task/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.prod.js:15:62118)"
+    },
+    {
+      "t": "2026-12-11T03:11:50.769Z",
+      "level": "info",
+      "message": "    at e (/var/task/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.prod.js:15:62118) {"
+    },
+    {
+      "t": "2026-12-11T03:11:55.385Z",
+      "level": "info",
+      "message": "  digest: '645168593'"
+    },
+    {
+      "t": "2026-12-11T03:12:00.000Z",
+      "level": "info",
+      "message": "}"
+    }
+  ],
+  "problems": []
+}

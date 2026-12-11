@@ -9,17 +9,42 @@ import { exec } from "../exec.js";
 import type { Deployment } from "../github.js";
 import { parseFrames } from "../fingerprint.js";
 import type { ErrorEvent } from "../types.js";
+import { mapProductionStack } from "../sourcebuild.js";
+import { envKeysInCode, errorSignals, formatSignals, vercelSignals, type Signal } from "../signals.js";
+import { asDeployments, type VercelContext } from "../vercel.js";
+import { detectTestCommand } from "../gate.js";
 
 export interface Context {
   timeline: string;
   liveDiffStat: string;
   frameLocations: string;
   previousLiveSha?: string;
+  /** Minified production frames mapped back to source (empty when not needed or not possible). */
+  mappedTrace: string;
+  /** Hints that the cause is outside the code (config, outside services, infra). */
+  signals: Signal[];
+  signalsText: string;
+  liveSha?: string;
+  /** how tests run here: command, existing test files, runner config */
+  tests: string;
+  notes: string[];
 }
 
-export async function buildContext(event: ErrorEvent, cwd: string, deployments: Deployment[]): Promise<Context> {
+export async function buildContext(event: ErrorEvent, cwd: string, deployments: Deployment[], opts: { sourceMaps?: boolean; vercel?: VercelContext } = {}): Promise<Context> {
   const at = Date.parse(event.at);
+  const notes: string[] = [];
 
+  // first, while the tree is still clean: rebuild the live commit to map minified frames
+  let mappedTrace = "";
+  if (opts.sourceMaps !== false) {
+    const m = await mapProductionStack(event.stack, cwd, event.sha);
+    mappedTrace = m.text;
+    notes.push(`source maps: ${m.note}`);
+  }
+
+  // Vercel knows production deploys better than GitHub's deployment API, when we have it
+  const vercelDeploys = asDeployments(opts.vercel);
+  if (vercelDeploys.length) deployments = vercelDeploys;
   const prod = deployments
     .filter((d) => /prod/i.test(d.environment))
     .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
@@ -52,14 +77,35 @@ export async function buildContext(event: ErrorEvent, cwd: string, deployments: 
   const fns = [...new Set(parseFrames(event.stack).map((f) => f.fn).filter((f) => /^[A-Za-z_$][\w$]{2,}$/.test(f) && !["Object", "Module", "<anon>"].includes(f)))].slice(0, 5);
   const locs: string[] = [];
   for (const fn of fns) {
-    const r = await exec(`rg -n --no-heading -g '!node_modules' -g '!.next' -g '!dist' -e '(function|const|let|var|async function)\\s+${fn}\\b' -e '\\b${fn}\\s*[:=]\\s*(async\\s*)?\\(' . | head -5`, { cwd, maxOut: 1500 });
+    const r = await exec(`git grep -n -E -e '(function|const|let|var|async function)[[:space:]]+${fn}\\b' -e '\\b${fn}[[:space:]]*[:=][[:space:]]*(async[[:space:]]*)?\\(' | head -5`, { cwd, maxOut: 1500 });
     if (r.out.trim()) locs.push(`${fn}:\n${r.out.trim()}`);
+  }
+
+  const signals = errorSignals(event);
+  if (opts.vercel) {
+    const liveAt = prod.find((d) => d.sha === liveSha)?.created_at;
+    signals.push(...vercelSignals(event, opts.vercel, await envKeysInCode(cwd), liveAt));
+    if (opts.vercel.problems.length) notes.push(`vercel: ${opts.vercel.problems.join("; ")}`);
   }
 
   return {
     timeline: lines.join("\n"),
+    tests: await describeTests(cwd),
+    signals,
+    signalsText: formatSignals(signals),
+    liveSha,
     liveDiffStat,
     frameLocations: locs.join("\n\n") || "(no frame functions found in source; trace may be minified)",
     previousLiveSha,
+    mappedTrace,
+    notes,
   };
+}
+
+/** So the agent writes its regression test where the runner will pick it up. */
+async function describeTests(cwd: string): Promise<string> {
+  const cmd = detectTestCommand(cwd);
+  const files = (await exec(`git ls-files | grep -E '\\.(test|spec)\\.[cm]?[jt]sx?$' | grep -v node_modules | head -12`, { cwd })).out.trim();
+  const cfg = (await exec(`for f in vitest.config.ts vitest.config.mts vitest.config.js vitest.config.mjs jest.config.js jest.config.ts; do [ -f "$f" ] && { echo "$f:"; head -20 "$f"; break; }; done`, { cwd })).out.trim();
+  return [`test command: ${cmd ?? "(none found)"} (the fix gate runs exactly this)`, files ? `existing tests:\n${files}` : "no test files yet", cfg].filter(Boolean).join("\n\n");
 }

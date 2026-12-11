@@ -5,24 +5,30 @@
  * nightshift investigate --out DIR     (Action job 2) agent + gate, no GitHub credentials
  * nightshift publish --in DIR          (Action job 3) PR + issue comment + Slack, runs no repo code
  * nightshift run --event FILE          all of the above in one process (local runs, --dry-run)
+ * nightshift slack --in DIR [--post]   preview the Slack message for a saved run, or post it
  */
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { analyze, investigate, publish, triage, type Analysis } from "./agent/investigate.js";
+import { analyze, commitSubjectOf, investigate, publish, triage, type Analysis } from "./agent/investigate.js";
+import { postSlack, slackMessage } from "./slack.js";
 import { parseDeployments, readEventFile } from "./event.js";
 import { GitHub } from "./github.js";
 import { resolveModel } from "./model.js";
+import { init, terminalIO } from "./init.js";
+import { fetchVercelContext, parseVercelContext, type VercelContext } from "./vercel.js";
 
 const HELP = `nightshift: on-call agent for Next.js
 
 Usage:
-  nightshift init [--force]
+  nightshift init [--yes] [--app DIR] [--force] [--skip-install]   set up this repo (Next.js app, workflow, secrets)
   nightshift triage
-  nightshift investigate [--out DIR]
+  nightshift investigate [--out DIR] [--context DIR]
   nightshift publish [--in DIR]
-  nightshift run [--event FILE] [--dry-run]
+  nightshift run [--event FILE] [--dry-run] [--out DIR] [--vercel FILE]
+  nightshift slack [--in DIR] [--event FILE] [--post]   preview (or post) the Slack message for a saved run
+  nightshift bench capture|run|report [--incidents DIR] [--only IDS] [--setup full,nogate,plain] [--out DIR]
 
 Common options:
   --event FILE   event JSON (default: $GITHUB_EVENT_PATH). A GitHub repository_dispatch
@@ -36,6 +42,10 @@ Environment:
   NIGHTSHIFT_SLACK_WEBHOOK          optional Slack incoming webhook
   NIGHTSHIFT_MODEL                  e.g. anthropic:claude-sonnet-5-5 (default) or openai:<model>
   NIGHTSHIFT_TEST_CMD               override the detected test command
+  VERCEL_TOKEN, VERCEL_PROJECT_ID   optional (triage, run): env var changes, deploys and runtime logs
+  VERCEL_TEAM_ID                    for team projects. The token stays in the triage job; the agent
+                                    only gets key names, timestamps and redacted log lines.
+  NIGHTSHIFT_SOURCEMAPS=0           don't rebuild the live commit to map minified stack traces
   NIGHTSHIFT_DEPLOYMENTS            deployments JSON from the triage job (investigate)
   NIGHTSHIFT_ISSUE, NIGHTSHIFT_ISSUE_URL, NIGHTSHIFT_REGRESSION   from the triage job (publish)
 `;
@@ -50,6 +60,16 @@ const { values, positionals } = parseArgs({
     "dry-run": { type: "boolean", default: false },
     "max-steps": { type: "string" },
     force: { type: "boolean", default: false },
+    yes: { type: "boolean", short: "y", default: false },
+    app: { type: "string" },
+    "skip-install": { type: "boolean", default: false },
+    post: { type: "boolean", default: false },
+    context: { type: "string" },
+    incidents: { type: "string" },
+    only: { type: "string" },
+    setup: { type: "string" },
+    work: { type: "string" },
+    vercel: { type: "string" },
     help: { type: "boolean", short: "h", default: false },
   },
 });
@@ -61,6 +81,20 @@ const resultDir = (dir?: string) => resolve(dir ?? join(env.RUNNER_TEMP ?? cwd, 
 function need(name: string): string {
   const v = env[name];
   if (!v) throw new Error(`${name} is not set`);
+  return v;
+}
+
+const contextDir = (dir?: string) => resolve(dir ?? join(env.RUNNER_TEMP ?? cwd, "nightshift-context"));
+
+/** Vercel data: fetched now if we hold a token (triage, local run), else read from a file. */
+async function vercelContext(e: ReturnType<typeof event>, file?: string): Promise<VercelContext | undefined> {
+  if (file) {
+    if (!existsSync(file)) return undefined;
+    return parseVercelContext(readFileSync(file, "utf8"));
+  }
+  if (!env.VERCEL_TOKEN || !env.VERCEL_PROJECT_ID) return undefined;
+  const v = await fetchVercelContext(e, { token: env.VERCEL_TOKEN, project: env.VERCEL_PROJECT_ID, team: env.VERCEL_TEAM_ID || undefined });
+  console.log(`vercel: ${v.deployments.length} deploys, ${v.env.length} env vars, ${v.logs.length} log lines${v.problems.length ? ` (${v.problems.join("; ")})` : ""}`);
   return v;
 }
 
@@ -84,7 +118,7 @@ async function main() {
 
   switch (cmd) {
     case "init":
-      return init();
+      return runInit();
 
     case "triage": {
       const e = event();
@@ -96,6 +130,15 @@ async function main() {
       output("issue_url", t.issueUrl ?? "");
       output("regression", String(t.regression));
       output("deployments", JSON.stringify(deployments));
+      if (!t.skip) {
+        const v = await vercelContext(e);
+        if (v) {
+          const dir = contextDir(values.context);
+          mkdirSync(dir, { recursive: true });
+          writeFileSync(join(dir, "vercel.json"), JSON.stringify(v, null, 2));
+          output("has_context", "true");
+        }
+      }
       console.log(t.skip ? `skipping: already tracked in ${t.issueUrl}` : `tracking in ${t.issueUrl}${t.regression ? " (regression)" : ""}`);
       return;
     }
@@ -107,6 +150,7 @@ async function main() {
         cwd,
         model: resolveModel(),
         deployments: parseDeployments(env.NIGHTSHIFT_DEPLOYMENTS),
+        vercel: await vercelContext(e, join(contextDir(values.context), "vercel.json")),
         maxSteps: values["max-steps"] ? Number(values["max-steps"]) : undefined,
       });
       const dir = resultDir(values.out);
@@ -134,6 +178,7 @@ async function main() {
           patch: "",
           steps: 0,
           tokens: 0,
+          trace: [],
         };
       }
       const { prUrl } = await publish({
@@ -167,9 +212,84 @@ async function main() {
         github: !dryRun && repo ? new GitHub(repo, env.GITHUB_TOKEN!) : undefined,
         pushToken: env.NIGHTSHIFT_PR_TOKEN || env.GITHUB_TOKEN,
         slackWebhook: env.NIGHTSHIFT_SLACK_WEBHOOK,
+        vercel: await vercelContext(e, values.vercel ? resolve(values.vercel) : undefined),
         maxSteps: values["max-steps"] ? Number(values["max-steps"]) : undefined,
       });
+      if (values.out && r.analysis) {
+        const dir = resolve(values.out);
+        mkdirSync(dir, { recursive: true });
+        writeFileSync(join(dir, "analysis.json"), JSON.stringify({ ...r.analysis, patch: undefined }, null, 2));
+        writeFileSync(join(dir, "fix.patch"), r.analysis.patch);
+        const msg = slackMessage({ event: e, finding: r.finding ?? r.analysis.finding, repo, prUrl: r.prUrl, commitSubject: await commitSubjectOf(cwd, r.analysis.finding.culpritCommit) });
+        writeFileSync(join(dir, "slack.json"), JSON.stringify(msg, null, 2));
+        console.log(`wrote ${dir}`);
+      }
       console.log(`\n${r.skipped ? "skipped (duplicate)" : `verdict: ${r.finding?.verdict}`} · ${r.steps} steps · ${r.tokens} tokens${r.prUrl ? ` · ${r.prUrl}` : ""}`);
+      return;
+    }
+
+    case "bench": {
+      // nightshift bench capture|run|report  (see src/bench.ts)
+      const b = await import("./bench.js");
+      const sub = positionals[1];
+      const incidentsDir = resolve(values.incidents ?? join(cwd, "examples/shop/bench/incidents"));
+      const paths = b.benchPaths(incidentsDir, values.work);
+      if (sub === "report") {
+        const files = positionals.slice(2).map((f) => resolve(f));
+        console.log(b.report(b.readResults(files)));
+        return;
+      }
+      const list = b.loadIncidents(incidentsDir, values.only);
+      if (!list.length) throw new Error(`no incidents in ${incidentsDir}`);
+      if (sub === "capture") {
+        for (const inc of list) {
+          try {
+            await b.captureIncident(inc, paths);
+          } catch (e) {
+            console.error(`${inc.id}: ${e instanceof Error ? e.message : e}`);
+            process.exitCode = 1;
+          }
+        }
+        return;
+      }
+      if (sub === "run") {
+        const setups = (values.setup ?? "full").split(",") as ("full" | "nogate" | "plain")[];
+        const out = resolve(values.out ?? join(incidentsDir, "..", "results"));
+        mkdirSync(out, { recursive: true });
+        const model = resolveModel();
+        const resultsFile = join(out, "results.jsonl");
+        for (const inc of list)
+          for (const setup of setups) {
+            const r = await b.runIncident(inc, paths, setup, model, out, () => {});
+            appendFileSync(resultsFile, JSON.stringify(r) + "\n");
+            console.log(`${inc.id} [${setup}] ${r.verdict}${r.prOpened ? " +PR" : ""} -> ${r.correct ? "correct" : r.wrongPR ? "WRONG PR" : r.verdictOk ? "right call" : "wrong call"} · culprit ${r.culpritOk ? "ok" : "no"} · ${Math.round(r.durationMs / 1000)}s · $${r.costUsd}${r.error ? ` · error: ${r.error.slice(0, 120)}` : ""}`);
+          }
+        console.log(`\nresults: ${resultsFile}`);
+        return;
+      }
+      throw new Error("usage: nightshift bench capture|run|report");
+    }
+
+    case "slack": {
+      // Preview the message for a saved run (analysis.json from --out), or send it to NIGHTSHIFT_SLACK_WEBHOOK with --post.
+      const e = event();
+      const dir = resultDir(values.in);
+      const analysis = JSON.parse(readFileSync(join(dir, "analysis.json"), "utf8")) as Analysis;
+      const msg = slackMessage({
+        event: e,
+        finding: analysis.finding,
+        repo: env.GITHUB_REPOSITORY,
+        prUrl: env.NIGHTSHIFT_PR_URL,
+        issueUrl: env.NIGHTSHIFT_ISSUE_URL,
+        commitSubject: await commitSubjectOf(cwd, analysis.finding.culpritCommit),
+      });
+      console.log(JSON.stringify(msg, null, 2));
+      console.log(`\nsee it rendered: https://app.slack.com/block-kit-builder/#${encodeURIComponent(JSON.stringify({ blocks: msg.blocks }))}`);
+      if (values.post) {
+        if (!env.NIGHTSHIFT_SLACK_WEBHOOK) throw new Error("--post needs NIGHTSHIFT_SLACK_WEBHOOK");
+        await postSlack(env.NIGHTSHIFT_SLACK_WEBHOOK, msg);
+        console.log("posted");
+      }
       return;
     }
 
@@ -180,37 +300,26 @@ async function main() {
   }
 }
 
-function init() {
+async function runInit() {
   const pkgRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
-  const template = readFileSync(join(pkgRoot, "templates", "nightshift.yml"), "utf8");
-  const target = join(cwd, ".github", "workflows", "nightshift.yml");
-  if (existsSync(target) && !values.force) {
-    console.log(`${target} already exists (use --force to overwrite)`);
-  } else {
-    mkdirSync(dirname(target), { recursive: true });
-    writeFileSync(target, template);
-    console.log(`wrote ${target}`);
+  const started = Date.now();
+  console.log("nightshift init\n");
+  const r = await init({
+    cwd,
+    io: terminalIO(),
+    yes: values.yes,
+    force: values.force,
+    skipInstall: values["skip-install"],
+    app: values.app,
+    pkg: env.NIGHTSHIFT_PACKAGE,
+    template: readFileSync(join(pkgRoot, "templates", "nightshift.yml"), "utf8"),
+  });
+  console.log(`\nDone (${Math.round((Date.now() - started) / 1000)}s):`);
+  for (const d of r.done) console.log(`  ✓ ${d}`);
+  if (r.todo.length) {
+    console.log("\nLeft for you:");
+    r.todo.forEach((t, i) => console.log(`  ${i + 1}. ${t}`));
   }
-
-  const hasInstrumentation = ["instrumentation.ts", "instrumentation.js", "src/instrumentation.ts", "src/instrumentation.js"].some((f) => existsSync(join(cwd, f)));
-  console.log(`
-Next steps:
-
-1. ${hasInstrumentation ? "Add to your instrumentation file" : "Create instrumentation.ts (next to app/ or in src/)"}:
-
-     import { nightshift } from "nightshift/next";
-     export const onRequestError = nightshift();
-
-2. In your hosting env (e.g. Vercel project settings) set
-     NIGHTSHIFT_GITHUB_TOKEN = fine-grained PAT, this repo only, "Contents: read and write"
-   (it is only used to send repository_dispatch events).
-   On Vercel the repo is detected automatically; elsewhere also set NIGHTSHIFT_REPO=owner/repo.
-
-3. In GitHub repo settings:
-     - Secrets: ANTHROPIC_API_KEY (or OPENAI_API_KEY and variable NIGHTSHIFT_MODEL=openai:<model>)
-     - Optional secrets: NIGHTSHIFT_SLACK_WEBHOOK, NIGHTSHIFT_PR_TOKEN (so fix PRs trigger CI)
-     - Actions > General > "Allow GitHub Actions to create and approve pull requests": on
-`);
 }
 
 main().catch((err) => {

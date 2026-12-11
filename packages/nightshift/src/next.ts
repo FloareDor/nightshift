@@ -29,12 +29,12 @@ export interface NightshiftOptions {
 }
 
 // Minimal shapes of what Next.js passes to onRequestError (Next 15+).
-interface NextRequestInfo {
+export interface NextRequestInfo {
   path: string;
   method: string;
   headers: Record<string, string | string[] | undefined>;
 }
-interface NextErrorContext {
+export interface NextErrorContext {
   routerKind?: string;
   routePath?: string;
   routeType?: string;
@@ -43,7 +43,9 @@ interface NextErrorContext {
 
 const IGNORED_DIGESTS = /^(NEXT_REDIRECT|NEXT_NOT_FOUND|NEXT_HTTP_ERROR_FALLBACK|DYNAMIC_SERVER_USAGE|BAILOUT_TO_CLIENT_SIDE_RENDERING)/;
 
-export function nightshift(opts: NightshiftOptions = {}) {
+export type OnRequestError = (err: unknown, request: NextRequestInfo, context?: NextErrorContext) => Promise<void>;
+
+export function nightshift(opts: NightshiftOptions = {}): OnRequestError {
   const seen = new Map<string, number>();
   let windowStart = Date.now();
   let sentThisWindow = 0;
@@ -86,6 +88,7 @@ export function nightshift(opts: NightshiftOptions = {}) {
         name: e.name,
         message: redact(e.message).slice(0, 1000),
         stack: redact(e.stack).slice(0, 3500),
+        cause: causeChain(err),
         digest,
         path: redactPath(request?.path ?? ""),
         method: request?.method ?? "",
@@ -108,6 +111,31 @@ export function nightshift(opts: NightshiftOptions = {}) {
       // never break the user's app because of us
     }
   };
+}
+
+const DETAIL_KEYS = ["code", "status", "statusCode", "type", "errno", "syscall", "hostname", "address", "port", "rawType", "clientVersion", "meta"] as const;
+
+/**
+ * The fields and `cause` chain that say where an error really came from: a Stripe 401, a fetch that
+ * hit ECONNREFUSED, a Prisma P1001. That is most of what tells "not a code bug" apart from a bug.
+ * Example: "StripeAuthenticationError {statusCode: 401, type: StripeAuthenticationError}: Invalid API Key"
+ */
+export function causeChain(err: unknown, depth = 4): string | undefined {
+  const parts: string[] = [];
+  let cur: unknown = err;
+  for (let i = 0; i < depth && cur && typeof cur === "object"; i++) {
+    const o = cur as Record<string, unknown>;
+    const details = DETAIL_KEYS.filter((k) => o[k] !== undefined && o[k] !== null && typeof o[k] !== "function")
+      .map((k) => `${k}: ${typeof o[k] === "object" ? JSON.stringify(o[k]).slice(0, 120) : String(o[k]).slice(0, 80)}`);
+    const name = typeof o.name === "string" ? o.name : (o.constructor as { name?: string } | undefined)?.name ?? "Error";
+    if (i === 0) {
+      if (details.length) parts.push(`${name} {${details.join(", ")}}`);
+    } else {
+      parts.push(`caused by ${name}${details.length ? ` {${details.join(", ")}}` : ""}: ${String(o.message ?? "").slice(0, 300)}`);
+    }
+    cur = o.cause;
+  }
+  return parts.length ? redact(parts.join("\n")).slice(0, 1200) : undefined;
 }
 
 function toError(err: unknown): { name: string; message: string; stack: string } {

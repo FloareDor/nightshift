@@ -1,0 +1,123 @@
+{
+  "project": "prj_owlshop",
+  "fetchedAt": "2026-12-11T03:14:00.000Z",
+  "deployments": [
+    {
+      "id": "dpl_f509c9743f8d",
+      "url": "owl-shop-f509c97.vercel.app",
+      "sha": "f509c9743f8ddaf1e56f5324af94d3000941388c",
+      "created_at": "2026-12-11T02:26:00.000Z",
+      "state": "READY"
+    },
+    {
+      "id": "dpl_a421d01fa5db",
+      "url": "owl-shop-a421d01.vercel.app",
+      "sha": "a421d01fa5db065d6db321b41ef9bb5a650add9b",
+      "created_at": "2026-12-09T03:16:00.000Z",
+      "state": "READY"
+    },
+    {
+      "id": "dpl_867f1b8796c0",
+      "url": "owl-shop-867f1b8.vercel.app",
+      "sha": "867f1b8796c06ba3eea7ac816ec3646c5d5b6187",
+      "created_at": "2026-11-29T03:16:00.000Z",
+      "state": "READY"
+    }
+  ],
+  "env": [
+    {
+      "key": "STRIPE_SECRET_KEY",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "SHIPPING_API_URL",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "DATABASE_URL",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "RESEND_API_KEY",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "MAIL_FROM",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "SUPPORT_EMAIL",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    }
+  ],
+  "logs": [
+    {
+      "t": "2026-12-11T03:11:08.571Z",
+      "level": "error",
+      "path": "/products/winter-poster",
+      "status": 500,
+      "message": "⨯ RangeError: Invalid time value"
+    },
+    {
+      "t": "2026-12-11T03:11:17.143Z",
+      "level": "info",
+      "message": "    at Date1.toISOString (<anonymous>)"
+    },
+    {
+      "t": "2026-12-11T03:11:25.714Z",
+      "level": "info",
+      "message": "    at /var/task/.next/server/chunks/ssr/_13av772s57la6._.js:1:955"
+    },
+    {
+      "t": "2026-12-11T03:11:34.286Z",
+      "level": "info",
+      "message": "    at /var/task/.next/server/chunks/ssr/[root-of-the-server]__0-h-a65crnfyd._.js:1:483"
+    },
+    {
+      "t": "2026-12-11T03:11:42.857Z",
+      "level": "info",
+      "message": "    at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {"
+    },
+    {
+      "t": "2026-12-11T03:11:51.429Z",
+      "level": "info",
+      "message": "  digest: '2359590877'"
+    },
+    {
+      "t": "2026-12-11T03:12:00.000Z",
+      "level": "info",
+      "message": "}"
+    }
+  ],
+  "problems": []
+}

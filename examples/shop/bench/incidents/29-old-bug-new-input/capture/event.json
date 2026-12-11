@@ -1,0 +1,18 @@
+{
+  "v": 1,
+  "fingerprint": "327044b9",
+  "name": "SyntaxError",
+  "message": "Invalid regular expression: /\\bc++/i: Nothing to repeat",
+  "stack": "SyntaxError: Invalid regular expression: /\\bc++/i: Nothing to repeat\n    at RegExp (<anonymous>)\n    at /var/task/.next/server/chunks/ssr/_13av772s57la6._.js:1:1187\n    at /var/task/.next/server/chunks/ssr/_0ck9sh2z798mp._.js:1:201\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)",
+  "digest": "1400969884",
+  "path": "/products?q=c%2B%2B",
+  "method": "GET",
+  "routePath": "/products",
+  "routeType": "render",
+  "routerKind": "App Router",
+  "renderSource": "react-server-components",
+  "sha": "bb61c7158222e3baa7abfa3e53268b99e139dc0d",
+  "deploymentId": "dpl_bb61c7158222",
+  "env": "production",
+  "at": "2026-12-11T03:12:00.000Z"
+}

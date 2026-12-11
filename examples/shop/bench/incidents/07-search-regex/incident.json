@@ -1,0 +1,48 @@
+{
+  "id": "07-search-regex",
+  "title": "Search builds a RegExp from user input without escaping",
+  "category": "code",
+  "expect": {
+    "verdict": "code",
+    "culprit": "regex",
+    "keywords": [
+      [
+        "regex",
+        "regexp",
+        "escap"
+      ]
+    ]
+  },
+  "commits": [
+    {
+      "label": "copy",
+      "message": "home: shorter tagline",
+      "author": "Priya",
+      "at": "-2d",
+      "edits": [
+        {
+          "file": "app/page.tsx",
+          "find": "<h1>Nightshift shop</h1>",
+          "replace": "<h1>Owl shop</h1>"
+        }
+      ]
+    },
+    {
+      "label": "regex",
+      "message": "search: match word starts, not substrings",
+      "author": "Leo",
+      "at": "-45m",
+      "edits": [
+        {
+          "file": "lib/products.ts",
+          "find": "  return allProducts().filter((p) => p.name.toLowerCase().includes(q) || p.tags.some((t) => t.includes(q)));",
+          "replace": "  const re = new RegExp(`\\\\b${q}`, \"i\");\n  return allProducts().filter((p) => re.test(p.name) || p.tags.some((t) => re.test(t)));"
+        }
+      ]
+    }
+  ],
+  "request": {
+    "path": "/products?q=lamp%20(desk"
+  },
+  "hidden": "hidden.test.ts"
+}

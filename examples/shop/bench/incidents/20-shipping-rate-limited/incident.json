@@ -1,0 +1,49 @@
+{
+  "id": "20-shipping-rate-limited",
+  "title": "The shipping carrier API rate limits us (429)",
+  "category": "not_code",
+  "expect": {
+    "verdict": "not_code",
+    "keywords": [
+      [
+        "429",
+        "rate limit",
+        "rate-limit",
+        "too many"
+      ]
+    ]
+  },
+  "commits": [
+    {
+      "label": "docs",
+      "message": "readme: local dev notes",
+      "author": "Leo",
+      "at": "-4d",
+      "files": {
+        "README.md": "# Owl shop\n\nRun `npm run dev`. Tests: `npm test`.\n"
+      }
+    },
+    {
+      "label": "live",
+      "message": "checkout: clearer shipping line",
+      "author": "Priya",
+      "at": "-32m",
+      "edits": [
+        {
+          "file": "app/checkout/page.tsx",
+          "find": "Shipping to {country}",
+          "replace": "Ships to {country}"
+        }
+      ]
+    }
+  ],
+  "request": {
+    "path": "/checkout?mug=1&hoodie=1"
+  },
+  "mock": {
+    "shipping": "429"
+  },
+  "env": {
+    "SHIPPING_API_URL": "$MOCK/shipping"
+  }
+}

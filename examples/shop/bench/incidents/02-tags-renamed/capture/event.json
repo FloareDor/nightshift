@@ -1,0 +1,18 @@
+{
+  "v": 1,
+  "fingerprint": "b91d33fe",
+  "name": "TypeError",
+  "message": "Cannot read properties of undefined (reading 'join')",
+  "stack": "TypeError: Cannot read properties of undefined (reading 'join')\n    at /var/task/.next/server/chunks/ssr/_13av772s57la6._.js:1:1105\n    at /var/task/.next/server/chunks/ssr/[root-of-the-server]__0-h-a65crnfyd._.js:1:361\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)",
+  "digest": "2853363570",
+  "path": "/products/lamp",
+  "method": "GET",
+  "routePath": "/products/[id]",
+  "routeType": "render",
+  "routerKind": "App Router",
+  "renderSource": "react-server-components",
+  "sha": "10fdf12fbdfeb2569b1975a67d9febc7da7a8ee2",
+  "deploymentId": "dpl_10fdf12fbdfe",
+  "env": "production",
+  "at": "2026-12-11T03:12:00.000Z"
+}

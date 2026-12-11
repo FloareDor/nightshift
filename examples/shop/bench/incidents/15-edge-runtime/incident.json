@@ -1,0 +1,50 @@
+{
+  "id": "15-edge-runtime",
+  "title": "Contact route moved to the edge runtime but uses process.hrtime, which edge doesn't have",
+  "category": "code",
+  "expect": {
+    "verdict": "code",
+    "culprit": "edge",
+    "keywords": [
+      [
+        "edge"
+      ],
+      [
+        "hrtime",
+        "node"
+      ]
+    ]
+  },
+  "commits": [
+    {
+      "label": "copy",
+      "message": "home: shorter tagline",
+      "author": "Priya",
+      "at": "-2d",
+      "edits": [
+        {
+          "file": "app/page.tsx",
+          "find": "<h1>Nightshift shop</h1>",
+          "replace": "<h1>Owl shop</h1>"
+        }
+      ]
+    },
+    {
+      "label": "edge",
+      "message": "api: contact form on the edge runtime, with ticket ids",
+      "author": "Ari",
+      "at": "-42m",
+      "files": {
+        "app/api/contact/route.ts": "import { sendEmail } from \"../../../lib/mail\";\n\nexport const runtime = \"edge\";\n\nexport async function POST(req: Request) {\n  const { email, message } = (await req.json()) as { email?: string; message?: string };\n  if (!email || !message) return Response.json({ error: \"email and message are required\" }, { status: 400 });\n  // ticket ids for the support inbox\n  const ticket = `T-${process.hrtime.bigint().toString(36)}`;\n  await sendEmail(process.env.SUPPORT_EMAIL ?? \"support@example.com\", `[${ticket}] Contact form: ${email}`, message);\n  return Response.json({ ok: true, ticket });\n}\n"
+      }
+    }
+  ],
+  "request": {
+    "path": "/api/contact",
+    "body": {
+      "email": "kim@example.com",
+      "message": "where is my mug?"
+    }
+  },
+  "hidden": "hidden.test.ts"
+}

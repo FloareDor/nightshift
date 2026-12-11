@@ -1,0 +1,18 @@
+{
+  "v": 1,
+  "fingerprint": "81953737",
+  "name": "Error",
+  "message": "Invalid FREE_SHIPPING_THRESHOLD: \"75 USD\"",
+  "stack": "Error: Invalid FREE_SHIPPING_THRESHOLD: \"75 USD\"\n    at /var/task/.next/server/chunks/ssr/_0axlwlz_z4iht._.js:1:1224\n    at /var/task/.next/server/chunks/ssr/_0axlwlz_z4iht._.js:1:1296\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)",
+  "digest": "1854777894",
+  "path": "/checkout?mug=1&hoodie=1",
+  "method": "GET",
+  "routePath": "/checkout",
+  "routeType": "render",
+  "routerKind": "App Router",
+  "renderSource": "react-server-components",
+  "sha": "0534255a7cf34f188f9f5c6231813f0cdf501338",
+  "deploymentId": "dpl_0534255a7cf3",
+  "env": "production",
+  "at": "2026-12-11T03:12:00.000Z"
+}

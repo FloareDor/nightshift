@@ -36,14 +36,26 @@ jobs:
       issue_url: ${{ steps.triage.outputs.issue_url }}
       regression: ${{ steps.triage.outputs.regression }}
       deployments: ${{ steps.triage.outputs.deployments }}
+      has_context: ${{ steps.triage.outputs.has_context }}
     steps:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - id: triage
-        run: npx --yes "$NIGHTSHIFT" triage
+        run: npx --yes "$NIGHTSHIFT" triage --context "$RUNNER_TEMP/nightshift-context"
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          # optional: env var changes, deploys and runtime logs. The token stays in this job;
+          # the agent gets key names, timestamps and redacted log lines, never values.
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+          VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
+      - if: steps.triage.outputs.has_context == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightshift-context
+          path: ${{ runner.temp }}/nightshift-context
+          retention-days: 7
 
   investigate:
     needs: triage
@@ -61,6 +73,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - if: needs.triage.outputs.has_context == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: nightshift-context
+          path: ${{ runner.temp }}/nightshift-context
       - name: Install dependencies
         run: |
           if [ -f pnpm-lock.yaml ]; then corepack enable && pnpm install --frozen-lockfile
@@ -69,10 +86,11 @@ jobs:
           else npm ci
           fi
       - name: Investigate
-        run: npx --yes "$NIGHTSHIFT" investigate --out "$RUNNER_TEMP/nightshift-result"
+        run: npx --yes "$NIGHTSHIFT" investigate --out "$RUNNER_TEMP/nightshift-result" --context "$RUNNER_TEMP/nightshift-context"
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }}
           NIGHTSHIFT_MODEL: ${{ vars.NIGHTSHIFT_MODEL }}
           NIGHTSHIFT_TEST_CMD: ${{ vars.NIGHTSHIFT_TEST_CMD }}
           NIGHTSHIFT_DEPLOYMENTS: ${{ needs.triage.outputs.deployments }}

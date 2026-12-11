@@ -1,0 +1,49 @@
+{
+  "id": "19-db-connections",
+  "title": "Postgres out of connections (53300) on the order page",
+  "category": "not_code",
+  "expect": {
+    "verdict": "not_code",
+    "keywords": [
+      [
+        "connection",
+        "53300",
+        "too many clients"
+      ]
+    ]
+  },
+  "commits": [
+    {
+      "label": "copy",
+      "message": "home: shorter tagline",
+      "author": "Priya",
+      "at": "-2d",
+      "edits": [
+        {
+          "file": "app/page.tsx",
+          "find": "<h1>Nightshift shop</h1>",
+          "replace": "<h1>Owl shop</h1>"
+        }
+      ]
+    },
+    {
+      "label": "live",
+      "message": "orders: show line item quantities",
+      "author": "Priya",
+      "at": "-28m",
+      "edits": [
+        {
+          "file": "app/orders/[id]/page.tsx",
+          "find": "{i.qty} \u00d7 {i.id}",
+          "replace": "{i.id} \u00d7 {i.qty}"
+        }
+      ]
+    }
+  ],
+  "request": {
+    "path": "/orders/ord_1001"
+  },
+  "mock": {
+    "db": "53300"
+  }
+}

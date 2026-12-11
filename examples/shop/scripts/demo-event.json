@@ -3,7 +3,7 @@
   "fingerprint": "b3782531",
   "name": "TypeError",
   "message": "Cannot read properties of undefined (reading 'toFixed')",
-  "stack": "TypeError: Cannot read properties of undefined (reading 'toFixed')\n    at /var/task/.next/server/chunks/ssr/examples_shop_0axc5tk1tnt2z._.js:1:998\n    at /var/task/.next/server/chunks/ssr/examples_shop_0axc5tk1tnt2z._.js:1:809\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)",
+  "stack": "TypeError: Cannot read properties of undefined (reading 'toFixed')\n    at /var/task/.next/server/chunks/ssr/_1owbs6j4yojj5._.js:1:999\n    at /var/task/.next/server/chunks/ssr/_1owbs6j4yojj5._.js:1:810\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)",
   "digest": "1603491038",
   "path": "/checkout?mug=2&hoodie=1&coupon=SAVE10",
   "method": "GET",

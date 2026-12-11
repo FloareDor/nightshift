@@ -1,0 +1,19 @@
+{
+  "v": 1,
+  "fingerprint": "be105e37",
+  "name": "TypeError",
+  "message": "fetch failed",
+  "stack": "TypeError: fetch failed\n    at node:internal/deps/undici/undici:15456:13\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async /var/task/.next/server/chunks/ssr/[root-of-the-server]__1_5a9ycygm49i._.js:1:82\n    at async /var/task/.next/server/chunks/ssr/_0axlwlz_z4iht._.js:1:835\n    at async /var/task/.next/server/chunks/ssr/_0axlwlz_z4iht._.js:1:737",
+  "cause": "caused by Error {code: ENOTFOUND, errno: -3008, syscall: getaddrinfo, hostname: rates.shipfast.invalid}: getaddrinfo ENOTFOUND rates.shipfast.invalid",
+  "digest": "410801602",
+  "path": "/checkout?mug=1&hoodie=1",
+  "method": "GET",
+  "routePath": "/checkout",
+  "routeType": "render",
+  "routerKind": "App Router",
+  "renderSource": "react-server-components",
+  "sha": "72f0db30f6017ce880f1d84e4da380cb686016da",
+  "deploymentId": "dpl_72f0db30f601",
+  "env": "production",
+  "at": "2026-12-11T03:12:00.000Z"
+}

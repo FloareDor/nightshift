@@ -1,0 +1,42 @@
+(node:505) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+dry run: no issues, PRs or Slack posts
+  [1] bash {"command":"ls"}
+  [1] bash {"command":"git log --oneline --decorate -n 5"}
+  [1] bash {"command":"ls examples || true"}
+  [2] bash {"command":"git show 4544933b:app | sed -n '1,200p' || true"}
+  [2] bash {"command":"git diff 7e2412b^..7e2412b -- app data tests || true"}
+  [2] bash {"command":"grep -R \"coupon\" -n app tests data || true"}
+  [3] read_file {"path":"app/checkout/page.tsx","start":1,"end":200}
+  [3] read_file {"path":"lib/pricing.ts","start":1,"end":260}
+  [3] read_file {"path":"data/coupons.json","start":1,"end":200}
+  [4] read_file {"path":"tests/pricing.test.ts","start":1,"end":200}
+  [5] read_file {"path":"lib/money.ts","start":1,"end":200}
+  [6] bash {"command":"git show 7e2412b:lib/pricing.ts"}
+  [6] bash {"command":"git show 7e2412b:data/coupons.json"}
+  [6] bash {"command":"npm test -- --runTestsByPath tests/pricing.test.ts || npm test || npx vitest run tests/pricing.test.ts"}
+  [6] bash {"command":"git diff 3bdcb3b^..3bdcb3b -- app || true"}
+  [7] write_file {"path":"tests/checkout.test.ts","content":"import { describe, expect, it } from \"vitest\";\nimport CheckoutPage from \"../app/checkout/page\";\n\n// mimic Nex
+  [8] bash {"command":"npm test -- --runInBand || npx vitest run"}
+  [9] write_file {"path":"tests/checkout.test.ts","content":"import { describe, expect, it } from \"vitest\";\nimport CheckoutPage from \"../app/checkout/page\";\n\n// mimic Nex
+  [10] write_file {"path":"lib/pricing.ts","content":"import coupons from \"../data/coupons.json\";\nimport products from \"../data/products.json\";\n\nexport interface Coupon {\
+  [11] bash {"command":"npm test || npx vitest run"}
+  rate limited, waiting 62s (retry 1/7)
+  [12] finish {"verdict":"fix","title":"Checkout crashed when applying new SAVE10 percentage coupon","summary":"Rendering /checkout with the new SAVE10 coupon crashed with a 
+agent finished: 12 steps, 52802 tokens
+## ✅ Fix verified (PR not opened): Checkout crashed when applying new SAVE10 percentage coupon
+Rendering /checkout with the new SAVE10 coupon crashed with a TypeError in formatPrice because discount() could return NaN when given an invalid coupon shape. The SAVE10 row in coupons.json used type "percentage", which didn't match the Coupon type union, so coupon.type was undefined and the percent-based discount calculation produced NaN, causing amount.toFixed() to throw. I added validation/sanitization for coupon objects before discount calculation and ensured percentage discounts use the correct type, plus a test that renders checkout with SAVE10.
+
+**Root cause:** The marketing change added SAVE10 as a percentage coupon with "type": "percentage" in data/coupons.json, but the pricing logic expects type "percent" and blindly trusts coupon fields; when discount() processed this malformed coupon it produced NaN, which then hit formatPrice and crashed checkout rendering.
+**Culprit commit:** 7e2412b
+**Confidence:** 86%
+
+**Evidence**
+- data/coupons.json:4 shows SAVE10 with "type": "percentage" but Coupon.type is "fixed" | "percent" in lib/pricing.ts:4-11
+- lib/pricing.ts:33-38 originally assumed coupon.type and coupon.percent/coupon.amount were valid, returning Math.round(sub * coupon.percent!) / 100 or coupon.amount!, which can yield NaN when fields are undefined
+- lib/money.ts:1-3 uses amount.toFixed(2), which throws if amount is NaN or undefined
+- Reproduced crash in tests/checkout.test.ts by rendering CheckoutPage with coupon=SAVE10; it failed with TypeError on toFixed before the fix
+- After adding sanitizeCoupon() and using it inside discount() in lib/pricing.ts plus updating tests, npm test passes and checkout rendering with SAVE10 succeeds
+wrote <tmp>/run3
+
+verdict: fix · 12 steps · 52802 tokens

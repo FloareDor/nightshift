@@ -1,0 +1,70 @@
+{
+  "id": "08-timezone",
+  "title": "Order dates formatted with timeZone \"America/San Francisco\", which is not an IANA zone",
+  "category": "code",
+  "expect": {
+    "verdict": "code",
+    "culprit": "tz",
+    "keywords": [
+      [
+        "time zone",
+        "timezone",
+        "timeZone"
+      ],
+      [
+        "san francisco",
+        "iana",
+        "america/los_angeles"
+      ]
+    ]
+  },
+  "commits": [
+    {
+      "label": "docs",
+      "message": "readme: local dev notes",
+      "author": "Leo",
+      "at": "-4d",
+      "files": {
+        "README.md": "# Owl shop\n\nRun `npm run dev`. Tests: `npm test`.\n"
+      }
+    },
+    {
+      "label": "tz",
+      "message": "orders: show the order date in store time",
+      "author": "Ari",
+      "at": "-75m",
+      "edits": [
+        {
+          "file": "app/orders/[id]/page.tsx",
+          "find": "import { formatPrice } from \"../../../lib/money\";",
+          "replace": "import { formatPrice } from \"../../../lib/money\";\nimport { orderDate } from \"../../../lib/dates\";"
+        },
+        {
+          "file": "app/orders/[id]/page.tsx",
+          "find": "<p>Order {order.id}: {formatPrice(order.total)}</p>",
+          "replace": "<p>Order {order.id}: {formatPrice(order.total)}</p>\n      <p>Placed {orderDate(order.created_at)}</p>"
+        }
+      ],
+      "files": {
+        "lib/dates.ts": "/** Order timestamps in the store's local time (the warehouse is in California). */\nexport function orderDate(iso: string): string {\n  return new Date(iso).toLocaleString(\"en-US\", { timeZone: \"America/San Francisco\", dateStyle: \"medium\", timeStyle: \"short\" });\n}\n"
+      }
+    },
+    {
+      "label": "live",
+      "message": "checkout: clearer shipping line",
+      "author": "Priya",
+      "at": "-35m",
+      "edits": [
+        {
+          "file": "app/checkout/page.tsx",
+          "find": "Shipping to {country}",
+          "replace": "Ships to {country}"
+        }
+      ]
+    }
+  ],
+  "request": {
+    "path": "/orders/ord_1001"
+  },
+  "hidden": "hidden.test.ts"
+}

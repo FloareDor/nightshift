@@ -22,7 +22,13 @@ cd "$target"
 
 # outside the monorepo "workspace:*" means nothing: point at the local package, or at
 # NIGHTSHIFT_DEP (e.g. github:FloareDor/nightshift#release) for a repo you will push to GitHub
-DEP="${NIGHTSHIFT_DEP:-file:$pkg}" node -e '
+# (a packed tarball, not file:$pkg: npm would symlink that, and Turbopack won't build through a symlink)
+if [ -z "${NIGHTSHIFT_DEP:-}" ]; then
+  tgz="$(cd "$pkg" && npm pack --silent --pack-destination "$target" 2>/dev/null | tail -1)"
+  mv "$target/$tgz" "$target/.nightshift.tgz"
+  NIGHTSHIFT_DEP="file:./.nightshift.tgz"
+fi
+DEP="$NIGHTSHIFT_DEP" node -e '
   const fs = require("fs");
   const p = JSON.parse(fs.readFileSync("package.json", "utf8"));
   p.dependencies.nightshift = process.env.DEP;

@@ -1,0 +1,58 @@
+{
+  "id": "06-intl-currency",
+  "title": "Product page formats prices with Intl and a bad default currency code",
+  "category": "code",
+  "expect": {
+    "verdict": "code",
+    "culprit": "intl",
+    "keywords": [
+      [
+        "currency"
+      ]
+    ]
+  },
+  "commits": [
+    {
+      "label": "docs",
+      "message": "readme: local dev notes",
+      "author": "Leo",
+      "at": "-4d",
+      "files": {
+        "README.md": "# Owl shop\n\nRun `npm run dev`. Tests: `npm test`.\n"
+      }
+    },
+    {
+      "label": "intl",
+      "message": "products: localized prices on the product page",
+      "author": "Ari",
+      "at": "-65m",
+      "edits": [
+        {
+          "file": "app/products/[id]/page.tsx",
+          "find": "import { formatPrice } from \"../../../lib/money\";",
+          "replace": "import { formatLocalPrice as formatPrice } from \"../../../lib/money\";"
+        }
+      ],
+      "files": {
+        "lib/money.ts": "export function formatPrice(amount: number): string {\n  return \"$\" + amount.toFixed(2);\n}\n\n/** Prices in the shopper's currency (set per deployment). */\nexport function formatLocalPrice(amount: number): string {\n  return new Intl.NumberFormat(\"en-US\", { style: \"currency\", currency: process.env.NEXT_PUBLIC_CURRENCY ?? \"US$\" }).format(amount);\n}\n"
+      }
+    },
+    {
+      "label": "live",
+      "message": "checkout: clearer shipping line",
+      "author": "Priya",
+      "at": "-20m",
+      "edits": [
+        {
+          "file": "app/checkout/page.tsx",
+          "find": "Shipping to {country}",
+          "replace": "Ships to {country}"
+        }
+      ]
+    }
+  ],
+  "request": {
+    "path": "/products/lamp"
+  },
+  "hidden": "hidden.test.ts"
+}

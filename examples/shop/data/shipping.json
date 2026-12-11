@@ -1,0 +1,5 @@
+{
+  "currency": "USD",
+  "freeShippingCountries": ["US"],
+  "fallback": { "US": 5, "CA": 9, "GB": 12, "DE": 12 }
+}

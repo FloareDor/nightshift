@@ -1,0 +1,18 @@
+{
+  "v": 1,
+  "fingerprint": "0f7481de",
+  "name": "TypeError",
+  "message": "Cannot read properties of undefined (reading 'toLowerCase')",
+  "stack": "TypeError: Cannot read properties of undefined (reading 'toLowerCase')\n    at /var/task/.next/server/chunks/ssr/[root-of-the-server]__0-h-a65crnfyd._.js:1:185\n    at eO (/var/task/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.prod.js:15:44999)\n    at e (/var/task/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.prod.js:15:49653)\n    at eK (/var/task/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.prod.js:15:51658)\n    at e (/var/task/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.prod.js:15:61414)\n    at e (/var/task/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.prod.js:15:62058)\n    at e (/var/task/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.prod.js:15:62118)\n    at e (/var/task/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.prod.js:15:62058)\n    at e (/var/task/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.prod.js:15:62118)\n    at e (/var/task/node_modules/next/dist/compiled/next-server/app-page-turbo.runtime.prod.js:15:62118)",
+  "digest": "645168593",
+  "path": "/products/Lamp",
+  "method": "GET",
+  "routePath": "/products/[id]",
+  "routeType": "render",
+  "routerKind": "App Router",
+  "renderSource": "react-server-components",
+  "sha": "33220ba3809efa23a944ae49859d4130534c3700",
+  "deploymentId": "dpl_33220ba3809e",
+  "env": "production",
+  "at": "2026-12-11T03:12:00.000Z"
+}

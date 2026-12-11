@@ -1,0 +1,18 @@
+{
+  "v": 1,
+  "fingerprint": "a58cf888",
+  "name": "RangeError",
+  "message": "Invalid time value",
+  "stack": "RangeError: Invalid time value\n    at Date1.toISOString (<anonymous>)\n    at /var/task/.next/server/chunks/ssr/_13av772s57la6._.js:1:955\n    at /var/task/.next/server/chunks/ssr/[root-of-the-server]__0-h-a65crnfyd._.js:1:483\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)",
+  "digest": "2359590877",
+  "path": "/products/winter-poster",
+  "method": "GET",
+  "routePath": "/products/[id]",
+  "routeType": "render",
+  "routerKind": "App Router",
+  "renderSource": "react-server-components",
+  "sha": "f509c9743f8ddaf1e56f5324af94d3000941388c",
+  "deploymentId": "dpl_f509c9743f8d",
+  "env": "production",
+  "at": "2026-12-11T03:12:00.000Z"
+}

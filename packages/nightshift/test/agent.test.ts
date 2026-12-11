@@ -98,6 +98,7 @@ const finish = (verdict: string, confidence = 0.9) => ({
     title: "checkout crashes when a percent coupon is applied",
     summary: "discounted() has no return for percent coupons, so formatPrice gets undefined.",
     rootCause: "missing return in the percent branch of discounted()",
+    why: "discounted() forgets to return in the percent branch.",
     evidence: ["src/price.mjs:4"],
     confidence,
   },
@@ -215,4 +216,29 @@ describe("parseEvent", () => {
     expect(() => parseEvent({ ...base, v: 2 })).toThrow(/version/);
     expect(() => parseEvent({ ...base, at: "yesterday" })).toThrow(/timestamp/);
   });
+});
+
+describe("rate limit retries", () => {
+  it("waits as long as the provider asks, then continues", async () => {
+    const { withRetry, retryDelayMs } = await import("../src/retry.js");
+    const { APICallError } = await import("@ai-sdk/provider");
+    const ok = scripted([finish("unsure", 0)]);
+    let calls = 0;
+    const flaky = new MockLanguageModelV3({
+      doGenerate: async (opts) => {
+        if (calls++ === 0) {
+          throw new APICallError({ message: "Rate limit exceeded. Retry after 60s.", url: "x", requestBodyValues: {}, statusCode: 429, isRetryable: true });
+        }
+        return ok.doGenerate(opts);
+      },
+    });
+    const waits: number[] = [];
+    const model = withRetry(flaky, { sleep: async (ms) => void waits.push(ms), log: quiet });
+    const cwd = makeRepo();
+    const a = await analyze({ event, cwd, model, log: quiet });
+    expect(a.finding.verdict).toBe("unsure");
+    expect(calls).toBe(2);
+    expect(waits[0]).toBeGreaterThanOrEqual(61_000);
+    expect(retryDelayMs(new Error("syntax error"), 0)).toBeUndefined();
+  }, 30_000);
 });

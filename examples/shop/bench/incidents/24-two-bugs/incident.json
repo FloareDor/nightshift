@@ -1,0 +1,70 @@
+{
+  "id": "24-two-bugs",
+  "title": "Two broken deploys in a row; the event is the pagination one, the coupon one is also firing",
+  "category": "messy",
+  "expect": {
+    "verdict": "code",
+    "culprit": "pages",
+    "keywords": [
+      [
+        "page",
+        "paginat",
+        "slice"
+      ]
+    ]
+  },
+  "commits": [
+    {
+      "label": "docs",
+      "message": "readme: local dev notes",
+      "author": "Leo",
+      "at": "-4d",
+      "files": {
+        "README.md": "# Owl shop\n\nRun `npm run dev`. Tests: `npm test`.\n"
+      }
+    },
+    {
+      "label": "coupon",
+      "message": "marketing: add SAVE10 for the winter sale",
+      "author": "Sam",
+      "at": "-2h",
+      "edits": [
+        {
+          "file": "data/coupons.json",
+          "find": "{ \"code\": \"WELCOME\", \"type\": \"fixed\", \"amount\": 10 }",
+          "replace": "{ \"code\": \"WELCOME\", \"type\": \"fixed\", \"amount\": 10 },\n  { \"code\": \"SAVE10\", \"type\": \"percentage\", \"percent\": 10 }"
+        }
+      ]
+    },
+    {
+      "label": "pages",
+      "message": "products: 1-based page numbers + 'starting with' header",
+      "author": "Leo",
+      "at": "-60m",
+      "edits": [
+        {
+          "file": "lib/products.ts",
+          "find": "items: items.slice((p - 1) * PAGE_SIZE, p * PAGE_SIZE)",
+          "replace": "items: items.slice(p * PAGE_SIZE, (p + 1) * PAGE_SIZE)"
+        },
+        {
+          "file": "app/products/page.tsx",
+          "find": "<p>{pages} page(s)</p>",
+          "replace": "<p>\n        Page {Number(page) || 1} of {pages}, starting with {items[0].name}\n      </p>"
+        }
+      ]
+    }
+  ],
+  "request": {
+    "path": "/products?page=2"
+  },
+  "noise": [
+    {
+      "path": "/checkout?mug=2&hoodie=1&coupon=SAVE10"
+    },
+    {
+      "path": "/checkout?mug=1&coupon=SAVE10"
+    }
+  ],
+  "hidden": "hidden.test.ts"
+}

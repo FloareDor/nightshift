@@ -6,10 +6,13 @@ import { join } from "node:path";
 import { exec } from "../exec.js";
 import { changedFiles, checkFix, FORBIDDEN_PATH, fullDiff, type GateResult } from "../gate.js";
 import { GitHub, type Deployment } from "../github.js";
-import { postSlack } from "../slack.js";
+import { postSlack, slackMessage } from "../slack.js";
 import type { ErrorEvent, Finding } from "../types.js";
 import { buildContext } from "./context.js";
 import { SYSTEM, userPrompt } from "./prompt.js";
+import { withRetry } from "../retry.js";
+import type { VercelContext } from "../vercel.js";
+import { checkRevert, shouldSuggestRevert, type RevertInfo } from "../revert.js";
 import { makeTools, type ToolState } from "./tools.js";
 
 export interface TriageResult {
@@ -44,6 +47,12 @@ export interface AnalyzeOptions {
   deployments?: Deployment[];
   maxSteps?: number;
   maxTokens?: number;
+  /** Rebuild the live commit to map minified frames. Default on (env NIGHTSHIFT_SOURCEMAPS=0 turns it off). */
+  sourceMaps?: boolean;
+  /** Env var changes, deploys and runtime logs collected from Vercel by the triage job. */
+  vercel?: VercelContext;
+  /** Benchmark only: false skips the fix gate (any claimed fix is accepted). */
+  gate?: boolean;
   log?: (msg: string) => void;
 }
 
@@ -55,6 +64,23 @@ export interface Analysis {
   patch: string;
   steps: number;
   tokens: number;
+  usage?: { input: number; output: number; cachedInput: number };
+  /** What the agent did, step by step (outputs truncated). For logs, debugging and demos. */
+  trace: TraceEntry[];
+  model?: string;
+  durationMs?: number;
+  /** Whether reverting the culprit is a real option (checked, not claimed). */
+  revert?: RevertInfo;
+  /** Outside-the-code hints that were given to the agent, strongest first. */
+  signals?: string[];
+}
+
+export interface TraceEntry {
+  step: number;
+  text?: string;
+  tool?: string;
+  input?: unknown;
+  output?: string;
 }
 
 export const MIN_CONFIDENCE_FOR_PR = 0.6;
@@ -65,22 +91,42 @@ export async function analyze(o: AnalyzeOptions): Promise<Analysis> {
   const { event, cwd } = o;
 
   // Prep work: timeline, live diff, where the frames live.
-  const ctx = await buildContext(event, cwd, o.deployments ?? []);
+  const ctx = await buildContext(event, cwd, o.deployments ?? [], { sourceMaps: o.sourceMaps ?? process.env.NIGHTSHIFT_SOURCEMAPS !== "0", vercel: o.vercel });
+  for (const n of ctx.notes) log(n);
   const base = (await exec("git rev-parse HEAD", { cwd })).out.trim();
 
   // The agent: free to look, free to reason. Budget-capped.
-  const state: ToolState = { written: new Set() };
+  const state: ToolState = { written: new Set(), errorAt: event.at };
   const maxTokens = o.maxTokens ?? 600_000;
   const overBudget: StopCondition<any> = ({ steps }) => steps.reduce((n, s) => n + (s.usage?.totalTokens ?? 0), 0) > maxTokens;
 
+  const started = Date.now();
+  const trace: TraceEntry[] = [];
+  let stepNo = 0;
   const result = await generateText({
-    model: o.model,
+    model: withRetry(o.model, { log }),
+    maxRetries: 1,
+    onStepFinish: (step) => {
+      const n = ++stepNo;
+      if (step.text?.trim()) trace.push({ step: n, text: step.text.trim().slice(0, 2000) });
+      for (const c of step.toolCalls) {
+        const r = step.toolResults.find((x) => x.toolCallId === c.toolCallId);
+        const out = r ? (typeof r.output === "string" ? r.output : JSON.stringify(r.output)) : undefined;
+        trace.push({ step: n, tool: c.toolName, input: c.input, output: out?.slice(0, 3000) });
+        log(`  [${n}] ${c.toolName} ${JSON.stringify(c.input).slice(0, 160)}`);
+      }
+    },
     system: SYSTEM,
-    prompt: userPrompt(event, ctx, loadPlaybooks(cwd)),
-    tools: makeTools(cwd, state),
+    prompt: userPrompt(event, ctx, loadPlaybooks(cwd), !!o.vercel?.logs.length),
+    tools: makeTools(cwd, state, o.vercel?.logs),
     stopWhen: [hasToolCall("finish"), stepCountIs(o.maxSteps ?? 40), overBudget],
   });
   const tokens = result.steps.reduce((n, s) => n + (s.usage?.totalTokens ?? 0), 0);
+  const usage = {
+    input: result.steps.reduce((n, s) => n + (s.usage?.inputTokens ?? 0), 0),
+    output: result.steps.reduce((n, s) => n + (s.usage?.outputTokens ?? 0), 0),
+    cachedInput: result.steps.reduce((n, s) => n + (s.usage?.cachedInputTokens ?? 0), 0),
+  };
   log(`agent finished: ${result.steps.length} steps, ${tokens} tokens`);
 
   // If the agent committed or switched branches, fold everything back into the working tree.
@@ -97,7 +143,10 @@ export async function analyze(o: AnalyzeOptions): Promise<Analysis> {
 
   // The gate. A "fix" has to prove itself or it becomes a diagnosis.
   let gate: GateResult | undefined;
-  if (finding.verdict === "fix") {
+  if (finding.verdict === "fix" && o.gate === false) {
+    // benchmark only: "nightshift without the gate" takes the model's word for it
+    gate = { ok: true, reasons: ["gate disabled"], changed: await changedFiles(cwd), diff: await fullDiff(cwd), proof: "" };
+  } else if (finding.verdict === "fix") {
     gate = await checkFix(cwd);
     if (finding.confidence < MIN_CONFIDENCE_FOR_PR) {
       gate.reasons.push(`confidence ${finding.confidence} is below ${MIN_CONFIDENCE_FOR_PR}`);
@@ -112,7 +161,11 @@ export async function analyze(o: AnalyzeOptions): Promise<Analysis> {
     gate = { ok: false, reasons: ["agent did not claim a fix"], changed: await changedFiles(cwd), diff: await fullDiff(cwd), proof: "" };
   }
 
-  return { finding, gate, patch: rawPatch(cwd), steps: result.steps.length, tokens };
+  const model = typeof o.model === "string" ? o.model : o.model.modelId;
+  const patch = rawPatch(cwd);
+  const revert = finding.verdict === "not_code" ? undefined : await checkRevert(cwd, finding.culpritCommit, ctx.liveSha, ctx.previousLiveSha);
+  const signals = [...ctx.signals].sort((a, b) => (a.strength === b.strength ? 0 : a.strength === "strong" ? -1 : 1)).map((s) => `${s.strength === "strong" ? "" : "(weak) "}${s.text}`);
+  return { finding, gate, patch, steps: result.steps.length, tokens, usage, trace, model, durationMs: Date.now() - started, revert, signals };
 }
 
 export interface PublishOptions {
@@ -169,9 +222,10 @@ export async function publish(o: PublishOptions): Promise<{ prUrl?: string; find
     gate.reasons.push("no token to push the fix branch");
   }
 
-  const report = reportMarkdown(event, finding, gate, prUrl, !!o.regression);
+  const report = reportMarkdown(event, finding, gate, prUrl, !!o.regression, analysis);
   if (o.issueNumber) await o.github.comment(o.issueNumber, report);
-  await postSlack(o.slackWebhook, slackText(event, finding, prUrl, o.issueUrl, o.regression));
+  const commitSubject = await commitSubjectOf(o.cwd, finding.culpritCommit);
+  await postSlack(o.slackWebhook, slackMessage({ event, finding, repo: o.repo, prUrl, issueUrl: o.issueUrl, regression: o.regression, commitSubject, revert: analysis.revert, signals: analysis.signals }));
   log(report);
   return { prUrl, finding };
 }
@@ -194,6 +248,7 @@ export interface InvestigateResult {
   regression?: boolean;
   steps: number;
   tokens: number;
+  analysis?: Analysis;
 }
 
 /**
@@ -215,8 +270,8 @@ export async function investigate(o: InvestigateOptions): Promise<InvestigateRes
   const analysis = await analyze({ ...o, deployments, log });
 
   if (!gh || !o.repo) {
-    log(reportMarkdown(o.event, analysis.finding, analysis.gate, undefined, t.regression));
-    return { finding: analysis.finding, gate: analysis.gate, regression: t.regression, steps: analysis.steps, tokens: analysis.tokens };
+    log(reportMarkdown(o.event, analysis.finding, analysis.gate, undefined, t.regression, analysis));
+    return { finding: analysis.finding, gate: analysis.gate, regression: t.regression, steps: analysis.steps, tokens: analysis.tokens, analysis };
   }
 
   const { prUrl, finding } = await publish({
@@ -232,7 +287,7 @@ export async function investigate(o: InvestigateOptions): Promise<InvestigateRes
     slackWebhook: o.slackWebhook,
     log,
   });
-  return { finding, gate: analysis.gate, prUrl, issueUrl: t.issueUrl, regression: t.regression, steps: analysis.steps, tokens: analysis.tokens };
+  return { finding, gate: analysis.gate, prUrl, issueUrl: t.issueUrl, regression: t.regression, steps: analysis.steps, tokens: analysis.tokens, analysis };
 }
 
 /** Untruncated diff of everything changed vs HEAD, including new files. */
@@ -301,14 +356,16 @@ const VERDICT_LABEL: Record<Finding["verdict"], string> = {
   unsure: "🤷 Not sure",
 };
 
-function reportMarkdown(e: ErrorEvent, f: Finding, gate: GateResult | undefined, prUrl: string | undefined, regression: boolean) {
+function reportMarkdown(e: ErrorEvent, f: Finding, gate: GateResult | undefined, prUrl: string | undefined, regression: boolean, a?: Pick<Analysis, "revert" | "signals">) {
+  const label = f.verdict === "fix" && !prUrl ? "✅ Fix verified (PR not opened)" : VERDICT_LABEL[f.verdict];
   const parts = [
-    `## ${VERDICT_LABEL[f.verdict]}: ${f.title}`,
+    `## ${label}: ${f.title}`,
     regression ? "_This is a regression: the same error was seen and closed before._\n" : "",
     f.summary,
     `\n**Root cause:** ${f.rootCause}`,
     f.culpritCommit ? `**Culprit commit:** ${f.culpritCommit}` : "",
-    f.suggestRevert ? `**Suggestion:** revert ${f.culpritCommit ?? "the last deploy"} first, then fix forward.` : "",
+    shouldSuggestRevert(a?.revert, f.suggestRevert) ? `**Suggestion:** revert ${a!.revert!.sha.slice(0, 7)} first (\`git revert ${a!.revert!.sha.slice(0, 7)}\` applies cleanly${a!.revert!.previousDeploySha ? `, or roll back to deploy ${a!.revert!.previousDeploySha.slice(0, 7)}` : ""}), then fix forward.` : "",
+    a?.signals?.length ? `\n**Signals outside the code**\n${a.signals.map((x) => `- ${x}`).join("\n")}` : "",
     `**Confidence:** ${Math.round(f.confidence * 100)}%`,
     f.evidence.length ? `\n**Evidence**\n${f.evidence.map((x) => `- ${x}`).join("\n")}` : "",
     prUrl ? `\n**PR:** ${prUrl}` : "",
@@ -338,16 +395,9 @@ ${issue ? `Fixes #${issue}` : ""}
 _Opened by nightshift. Please review before merging: passing tests does not guarantee the fix is right._`;
 }
 
-function slackText(e: ErrorEvent, f: Finding, prUrl?: string, issueUrl?: string, regression?: boolean) {
-  const when = new Date(e.at).toISOString().slice(11, 16) + " UTC";
-  return [
-    `${f.verdict === "fix" ? "🟢" : f.verdict === "not_code" ? "⚙️" : "🔴"} *${f.title}*${regression ? " (regression)" : ""}`,
-    `\`${e.name}\` on \`${e.method} ${e.routePath ?? e.path}\` · first seen ${when}${e.sha ? ` · live commit \`${e.sha.slice(0, 7)}\`` : ""}`,
-    f.summary,
-    f.culpritCommit ? `Caused by \`${f.culpritCommit.slice(0, 7)}\`${f.suggestRevert ? " · consider reverting it" : ""}` : "",
-    prUrl ? `✅ Fix PR (regression test fails before, passes after): ${prUrl}` : `${VERDICT_LABEL[f.verdict]} · confidence ${Math.round(f.confidence * 100)}%`,
-    issueUrl ? `Details: ${issueUrl}` : "",
-  ]
-    .filter(Boolean)
-    .join("\n");
+/** Subject of the culprit commit, for the Slack message. The sha comes from the model, so it is checked first. */
+export async function commitSubjectOf(cwd: string, sha?: string): Promise<string | undefined> {
+  if (!sha || !/^[0-9a-f]{7,40}$/.test(sha)) return undefined;
+  const r = await exec(`git log -1 --format=%s ${sha}`, { cwd, env: { ...process.env } });
+  return r.code === 0 ? r.out.trim().split("\n")[0] || undefined : undefined;
 }

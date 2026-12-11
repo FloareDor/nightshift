@@ -1,0 +1,54 @@
+{
+  "id": "09-cheapest-standard",
+  "title": "cheapest() now picks the 'standard' service; the carrier API calls it 'ground'",
+  "category": "code",
+  "expect": {
+    "verdict": "code",
+    "culprit": "standard",
+    "keywords": [
+      [
+        "standard"
+      ],
+      [
+        "ground",
+        "service",
+        "rate"
+      ]
+    ]
+  },
+  "commits": [
+    {
+      "label": "copy",
+      "message": "home: shorter tagline",
+      "author": "Priya",
+      "at": "-2d",
+      "edits": [
+        {
+          "file": "app/page.tsx",
+          "find": "<h1>Nightshift shop</h1>",
+          "replace": "<h1>Owl shop</h1>"
+        }
+      ]
+    },
+    {
+      "label": "standard",
+      "message": "shipping: default to standard service",
+      "author": "Leo",
+      "at": "-60m",
+      "edits": [
+        {
+          "file": "lib/shipping.ts",
+          "find": "  return [...rates].sort((a, b) => a.price - b.price)[0];",
+          "replace": "  return rates.filter((r) => r.service === \"standard\")[0];"
+        }
+      ]
+    }
+  ],
+  "request": {
+    "path": "/checkout?mug=1&hoodie=1"
+  },
+  "env": {
+    "SHIPPING_API_URL": "$MOCK/shipping"
+  },
+  "hidden": "hidden.test.ts"
+}

@@ -1,0 +1,18 @@
+{
+  "v": 1,
+  "fingerprint": "e39efcc6",
+  "name": "RangeError",
+  "message": "Invalid time zone specified: America/San Francisco",
+  "stack": "RangeError: Invalid time zone specified: America/San Francisco\n    at Date1.toLocaleString (<anonymous>)\n    at /var/task/.next/server/chunks/ssr/_0pl00a5rc99uh._.js:1:1179\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)",
+  "digest": "2397956928",
+  "path": "/orders/ord_1001",
+  "method": "GET",
+  "routePath": "/orders/[id]",
+  "routeType": "render",
+  "routerKind": "App Router",
+  "renderSource": "react-server-components",
+  "sha": "a483b59674492bae41f26e9c7640e23167daf103",
+  "deploymentId": "dpl_a483b5967449",
+  "env": "production",
+  "at": "2026-12-11T03:12:00.000Z"
+}

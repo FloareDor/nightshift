@@ -1,0 +1,18 @@
+{
+  "v": 1,
+  "fingerprint": "e840841d",
+  "name": "RangeError",
+  "message": "Invalid currency code : US$",
+  "stack": "RangeError: Invalid currency code : US$\n    at new NumberFormat (<anonymous>)\n    at /var/task/.next/server/chunks/ssr/[root-of-the-server]__1_5a9ycygm49i._.js:1:312\n    at /var/task/.next/server/chunks/ssr/_14pmedwtkp0dy._.js:1:318\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)",
+  "digest": "2690484940",
+  "path": "/products/lamp",
+  "method": "GET",
+  "routePath": "/products/[id]",
+  "routeType": "render",
+  "routerKind": "App Router",
+  "renderSource": "react-server-components",
+  "sha": "2dac21c607a516a289b1f3913073909c086fba6e",
+  "deploymentId": "dpl_2dac21c607a5",
+  "env": "production",
+  "at": "2026-12-11T03:12:00.000Z"
+}

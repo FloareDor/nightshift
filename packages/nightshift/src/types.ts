@@ -6,6 +6,8 @@ export interface ErrorEvent {
   message: string;
   /** Trimmed stack trace (redacted). */
   stack: string;
+  /** Error fields (code, status, type...) and the `cause` chain, redacted. Where outside failures show up. */
+  cause?: string;
   digest?: string;
   path: string;
   method: string;
@@ -28,6 +30,8 @@ export interface Finding {
   title: string;
   summary: string;
   rootCause: string;
+  /** One short sentence for Slack. Optional so older saved runs still load. */
+  why?: string;
   culpritCommit?: string;
   evidence: string[];
   confidence: number;

@@ -1,0 +1,19 @@
+{
+  "v": 1,
+  "fingerprint": "be105e37",
+  "name": "TypeError",
+  "message": "fetch failed",
+  "stack": "TypeError: fetch failed\n    at node:internal/deps/undici/undici:15456:13\n    at async /var/task/.next/server/chunks/ssr/[root-of-the-server]__1_5a9ycygm49i._.js:1:82\n    at async /var/task/.next/server/chunks/ssr/_0axlwlz_z4iht._.js:1:887\n    at async /var/task/.next/server/chunks/ssr/_0axlwlz_z4iht._.js:1:737",
+  "cause": "caused by SocketError {code: UND_ERR_SOCKET}: other side closed",
+  "digest": "501286183",
+  "path": "/checkout?mug=1&hoodie=1",
+  "method": "GET",
+  "routePath": "/checkout",
+  "routeType": "render",
+  "routerKind": "App Router",
+  "renderSource": "react-server-components",
+  "sha": "0c6141a188c6f211ce98fcdca3209e10254a9ca0",
+  "deploymentId": "dpl_0c6141a188c6",
+  "env": "production",
+  "at": "2026-12-11T03:12:00.000Z"
+}

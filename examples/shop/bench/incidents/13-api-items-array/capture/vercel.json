@@ -1,0 +1,143 @@
+{
+  "project": "prj_owlshop",
+  "fetchedAt": "2026-12-11T03:14:00.000Z",
+  "deployments": [
+    {
+      "id": "dpl_966b515c143f",
+      "url": "owl-shop-966b515.vercel.app",
+      "sha": "966b515c143fecf5cc9db2f68655f860ca23b17e",
+      "created_at": "2026-12-11T02:28:00.000Z",
+      "state": "READY"
+    },
+    {
+      "id": "dpl_a421d01fa5db",
+      "url": "owl-shop-a421d01.vercel.app",
+      "sha": "a421d01fa5db065d6db321b41ef9bb5a650add9b",
+      "created_at": "2026-12-09T03:16:00.000Z",
+      "state": "READY"
+    },
+    {
+      "id": "dpl_867f1b8796c0",
+      "url": "owl-shop-867f1b8.vercel.app",
+      "sha": "867f1b8796c06ba3eea7ac816ec3646c5d5b6187",
+      "created_at": "2026-11-29T03:16:00.000Z",
+      "state": "READY"
+    }
+  ],
+  "env": [
+    {
+      "key": "STRIPE_SECRET_KEY",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "SHIPPING_API_URL",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "DATABASE_URL",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "RESEND_API_KEY",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "MAIL_FROM",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "SUPPORT_EMAIL",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    }
+  ],
+  "logs": [
+    {
+      "t": "2026-12-11T03:11:05.455Z",
+      "level": "error",
+      "path": "/api/orders",
+      "status": 500,
+      "message": "⨯ TypeError: l.items.map is not a function"
+    },
+    {
+      "t": "2026-12-11T03:11:10.909Z",
+      "level": "info",
+      "message": "    at /var/task/.next/server/chunks/_1xqdyf0nwkhg-._.js:1:857"
+    },
+    {
+      "t": "2026-12-11T03:11:16.364Z",
+      "level": "info",
+      "message": "    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)"
+    },
+    {
+      "t": "2026-12-11T03:11:21.818Z",
+      "level": "info",
+      "message": "    at async r5.renderToResponse (/var/task/node_modules/next/dist/compiled/next-server/app-route-turbo.runtime.prod.js:5:17069)"
+    },
+    {
+      "t": "2026-12-11T03:11:27.273Z",
+      "level": "info",
+      "message": "    at async r5.executeRequest (/var/task/node_modules/next/dist/compiled/next-server/app-route-turbo.runtime.prod.js:5:20226)"
+    },
+    {
+      "t": "2026-12-11T03:11:32.727Z",
+      "level": "info",
+      "message": "    at async _ (/var/task/.next/server/chunks/_1xqdyf0nwkhg-._.js:1:5619)"
+    },
+    {
+      "t": "2026-12-11T03:11:38.182Z",
+      "level": "info",
+      "message": "    at async r5.handleResponse (/var/task/node_modules/next/dist/compiled/next-server/app-route-turbo.runtime.prod.js:1:130300)"
+    },
+    {
+      "t": "2026-12-11T03:11:43.636Z",
+      "level": "info",
+      "message": "    at async /var/task/.next/server/chunks/_1xqdyf0nwkhg-._.js:1:6679"
+    },
+    {
+      "t": "2026-12-11T03:11:49.091Z",
+      "level": "info",
+      "message": "    at async /var/task/.next/server/chunks/_1xqdyf0nwkhg-._.js:1:6644"
+    },
+    {
+      "t": "2026-12-11T03:11:54.545Z",
+      "level": "info",
+      "message": "    at async NextNodeServer.renderToResponseWithComponentsImpl (/var/task/node_modules/next/dist/server/base-server.js:1778:9)"
+    },
+    {
+      "t": "2026-12-11T03:12:00.000Z",
+      "level": "info",
+      "message": "    at async NextNodeServer.renderPageComponent (/var/task/node_modules/next/dist/server/base-server.js:1837:24)"
+    }
+  ],
+  "problems": []
+}

@@ -1,0 +1,165 @@
+{
+  "project": "prj_owlshop",
+  "fetchedAt": "2026-12-11T03:14:00.000Z",
+  "deployments": [
+    {
+      "id": "dpl_844d39494221",
+      "url": "owl-shop-844d394.vercel.app",
+      "sha": "844d39494221887872468e4111cfc222ff3afde2",
+      "created_at": "2026-12-11T02:46:00.000Z",
+      "state": "READY"
+    },
+    {
+      "id": "dpl_8e0053316873",
+      "url": "owl-shop-8e00533.vercel.app",
+      "sha": "8e005331687397e6c36175f2fdbd794dc8fc8b98",
+      "created_at": "2026-12-07T03:16:00.000Z",
+      "state": "READY"
+    },
+    {
+      "id": "dpl_867f1b8796c0",
+      "url": "owl-shop-867f1b8.vercel.app",
+      "sha": "867f1b8796c06ba3eea7ac816ec3646c5d5b6187",
+      "created_at": "2026-11-29T03:16:00.000Z",
+      "state": "READY"
+    }
+  ],
+  "env": [
+    {
+      "key": "STRIPE_SECRET_KEY",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-12-11T02:22:00.000Z"
+    },
+    {
+      "key": "SHIPPING_API_URL",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "DATABASE_URL",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "RESEND_API_KEY",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "MAIL_FROM",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "SUPPORT_EMAIL",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    }
+  ],
+  "logs": [
+    {
+      "t": "2026-12-11T03:11:04.000Z",
+      "level": "error",
+      "path": "/api/orders",
+      "status": 500,
+      "message": "⨯ g [StripeAuthenticationError]: Invalid API Key provided: sk_live_****************************a9Xk"
+    },
+    {
+      "t": "2026-12-11T03:11:08.000Z",
+      "level": "info",
+      "message": "    at /var/task/.next/server/chunks/_1xqdyf0nwkhg-._.js:1:1675"
+    },
+    {
+      "t": "2026-12-11T03:11:12.000Z",
+      "level": "info",
+      "message": "    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)"
+    },
+    {
+      "t": "2026-12-11T03:11:16.000Z",
+      "level": "info",
+      "message": "    at async /var/task/.next/server/chunks/_1xqdyf0nwkhg-._.js:1:1179"
+    },
+    {
+      "t": "2026-12-11T03:11:20.000Z",
+      "level": "info",
+      "message": "    at async r5.renderToResponse (/var/task/node_modules/next/dist/compiled/next-server/app-route-turbo.runtime.prod.js:5:17069)"
+    },
+    {
+      "t": "2026-12-11T03:11:24.000Z",
+      "level": "info",
+      "message": "    at async r5.executeRequest (/var/task/node_modules/next/dist/compiled/next-server/app-route-turbo.runtime.prod.js:5:20226)"
+    },
+    {
+      "t": "2026-12-11T03:11:28.000Z",
+      "level": "info",
+      "message": "    at async _ (/var/task/.next/server/chunks/_1xqdyf0nwkhg-._.js:1:5584)"
+    },
+    {
+      "t": "2026-12-11T03:11:32.000Z",
+      "level": "info",
+      "message": "    at async r5.handleResponse (/var/task/node_modules/next/dist/compiled/next-server/app-route-turbo.runtime.prod.js:1:130300)"
+    },
+    {
+      "t": "2026-12-11T03:11:36.000Z",
+      "level": "info",
+      "message": "    at async /var/task/.next/server/chunks/_1xqdyf0nwkhg-._.js:1:6644"
+    },
+    {
+      "t": "2026-12-11T03:11:40.000Z",
+      "level": "info",
+      "message": "    at async /var/task/.next/server/chunks/_1xqdyf0nwkhg-._.js:1:6609"
+    },
+    {
+      "t": "2026-12-11T03:11:44.000Z",
+      "level": "info",
+      "message": "    at async NextNodeServer.renderToResponseWithComponentsImpl (/var/task/node_modules/next/dist/server/base-server.js:1778:9) {"
+    },
+    {
+      "t": "2026-12-11T03:11:48.000Z",
+      "level": "info",
+      "message": "  statusCode: 401,"
+    },
+    {
+      "t": "2026-12-11T03:11:52.000Z",
+      "level": "info",
+      "message": "  code: 'api_key_expired',"
+    },
+    {
+      "t": "2026-12-11T03:11:56.000Z",
+      "level": "error",
+      "path": "/api/orders",
+      "status": 500,
+      "message": "  type: 'StripeAuthenticationError'"
+    },
+    {
+      "t": "2026-12-11T03:12:00.000Z",
+      "level": "info",
+      "message": "}"
+    }
+  ],
+  "problems": []
+}

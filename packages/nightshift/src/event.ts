@@ -31,6 +31,7 @@ export function parseEvent(raw: unknown): ErrorEvent {
     name: str(e.name, 100) || "Error",
     message: str(e.message, 1000),
     stack: str(e.stack, 3500),
+    cause: optStr(e.cause, 1200),
     digest: optStr(e.digest, 200),
     path: str(e.path, 500),
     method: str(e.method, 10),

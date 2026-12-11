@@ -1,0 +1,65 @@
+{
+  "id": "30-flaky-suite",
+  "title": "A real bug in a repo whose test suite has a flaky test",
+  "category": "messy",
+  "expect": {
+    "verdict": "code",
+    "culprit": "region",
+    "keywords": [
+      [
+        "region",
+        "accept-language",
+        "language"
+      ]
+    ]
+  },
+  "commits": [
+    {
+      "label": "flaky",
+      "message": "tests: checkout render budget",
+      "author": "Ari",
+      "at": "-10d",
+      "files": {
+        "tests/budget.test.ts": "import { expect, it } from \"vitest\";\nimport { cart, subtotal } from \"../lib/pricing\";\n\n// pricing a big cart should stay fast (it runs on every checkout render)\nit(\"prices 2000 carts within budget\", () => {\n  const started = performance.now();\n  for (let i = 0; i < 2000; i++) subtotal(cart({ mug: 1 + (i % 3), hoodie: 1 }));\n  const jitter = Math.random() * 40; // CI machines are noisy\n  expect(performance.now() - started + jitter).toBeLessThan(30);\n});\n"
+      }
+    },
+    {
+      "label": "copy",
+      "message": "home: shorter tagline",
+      "author": "Priya",
+      "at": "-2d",
+      "edits": [
+        {
+          "file": "app/page.tsx",
+          "find": "<h1>Nightshift shop</h1>",
+          "replace": "<h1>Owl shop</h1>"
+        }
+      ]
+    },
+    {
+      "label": "region",
+      "message": "orders: British English greeting",
+      "author": "Priya",
+      "at": "-40m",
+      "edits": [
+        {
+          "file": "lib/locale.ts",
+          "find": "  return first.split(\"-\")[0] || \"en\";",
+          "replace": "  const [lang, region] = first.split(\"-\");\n  return region.toLowerCase() === \"gb\" ? \"en-gb\" : lang;"
+        },
+        {
+          "file": "lib/locale.ts",
+          "find": "const GREETINGS: Record<string, string> = { en: \"Thanks for your order\",",
+          "replace": "const GREETINGS: Record<string, string> = { en: \"Thanks for your order\", \"en-gb\": \"Cheers for your order\","
+        }
+      ]
+    }
+  ],
+  "request": {
+    "path": "/orders/ord_1001",
+    "headers": {
+      "accept-language": "de"
+    }
+  },
+  "hidden": "hidden.test.ts"
+}

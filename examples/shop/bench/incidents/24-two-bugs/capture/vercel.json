@@ -1,0 +1,184 @@
+{
+  "project": "prj_owlshop",
+  "fetchedAt": "2026-12-11T03:14:00.000Z",
+  "deployments": [
+    {
+      "id": "dpl_157f43e7de15",
+      "url": "owl-shop-157f43e.vercel.app",
+      "sha": "157f43e7de15df94ce5e9635002d77d16b6e67c9",
+      "created_at": "2026-12-11T02:16:00.000Z",
+      "state": "READY"
+    },
+    {
+      "id": "dpl_0b891a083903",
+      "url": "owl-shop-0b891a0.vercel.app",
+      "sha": "0b891a0839033f8dd299c2876f783de3d51b2b14",
+      "created_at": "2026-12-11T01:16:00.000Z",
+      "state": "READY"
+    },
+    {
+      "id": "dpl_8e0053316873",
+      "url": "owl-shop-8e00533.vercel.app",
+      "sha": "8e005331687397e6c36175f2fdbd794dc8fc8b98",
+      "created_at": "2026-12-07T03:16:00.000Z",
+      "state": "READY"
+    },
+    {
+      "id": "dpl_867f1b8796c0",
+      "url": "owl-shop-867f1b8.vercel.app",
+      "sha": "867f1b8796c06ba3eea7ac816ec3646c5d5b6187",
+      "created_at": "2026-11-29T03:16:00.000Z",
+      "state": "READY"
+    }
+  ],
+  "env": [
+    {
+      "key": "STRIPE_SECRET_KEY",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "SHIPPING_API_URL",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "DATABASE_URL",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "RESEND_API_KEY",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "MAIL_FROM",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "SUPPORT_EMAIL",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    }
+  ],
+  "logs": [
+    {
+      "t": "2026-12-11T03:11:03.529Z",
+      "level": "error",
+      "path": "/products",
+      "status": 500,
+      "message": "⨯ TypeError: Cannot read properties of undefined (reading 'toFixed')"
+    },
+    {
+      "t": "2026-12-11T03:11:07.059Z",
+      "level": "info",
+      "message": "    at /var/task/.next/server/chunks/ssr/[root-of-the-server]__1_5a9ycygm49i._.js:1:317"
+    },
+    {
+      "t": "2026-12-11T03:11:10.588Z",
+      "level": "info",
+      "message": "    at /var/task/.next/server/chunks/ssr/_0axlwlz_z4iht._.js:1:1614"
+    },
+    {
+      "t": "2026-12-11T03:11:14.118Z",
+      "level": "info",
+      "message": "    at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {"
+    },
+    {
+      "t": "2026-12-11T03:11:17.647Z",
+      "level": "info",
+      "message": "  digest: '2369124105'"
+    },
+    {
+      "t": "2026-12-11T03:11:21.176Z",
+      "level": "info",
+      "message": "}"
+    },
+    {
+      "t": "2026-12-11T03:11:24.706Z",
+      "level": "error",
+      "path": "/products",
+      "status": 500,
+      "message": "⨯ TypeError: Cannot read properties of undefined (reading 'toFixed')"
+    },
+    {
+      "t": "2026-12-11T03:11:28.235Z",
+      "level": "info",
+      "message": "    at /var/task/.next/server/chunks/ssr/[root-of-the-server]__1_5a9ycygm49i._.js:1:317"
+    },
+    {
+      "t": "2026-12-11T03:11:31.765Z",
+      "level": "info",
+      "message": "    at /var/task/.next/server/chunks/ssr/_0axlwlz_z4iht._.js:1:1614"
+    },
+    {
+      "t": "2026-12-11T03:11:35.294Z",
+      "level": "info",
+      "message": "    at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {"
+    },
+    {
+      "t": "2026-12-11T03:11:38.824Z",
+      "level": "info",
+      "message": "  digest: '2369124105'"
+    },
+    {
+      "t": "2026-12-11T03:11:42.353Z",
+      "level": "info",
+      "message": "}"
+    },
+    {
+      "t": "2026-12-11T03:11:45.882Z",
+      "level": "error",
+      "path": "/products",
+      "status": 500,
+      "message": "⨯ TypeError: Cannot read properties of undefined (reading 'name')"
+    },
+    {
+      "t": "2026-12-11T03:11:49.412Z",
+      "level": "info",
+      "message": "    at /var/task/.next/server/chunks/ssr/_0ck9sh2z798mp._.js:1:582"
+    },
+    {
+      "t": "2026-12-11T03:11:52.941Z",
+      "level": "info",
+      "message": "    at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {"
+    },
+    {
+      "t": "2026-12-11T03:11:56.471Z",
+      "level": "info",
+      "message": "  digest: '1574689950'"
+    },
+    {
+      "t": "2026-12-11T03:12:00.000Z",
+      "level": "info",
+      "message": "}"
+    }
+  ],
+  "problems": []
+}

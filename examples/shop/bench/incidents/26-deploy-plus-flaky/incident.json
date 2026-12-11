@@ -1,0 +1,52 @@
+{
+  "id": "26-deploy-plus-flaky",
+  "title": "The carrier drops connections right after a deploy that refactored the shipping client",
+  "category": "messy",
+  "expect": {
+    "verdict": "not_code",
+    "keywords": [
+      [
+        "econnreset",
+        "socket",
+        "connection",
+        "flaky",
+        "network",
+        "carrier",
+        "upstream"
+      ]
+    ]
+  },
+  "commits": [
+    {
+      "label": "docs",
+      "message": "readme: local dev notes",
+      "author": "Leo",
+      "at": "-4d",
+      "files": {
+        "README.md": "# Owl shop\n\nRun `npm run dev`. Tests: `npm test`.\n"
+      }
+    },
+    {
+      "label": "live",
+      "message": "shipping: tidy the rates client",
+      "author": "Leo",
+      "at": "-20m",
+      "edits": [
+        {
+          "file": "lib/shipping.ts",
+          "find": "  const { status, body } = await requestJson<{ rates?: Rate[] }>(`${base}/v1/rates?country=${encodeURIComponent(country)}`, {\n    headers: { accept: \"application/json\" },\n  });",
+          "replace": "  const url = `${base}/v1/rates?country=${encodeURIComponent(country)}`;\n  const { status, body } = await requestJson<{ rates?: Rate[] }>(url, { headers: { accept: \"application/json\" }, timeoutMs: 4000 });"
+        }
+      ]
+    }
+  ],
+  "request": {
+    "path": "/checkout?mug=1&hoodie=1"
+  },
+  "mock": {
+    "shipping": "flaky"
+  },
+  "env": {
+    "SHIPPING_API_URL": "$MOCK/shipping"
+  }
+}

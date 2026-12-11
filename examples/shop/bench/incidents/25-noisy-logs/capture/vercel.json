@@ -1,0 +1,520 @@
+{
+  "project": "prj_owlshop",
+  "fetchedAt": "2026-12-11T03:14:00.000Z",
+  "deployments": [
+    {
+      "id": "dpl_aea7776f5c4a",
+      "url": "owl-shop-aea7776.vercel.app",
+      "sha": "aea7776f5c4ab35d8fa8e3994d68390ef47b2226",
+      "created_at": "2026-12-11T02:46:00.000Z",
+      "state": "READY"
+    },
+    {
+      "id": "dpl_a421d01fa5db",
+      "url": "owl-shop-a421d01.vercel.app",
+      "sha": "a421d01fa5db065d6db321b41ef9bb5a650add9b",
+      "created_at": "2026-12-09T03:16:00.000Z",
+      "state": "READY"
+    },
+    {
+      "id": "dpl_867f1b8796c0",
+      "url": "owl-shop-867f1b8.vercel.app",
+      "sha": "867f1b8796c06ba3eea7ac816ec3646c5d5b6187",
+      "created_at": "2026-11-29T03:16:00.000Z",
+      "state": "READY"
+    }
+  ],
+  "env": [
+    {
+      "key": "STRIPE_SECRET_KEY",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "SHIPPING_API_URL",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "DATABASE_URL",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "RESEND_API_KEY",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "MAIL_FROM",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "SUPPORT_EMAIL",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    }
+  ],
+  "logs": [
+    {
+      "t": "2026-12-11T03:11:00.714Z",
+      "level": "error",
+      "path": "/products/beanie",
+      "status": 500,
+      "message": "⨯ TypeError: fetch failed"
+    },
+    {
+      "t": "2026-12-11T03:11:01.429Z",
+      "level": "info",
+      "message": "    at node:internal/deps/undici/undici:15456:13"
+    },
+    {
+      "t": "2026-12-11T03:11:02.143Z",
+      "level": "info",
+      "message": "    at async /var/task/.next/server/chunks/ssr/[root-of-the-server]__1_5a9ycygm49i._.js:1:82"
+    },
+    {
+      "t": "2026-12-11T03:11:02.857Z",
+      "level": "info",
+      "message": "    at async /var/task/.next/server/chunks/ssr/_0axlwlz_z4iht._.js:1:835"
+    },
+    {
+      "t": "2026-12-11T03:11:03.571Z",
+      "level": "info",
+      "message": "    at async /var/task/.next/server/chunks/ssr/_0axlwlz_z4iht._.js:1:737 {"
+    },
+    {
+      "t": "2026-12-11T03:11:04.286Z",
+      "level": "info",
+      "message": "  digest: '3205438141',"
+    },
+    {
+      "t": "2026-12-11T03:11:05.000Z",
+      "level": "error",
+      "path": "/products/beanie",
+      "status": 500,
+      "message": "  [cause]: SocketError: other side closed"
+    },
+    {
+      "t": "2026-12-11T03:11:05.714Z",
+      "level": "info",
+      "message": "      at Socket.<anonymous> (node:internal/deps/undici/undici:6569:28)"
+    },
+    {
+      "t": "2026-12-11T03:11:06.429Z",
+      "level": "info",
+      "message": "      at Socket.emit (node:events:531:35)"
+    },
+    {
+      "t": "2026-12-11T03:11:07.143Z",
+      "level": "info",
+      "message": "      at endReadableNT (node:internal/streams/readable:1698:12)"
+    },
+    {
+      "t": "2026-12-11T03:11:07.857Z",
+      "level": "info",
+      "message": "      at process.processTicksAndRejections (node:internal/process/task_queues:89:21) {"
+    },
+    {
+      "t": "2026-12-11T03:11:08.571Z",
+      "level": "info",
+      "message": "    code: 'UND_ERR_SOCKET',"
+    },
+    {
+      "t": "2026-12-11T03:11:09.286Z",
+      "level": "info",
+      "message": "    socket: {"
+    },
+    {
+      "t": "2026-12-11T03:11:10.000Z",
+      "level": "info",
+      "message": "      localAddress: '127.0.0.1',"
+    },
+    {
+      "t": "2026-12-11T03:11:10.714Z",
+      "level": "info",
+      "message": "      localPort: 59336,"
+    },
+    {
+      "t": "2026-12-11T03:11:11.429Z",
+      "level": "info",
+      "message": "      remoteAddress: '127.0.0.1',"
+    },
+    {
+      "t": "2026-12-11T03:11:12.143Z",
+      "level": "info",
+      "message": "      remotePort: 4356,"
+    },
+    {
+      "t": "2026-12-11T03:11:12.857Z",
+      "level": "info",
+      "message": "      remoteFamily: 'IPv4',"
+    },
+    {
+      "t": "2026-12-11T03:11:13.571Z",
+      "level": "info",
+      "message": "      timeout: undefined,"
+    },
+    {
+      "t": "2026-12-11T03:11:14.286Z",
+      "level": "info",
+      "message": "      bytesWritten: 210,"
+    },
+    {
+      "t": "2026-12-11T03:11:15.000Z",
+      "level": "info",
+      "message": "      bytesRead: 0"
+    },
+    {
+      "t": "2026-12-11T03:11:15.714Z",
+      "level": "info",
+      "message": "    },"
+    },
+    {
+      "t": "2026-12-11T03:11:16.429Z",
+      "level": "error",
+      "message": "    [Symbol(undici.error.UND_ERR)]: true,"
+    },
+    {
+      "t": "2026-12-11T03:11:17.143Z",
+      "level": "error",
+      "message": "    [Symbol(undici.error.UND_ERR_SOCKET)]: true"
+    },
+    {
+      "t": "2026-12-11T03:11:17.857Z",
+      "level": "info",
+      "message": "  }"
+    },
+    {
+      "t": "2026-12-11T03:11:18.571Z",
+      "level": "info",
+      "message": "}"
+    },
+    {
+      "t": "2026-12-11T03:11:19.286Z",
+      "level": "error",
+      "path": "/products/beanie",
+      "status": 500,
+      "message": "⨯ TypeError: fetch failed"
+    },
+    {
+      "t": "2026-12-11T03:11:20.000Z",
+      "level": "info",
+      "message": "    at node:internal/deps/undici/undici:15456:13"
+    },
+    {
+      "t": "2026-12-11T03:11:20.714Z",
+      "level": "info",
+      "message": "    at async /var/task/.next/server/chunks/ssr/[root-of-the-server]__1_5a9ycygm49i._.js:1:82"
+    },
+    {
+      "t": "2026-12-11T03:11:21.429Z",
+      "level": "info",
+      "message": "    at async /var/task/.next/server/chunks/ssr/_0axlwlz_z4iht._.js:1:835"
+    },
+    {
+      "t": "2026-12-11T03:11:22.143Z",
+      "level": "info",
+      "message": "    at async /var/task/.next/server/chunks/ssr/_0axlwlz_z4iht._.js:1:737 {"
+    },
+    {
+      "t": "2026-12-11T03:11:22.857Z",
+      "level": "info",
+      "message": "  digest: '3205438141',"
+    },
+    {
+      "t": "2026-12-11T03:11:23.571Z",
+      "level": "error",
+      "path": "/products/beanie",
+      "status": 500,
+      "message": "  [cause]: SocketError: other side closed"
+    },
+    {
+      "t": "2026-12-11T03:11:24.286Z",
+      "level": "info",
+      "message": "      at Socket.<anonymous> (node:internal/deps/undici/undici:6569:28)"
+    },
+    {
+      "t": "2026-12-11T03:11:25.000Z",
+      "level": "info",
+      "message": "      at Socket.emit (node:events:531:35)"
+    },
+    {
+      "t": "2026-12-11T03:11:25.714Z",
+      "level": "info",
+      "message": "      at endReadableNT (node:internal/streams/readable:1698:12)"
+    },
+    {
+      "t": "2026-12-11T03:11:26.429Z",
+      "level": "info",
+      "message": "      at process.processTicksAndRejections (node:internal/process/task_queues:89:21) {"
+    },
+    {
+      "t": "2026-12-11T03:11:27.143Z",
+      "level": "info",
+      "message": "    code: 'UND_ERR_SOCKET',"
+    },
+    {
+      "t": "2026-12-11T03:11:27.857Z",
+      "level": "info",
+      "message": "    socket: {"
+    },
+    {
+      "t": "2026-12-11T03:11:28.571Z",
+      "level": "info",
+      "message": "      localAddress: '127.0.0.1',"
+    },
+    {
+      "t": "2026-12-11T03:11:29.286Z",
+      "level": "info",
+      "message": "      localPort: 59342,"
+    },
+    {
+      "t": "2026-12-11T03:11:30.000Z",
+      "level": "info",
+      "message": "      remoteAddress: '127.0.0.1',"
+    },
+    {
+      "t": "2026-12-11T03:11:30.714Z",
+      "level": "info",
+      "message": "      remotePort: 4356,"
+    },
+    {
+      "t": "2026-12-11T03:11:31.429Z",
+      "level": "info",
+      "message": "      remoteFamily: 'IPv4',"
+    },
+    {
+      "t": "2026-12-11T03:11:32.143Z",
+      "level": "info",
+      "message": "      timeout: undefined,"
+    },
+    {
+      "t": "2026-12-11T03:11:32.857Z",
+      "level": "info",
+      "message": "      bytesWritten: 210,"
+    },
+    {
+      "t": "2026-12-11T03:11:33.571Z",
+      "level": "info",
+      "message": "      bytesRead: 0"
+    },
+    {
+      "t": "2026-12-11T03:11:34.286Z",
+      "level": "info",
+      "message": "    },"
+    },
+    {
+      "t": "2026-12-11T03:11:35.000Z",
+      "level": "error",
+      "message": "    [Symbol(undici.error.UND_ERR)]: true,"
+    },
+    {
+      "t": "2026-12-11T03:11:35.714Z",
+      "level": "error",
+      "message": "    [Symbol(undici.error.UND_ERR_SOCKET)]: true"
+    },
+    {
+      "t": "2026-12-11T03:11:36.429Z",
+      "level": "info",
+      "message": "  }"
+    },
+    {
+      "t": "2026-12-11T03:11:37.143Z",
+      "level": "info",
+      "message": "}"
+    },
+    {
+      "t": "2026-12-11T03:11:37.857Z",
+      "level": "error",
+      "path": "/products/beanie",
+      "status": 500,
+      "message": "⨯ TypeError: fetch failed"
+    },
+    {
+      "t": "2026-12-11T03:11:38.571Z",
+      "level": "info",
+      "message": "    at node:internal/deps/undici/undici:15456:13"
+    },
+    {
+      "t": "2026-12-11T03:11:39.286Z",
+      "level": "info",
+      "message": "    at async /var/task/.next/server/chunks/ssr/[root-of-the-server]__1_5a9ycygm49i._.js:1:82"
+    },
+    {
+      "t": "2026-12-11T03:11:40.000Z",
+      "level": "info",
+      "message": "    at async /var/task/.next/server/chunks/ssr/_0axlwlz_z4iht._.js:1:835"
+    },
+    {
+      "t": "2026-12-11T03:11:40.714Z",
+      "level": "info",
+      "message": "    at async /var/task/.next/server/chunks/ssr/_0axlwlz_z4iht._.js:1:737 {"
+    },
+    {
+      "t": "2026-12-11T03:11:41.429Z",
+      "level": "info",
+      "message": "  digest: '3205438141',"
+    },
+    {
+      "t": "2026-12-11T03:11:42.143Z",
+      "level": "error",
+      "path": "/products/beanie",
+      "status": 500,
+      "message": "  [cause]: SocketError: other side closed"
+    },
+    {
+      "t": "2026-12-11T03:11:42.857Z",
+      "level": "info",
+      "message": "      at Socket.<anonymous> (node:internal/deps/undici/undici:6569:28)"
+    },
+    {
+      "t": "2026-12-11T03:11:43.571Z",
+      "level": "info",
+      "message": "      at Socket.emit (node:events:531:35)"
+    },
+    {
+      "t": "2026-12-11T03:11:44.286Z",
+      "level": "info",
+      "message": "      at endReadableNT (node:internal/streams/readable:1698:12)"
+    },
+    {
+      "t": "2026-12-11T03:11:45.000Z",
+      "level": "info",
+      "message": "      at process.processTicksAndRejections (node:internal/process/task_queues:89:21) {"
+    },
+    {
+      "t": "2026-12-11T03:11:45.714Z",
+      "level": "info",
+      "message": "    code: 'UND_ERR_SOCKET',"
+    },
+    {
+      "t": "2026-12-11T03:11:46.429Z",
+      "level": "info",
+      "message": "    socket: {"
+    },
+    {
+      "t": "2026-12-11T03:11:47.143Z",
+      "level": "info",
+      "message": "      localAddress: '127.0.0.1',"
+    },
+    {
+      "t": "2026-12-11T03:11:47.857Z",
+      "level": "info",
+      "message": "      localPort: 59352,"
+    },
+    {
+      "t": "2026-12-11T03:11:48.571Z",
+      "level": "info",
+      "message": "      remoteAddress: '127.0.0.1',"
+    },
+    {
+      "t": "2026-12-11T03:11:49.286Z",
+      "level": "info",
+      "message": "      remotePort: 4356,"
+    },
+    {
+      "t": "2026-12-11T03:11:50.000Z",
+      "level": "info",
+      "message": "      remoteFamily: 'IPv4',"
+    },
+    {
+      "t": "2026-12-11T03:11:50.714Z",
+      "level": "info",
+      "message": "      timeout: undefined,"
+    },
+    {
+      "t": "2026-12-11T03:11:51.429Z",
+      "level": "info",
+      "message": "      bytesWritten: 210,"
+    },
+    {
+      "t": "2026-12-11T03:11:52.143Z",
+      "level": "info",
+      "message": "      bytesRead: 0"
+    },
+    {
+      "t": "2026-12-11T03:11:52.857Z",
+      "level": "info",
+      "message": "    },"
+    },
+    {
+      "t": "2026-12-11T03:11:53.571Z",
+      "level": "error",
+      "message": "    [Symbol(undici.error.UND_ERR)]: true,"
+    },
+    {
+      "t": "2026-12-11T03:11:54.286Z",
+      "level": "error",
+      "message": "    [Symbol(undici.error.UND_ERR_SOCKET)]: true"
+    },
+    {
+      "t": "2026-12-11T03:11:55.000Z",
+      "level": "info",
+      "message": "  }"
+    },
+    {
+      "t": "2026-12-11T03:11:55.714Z",
+      "level": "info",
+      "message": "}"
+    },
+    {
+      "t": "2026-12-11T03:11:56.429Z",
+      "level": "error",
+      "path": "/products/beanie",
+      "status": 500,
+      "message": "⨯ TypeError: Cannot read properties of undefined (reading 'join')"
+    },
+    {
+      "t": "2026-12-11T03:11:57.143Z",
+      "level": "info",
+      "message": "    at /var/task/.next/server/chunks/ssr/_13av772s57la6._.js:1:1098"
+    },
+    {
+      "t": "2026-12-11T03:11:57.857Z",
+      "level": "info",
+      "message": "    at /var/task/.next/server/chunks/ssr/[root-of-the-server]__0-h-a65crnfyd._.js:1:361"
+    },
+    {
+      "t": "2026-12-11T03:11:58.571Z",
+      "level": "info",
+      "message": "    at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {"
+    },
+    {
+      "t": "2026-12-11T03:11:59.286Z",
+      "level": "info",
+      "message": "  digest: '152620695'"
+    },
+    {
+      "t": "2026-12-11T03:12:00.000Z",
+      "level": "info",
+      "message": "}"
+    }
+  ],
+  "problems": []
+}
