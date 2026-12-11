@@ -3,7 +3,7 @@ import { Audio, interpolate, staticFile } from "remotion";
 import { linearTiming, TransitionSeries } from "@remotion/transitions";
 import { fade } from "@remotion/transitions/fade";
 import { Stage } from "./ui";
-import { at, CUT, HOLD, MUSIC_OFFSET, sceneStart } from "./beats";
+import { at, CUT, HOLD, MUSIC_TRIM, sceneStart } from "./beats";
 import { Awake, Clock, Cta, Down, NotCode, NotWhere, Proves, Reads, Yours, Ships } from "./scenes";
 
 const XFADE = 10;
@@ -32,9 +32,12 @@ export function Demo() {
   return (
     <Stage>
       <Audio
-        src={staticFile("nightshift-freepd.mp3")}
-        trimBefore={at(MUSIC_OFFSET)}
-        volume={(f) => interpolate(f, [0, 20, TOTAL - 50, TOTAL], [0, 0.85, 0.85, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })}
+        src={staticFile("connection-freepd.mp3")}
+        trimBefore={MUSIC_TRIM}
+        volume={(f) =>
+          // full under the story, a dip under "Not a code bug?" (the track has no quiet part of its own), fade at the end
+          interpolate(f, [0, 20, at(CUT.notCode) - 8, at(CUT.notCode) + 4, at(CUT.yours) - 8, at(CUT.yours) + 4, TOTAL - 50, TOTAL], [0, 0.85, 0.85, 0.5, 0.5, 0.85, 0.85, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
+        }
       />
       <TransitionSeries>
         {SCENES.flatMap(([Scene], i) => {

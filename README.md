@@ -8,7 +8,7 @@ No server, no dashboard, no account. Bring your own model key (Anthropic, OpenAI
 
 ![nightshift: proves the fix, opens a PR, tells you in Slack, and says when it isn't a code bug](https://raw.githubusercontent.com/FloareDor/nightshift/main/assets/demo.gif)
 
-[Full demo video (49s, with sound)](https://github.com/FloareDor/nightshift/raw/main/assets/demo.mp4). The PR and Slack cards are from real runs (nightshift's own output); the rest is animation.
+[Full demo video (45s, with sound)](https://github.com/FloareDor/nightshift/raw/main/assets/demo.mp4). The PR and Slack cards are from real runs (nightshift's own output); the rest is animation.
 
 ```
 prod error ──> instrumentation.ts hook ──> repository_dispatch ──> GitHub Actions
