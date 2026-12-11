@@ -1,4 +1,5 @@
 import type { ErrorEvent, Finding } from "./types.js";
+import { shouldSuggestRevert, type RevertInfo } from "./revert.js";
 
 /**
  * The Slack message is the part most people see, so it reads in one glance:
@@ -7,6 +8,10 @@ import type { ErrorEvent, Finding } from "./types.js";
 export interface SlackInput {
   event: ErrorEvent;
   finding: Finding;
+  /** checked revert info: the "revert first" line only appears when it is real */
+  revert?: RevertInfo;
+  /** outside-the-code hints, strongest first */
+  signals?: string[];
   repo?: string;
   prUrl?: string;
   issueUrl?: string;
@@ -56,11 +61,17 @@ export function slackMessage(i: SlackInput): SlackMessage {
   const route = e.routePath ?? e.path;
 
   const lines: string[] = [];
-  if (f.suggestRevert && commitRef) lines.push(`↩️ *Revert ${commitRef} first.* It looks like the deploy that started this.`);
+  // without a checked revert (older saved runs) fall back to the model's word
+  const revertFirst = i.revert ? shouldSuggestRevert(i.revert, f.suggestRevert) && f.verdict !== "not_code" : f.suggestRevert;
+  if (revertFirst && commitRef) lines.push(`↩️ *Revert ${commitRef} first.* ${i.revert ? "It shipped in the live deploy and reverts cleanly." : "It looks like the deploy that started this."}`);
   lines.push(`*Why* ${esc(oneLine(f.why || f.rootCause || f.summary, 200))}`);
   if (commitRef) lines.push(`*Commit* ${commitRef}${i.commitSubject ? ` ${esc(oneLine(i.commitSubject, 100))}` : ""}`);
   if (f.verdict === "fix" && i.prUrl) lines.push("*Proof* The new test fails without the fix and passes with it.");
-  else if (f.verdict === "not_code") lines.push("*No PR opened.* The cause is outside the code.");
+  else if (f.verdict === "not_code") {
+    const sig = i.signals?.find((x) => !x.startsWith("(weak)"));
+    if (sig) lines.push(`*Signal* ${esc(oneLine(sig, 200))}`);
+    lines.push("*No PR opened.* The cause is outside the code.");
+  }
   else lines.push(`*No PR opened.* Confidence ${Math.round(f.confidence * 100)}%.`);
 
   const context = [code(e.name), code(`${e.method} ${route}`), when, e.env ? esc(e.env) : "", i.regression ? "regression" : ""].filter(Boolean).join(" · ");

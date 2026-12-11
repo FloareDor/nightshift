@@ -16,15 +16,16 @@ import { postSlack, slackMessage } from "./slack.js";
 import { parseDeployments, readEventFile } from "./event.js";
 import { GitHub } from "./github.js";
 import { resolveModel } from "./model.js";
+import { fetchVercelContext, parseVercelContext, type VercelContext } from "./vercel.js";
 
 const HELP = `nightshift: on-call agent for Next.js
 
 Usage:
   nightshift init [--force]
   nightshift triage
-  nightshift investigate [--out DIR]
+  nightshift investigate [--out DIR] [--context DIR]
   nightshift publish [--in DIR]
-  nightshift run [--event FILE] [--dry-run] [--out DIR]
+  nightshift run [--event FILE] [--dry-run] [--out DIR] [--vercel FILE]
   nightshift slack [--in DIR] [--event FILE] [--post]   preview (or post) the Slack message for a saved run
 
 Common options:
@@ -39,6 +40,10 @@ Environment:
   NIGHTSHIFT_SLACK_WEBHOOK          optional Slack incoming webhook
   NIGHTSHIFT_MODEL                  e.g. anthropic:claude-sonnet-5-5 (default) or openai:<model>
   NIGHTSHIFT_TEST_CMD               override the detected test command
+  VERCEL_TOKEN, VERCEL_PROJECT_ID   optional (triage, run): env var changes, deploys and runtime logs
+  VERCEL_TEAM_ID                    for team projects. The token stays in the triage job; the agent
+                                    only gets key names, timestamps and redacted log lines.
+  NIGHTSHIFT_SOURCEMAPS=0           don't rebuild the live commit to map minified stack traces
   NIGHTSHIFT_DEPLOYMENTS            deployments JSON from the triage job (investigate)
   NIGHTSHIFT_ISSUE, NIGHTSHIFT_ISSUE_URL, NIGHTSHIFT_REGRESSION   from the triage job (publish)
 `;
@@ -54,6 +59,8 @@ const { values, positionals } = parseArgs({
     "max-steps": { type: "string" },
     force: { type: "boolean", default: false },
     post: { type: "boolean", default: false },
+    context: { type: "string" },
+    vercel: { type: "string" },
     help: { type: "boolean", short: "h", default: false },
   },
 });
@@ -65,6 +72,20 @@ const resultDir = (dir?: string) => resolve(dir ?? join(env.RUNNER_TEMP ?? cwd, 
 function need(name: string): string {
   const v = env[name];
   if (!v) throw new Error(`${name} is not set`);
+  return v;
+}
+
+const contextDir = (dir?: string) => resolve(dir ?? join(env.RUNNER_TEMP ?? cwd, "nightshift-context"));
+
+/** Vercel data: fetched now if we hold a token (triage, local run), else read from a file. */
+async function vercelContext(e: ReturnType<typeof event>, file?: string): Promise<VercelContext | undefined> {
+  if (file) {
+    if (!existsSync(file)) return undefined;
+    return parseVercelContext(readFileSync(file, "utf8"));
+  }
+  if (!env.VERCEL_TOKEN || !env.VERCEL_PROJECT_ID) return undefined;
+  const v = await fetchVercelContext(e, { token: env.VERCEL_TOKEN, project: env.VERCEL_PROJECT_ID, team: env.VERCEL_TEAM_ID || undefined });
+  console.log(`vercel: ${v.deployments.length} deploys, ${v.env.length} env vars, ${v.logs.length} log lines${v.problems.length ? ` (${v.problems.join("; ")})` : ""}`);
   return v;
 }
 
@@ -100,6 +121,15 @@ async function main() {
       output("issue_url", t.issueUrl ?? "");
       output("regression", String(t.regression));
       output("deployments", JSON.stringify(deployments));
+      if (!t.skip) {
+        const v = await vercelContext(e);
+        if (v) {
+          const dir = contextDir(values.context);
+          mkdirSync(dir, { recursive: true });
+          writeFileSync(join(dir, "vercel.json"), JSON.stringify(v, null, 2));
+          output("has_context", "true");
+        }
+      }
       console.log(t.skip ? `skipping: already tracked in ${t.issueUrl}` : `tracking in ${t.issueUrl}${t.regression ? " (regression)" : ""}`);
       return;
     }
@@ -111,6 +141,7 @@ async function main() {
         cwd,
         model: resolveModel(),
         deployments: parseDeployments(env.NIGHTSHIFT_DEPLOYMENTS),
+        vercel: await vercelContext(e, join(contextDir(values.context), "vercel.json")),
         maxSteps: values["max-steps"] ? Number(values["max-steps"]) : undefined,
       });
       const dir = resultDir(values.out);
@@ -172,6 +203,7 @@ async function main() {
         github: !dryRun && repo ? new GitHub(repo, env.GITHUB_TOKEN!) : undefined,
         pushToken: env.NIGHTSHIFT_PR_TOKEN || env.GITHUB_TOKEN,
         slackWebhook: env.NIGHTSHIFT_SLACK_WEBHOOK,
+        vercel: await vercelContext(e, values.vercel ? resolve(values.vercel) : undefined),
         maxSteps: values["max-steps"] ? Number(values["max-steps"]) : undefined,
       });
       if (values.out && r.analysis) {

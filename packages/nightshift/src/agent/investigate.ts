@@ -11,6 +11,8 @@ import type { ErrorEvent, Finding } from "../types.js";
 import { buildContext } from "./context.js";
 import { SYSTEM, userPrompt } from "./prompt.js";
 import { withRetry } from "../retry.js";
+import type { VercelContext } from "../vercel.js";
+import { checkRevert, shouldSuggestRevert, type RevertInfo } from "../revert.js";
 import { makeTools, type ToolState } from "./tools.js";
 
 export interface TriageResult {
@@ -47,6 +49,8 @@ export interface AnalyzeOptions {
   maxTokens?: number;
   /** Rebuild the live commit to map minified frames. Default on (env NIGHTSHIFT_SOURCEMAPS=0 turns it off). */
   sourceMaps?: boolean;
+  /** Env var changes, deploys and runtime logs collected from Vercel by the triage job. */
+  vercel?: VercelContext;
   log?: (msg: string) => void;
 }
 
@@ -62,6 +66,10 @@ export interface Analysis {
   trace: TraceEntry[];
   model?: string;
   durationMs?: number;
+  /** Whether reverting the culprit is a real option (checked, not claimed). */
+  revert?: RevertInfo;
+  /** Outside-the-code hints that were given to the agent, strongest first. */
+  signals?: string[];
 }
 
 export interface TraceEntry {
@@ -80,12 +88,12 @@ export async function analyze(o: AnalyzeOptions): Promise<Analysis> {
   const { event, cwd } = o;
 
   // Prep work: timeline, live diff, where the frames live.
-  const ctx = await buildContext(event, cwd, o.deployments ?? [], { sourceMaps: o.sourceMaps ?? process.env.NIGHTSHIFT_SOURCEMAPS !== "0" });
+  const ctx = await buildContext(event, cwd, o.deployments ?? [], { sourceMaps: o.sourceMaps ?? process.env.NIGHTSHIFT_SOURCEMAPS !== "0", vercel: o.vercel });
   for (const n of ctx.notes) log(n);
   const base = (await exec("git rev-parse HEAD", { cwd })).out.trim();
 
   // The agent: free to look, free to reason. Budget-capped.
-  const state: ToolState = { written: new Set() };
+  const state: ToolState = { written: new Set(), errorAt: event.at };
   const maxTokens = o.maxTokens ?? 600_000;
   const overBudget: StopCondition<any> = ({ steps }) => steps.reduce((n, s) => n + (s.usage?.totalTokens ?? 0), 0) > maxTokens;
 
@@ -106,8 +114,8 @@ export async function analyze(o: AnalyzeOptions): Promise<Analysis> {
       }
     },
     system: SYSTEM,
-    prompt: userPrompt(event, ctx, loadPlaybooks(cwd)),
-    tools: makeTools(cwd, state),
+    prompt: userPrompt(event, ctx, loadPlaybooks(cwd), !!o.vercel?.logs.length),
+    tools: makeTools(cwd, state, o.vercel?.logs),
     stopWhen: [hasToolCall("finish"), stepCountIs(o.maxSteps ?? 40), overBudget],
   });
   const tokens = result.steps.reduce((n, s) => n + (s.usage?.totalTokens ?? 0), 0);
@@ -143,7 +151,10 @@ export async function analyze(o: AnalyzeOptions): Promise<Analysis> {
   }
 
   const model = typeof o.model === "string" ? o.model : o.model.modelId;
-  return { finding, gate, patch: rawPatch(cwd), steps: result.steps.length, tokens, trace, model, durationMs: Date.now() - started };
+  const patch = rawPatch(cwd);
+  const revert = finding.verdict === "not_code" ? undefined : await checkRevert(cwd, finding.culpritCommit, ctx.liveSha, ctx.previousLiveSha);
+  const signals = [...ctx.signals].sort((a, b) => (a.strength === b.strength ? 0 : a.strength === "strong" ? -1 : 1)).map((s) => `${s.strength === "strong" ? "" : "(weak) "}${s.text}`);
+  return { finding, gate, patch, steps: result.steps.length, tokens, trace, model, durationMs: Date.now() - started, revert, signals };
 }
 
 export interface PublishOptions {
@@ -200,10 +211,10 @@ export async function publish(o: PublishOptions): Promise<{ prUrl?: string; find
     gate.reasons.push("no token to push the fix branch");
   }
 
-  const report = reportMarkdown(event, finding, gate, prUrl, !!o.regression);
+  const report = reportMarkdown(event, finding, gate, prUrl, !!o.regression, analysis);
   if (o.issueNumber) await o.github.comment(o.issueNumber, report);
   const commitSubject = await commitSubjectOf(o.cwd, finding.culpritCommit);
-  await postSlack(o.slackWebhook, slackMessage({ event, finding, repo: o.repo, prUrl, issueUrl: o.issueUrl, regression: o.regression, commitSubject }));
+  await postSlack(o.slackWebhook, slackMessage({ event, finding, repo: o.repo, prUrl, issueUrl: o.issueUrl, regression: o.regression, commitSubject, revert: analysis.revert, signals: analysis.signals }));
   log(report);
   return { prUrl, finding };
 }
@@ -248,7 +259,7 @@ export async function investigate(o: InvestigateOptions): Promise<InvestigateRes
   const analysis = await analyze({ ...o, deployments, log });
 
   if (!gh || !o.repo) {
-    log(reportMarkdown(o.event, analysis.finding, analysis.gate, undefined, t.regression));
+    log(reportMarkdown(o.event, analysis.finding, analysis.gate, undefined, t.regression, analysis));
     return { finding: analysis.finding, gate: analysis.gate, regression: t.regression, steps: analysis.steps, tokens: analysis.tokens, analysis };
   }
 
@@ -334,7 +345,7 @@ const VERDICT_LABEL: Record<Finding["verdict"], string> = {
   unsure: "🤷 Not sure",
 };
 
-function reportMarkdown(e: ErrorEvent, f: Finding, gate: GateResult | undefined, prUrl: string | undefined, regression: boolean) {
+function reportMarkdown(e: ErrorEvent, f: Finding, gate: GateResult | undefined, prUrl: string | undefined, regression: boolean, a?: Pick<Analysis, "revert" | "signals">) {
   const label = f.verdict === "fix" && !prUrl ? "✅ Fix verified (PR not opened)" : VERDICT_LABEL[f.verdict];
   const parts = [
     `## ${label}: ${f.title}`,
@@ -342,7 +353,8 @@ function reportMarkdown(e: ErrorEvent, f: Finding, gate: GateResult | undefined,
     f.summary,
     `\n**Root cause:** ${f.rootCause}`,
     f.culpritCommit ? `**Culprit commit:** ${f.culpritCommit}` : "",
-    f.suggestRevert ? `**Suggestion:** revert ${f.culpritCommit ?? "the last deploy"} first, then fix forward.` : "",
+    shouldSuggestRevert(a?.revert, f.suggestRevert) ? `**Suggestion:** revert ${a!.revert!.sha.slice(0, 7)} first (\`git revert ${a!.revert!.sha.slice(0, 7)}\` applies cleanly${a!.revert!.previousDeploySha ? `, or roll back to deploy ${a!.revert!.previousDeploySha.slice(0, 7)}` : ""}), then fix forward.` : "",
+    a?.signals?.length ? `\n**Signals outside the code**\n${a.signals.map((x) => `- ${x}`).join("\n")}` : "",
     `**Confidence:** ${Math.round(f.confidence * 100)}%`,
     f.evidence.length ? `\n**Evidence**\n${f.evidence.map((x) => `- ${x}`).join("\n")}` : "",
     prUrl ? `\n**PR:** ${prUrl}` : "",

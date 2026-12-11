@@ -6,6 +6,8 @@ export interface ErrorEvent {
   message: string;
   /** Trimmed stack trace (redacted). */
   stack: string;
+  /** Error fields (code, status, type...) and the `cause` chain, redacted. Where outside failures show up. */
+  cause?: string;
   digest?: string;
   path: string;
   method: string;

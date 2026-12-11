@@ -10,6 +10,8 @@ import type { Deployment } from "../github.js";
 import { parseFrames } from "../fingerprint.js";
 import type { ErrorEvent } from "../types.js";
 import { mapProductionStack } from "../sourcebuild.js";
+import { envKeysInCode, errorSignals, formatSignals, vercelSignals, type Signal } from "../signals.js";
+import { asDeployments, type VercelContext } from "../vercel.js";
 
 export interface Context {
   timeline: string;
@@ -18,10 +20,14 @@ export interface Context {
   previousLiveSha?: string;
   /** Minified production frames mapped back to source (empty when not needed or not possible). */
   mappedTrace: string;
+  /** Hints that the cause is outside the code (config, outside services, infra). */
+  signals: Signal[];
+  signalsText: string;
+  liveSha?: string;
   notes: string[];
 }
 
-export async function buildContext(event: ErrorEvent, cwd: string, deployments: Deployment[], opts: { sourceMaps?: boolean } = {}): Promise<Context> {
+export async function buildContext(event: ErrorEvent, cwd: string, deployments: Deployment[], opts: { sourceMaps?: boolean; vercel?: VercelContext } = {}): Promise<Context> {
   const at = Date.parse(event.at);
   const notes: string[] = [];
 
@@ -33,6 +39,9 @@ export async function buildContext(event: ErrorEvent, cwd: string, deployments: 
     notes.push(`source maps: ${m.note}`);
   }
 
+  // Vercel knows production deploys better than GitHub's deployment API, when we have it
+  const vercelDeploys = asDeployments(opts.vercel);
+  if (vercelDeploys.length) deployments = vercelDeploys;
   const prod = deployments
     .filter((d) => /prod/i.test(d.environment))
     .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
@@ -69,8 +78,18 @@ export async function buildContext(event: ErrorEvent, cwd: string, deployments: 
     if (r.out.trim()) locs.push(`${fn}:\n${r.out.trim()}`);
   }
 
+  const signals = errorSignals(event);
+  if (opts.vercel) {
+    const liveAt = prod.find((d) => d.sha === liveSha)?.created_at;
+    signals.push(...vercelSignals(event, opts.vercel, await envKeysInCode(cwd), liveAt));
+    if (opts.vercel.problems.length) notes.push(`vercel: ${opts.vercel.problems.join("; ")}`);
+  }
+
   return {
     timeline: lines.join("\n"),
+    signals,
+    signalsText: formatSignals(signals),
+    liveSha,
     liveDiffStat,
     frameLocations: locs.join("\n\n") || "(no frame functions found in source; trace may be minified)",
     previousLiveSha,
