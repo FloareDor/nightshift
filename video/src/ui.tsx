@@ -10,17 +10,10 @@ import { loadFont as loadMono } from "@remotion/google-fonts/JetBrainsMono";
 export const { fontFamily: SANS } = loadInter("normal", { weights: ["400", "500", "600"], subsets: ["latin"] });
 export const { fontFamily: MONO } = loadMono("normal", { weights: ["400", "500"], subsets: ["latin"] });
 
-export const T = {
-  ink: "#0c0c0e",
-  surface: "#141417",
-  line: "#25252a",
-  paper: "#f3efe7",
-  dim: "#8c8a86",
-  faint: "#55545a",
-  amber: "#f5a524",
-  red: "#f2555a",
-  green: "#4cc38a",
-};
+import { T } from "./theme";
+export { T };
+import { CHALK, HAND, Paper, Tape } from "./sketch";
+
 
 const out = Easing.bezier(0.16, 1, 0.3, 1);
 
@@ -44,14 +37,19 @@ export function Push({ children, from = 1, to = 1.025 }: { children: React.React
 }
 
 export function Stage({ children }: { children: React.ReactNode }) {
-  return <AbsoluteFill style={{ background: T.ink, color: T.paper, fontFamily: SANS }}>{children}</AbsoluteFill>;
+  return (
+    <AbsoluteFill style={{ background: "#121216", color: T.paper, fontFamily: SANS }}>
+      <Paper />
+      {children}
+    </AbsoluteFill>
+  );
 }
 
 /** The one line of copy on a screen. */
 export function Line({ children, delay = 0, size = 76, color = T.paper, style }: { children: React.ReactNode; delay?: number; size?: number; color?: string; style?: React.CSSProperties }) {
   const r = useRise(delay);
   return (
-    <div style={{ fontFamily: SANS, fontWeight: 600, fontSize: size, letterSpacing: -size * 0.035, lineHeight: 1.1, color, ...r, ...style }}>
+    <div style={{ fontFamily: HAND, fontWeight: 700, fontSize: size * 1.3, letterSpacing: 0, lineHeight: 1.05, color: color === T.paper ? CHALK : color, ...r, ...style }}>
       {children}
     </div>
   );
@@ -84,9 +82,21 @@ export function Wordmark({ size = 96 }: { size?: number }) {
 }
 
 /** A plain product surface. No traffic lights, no glow. */
-export function Card({ label, children, style, tone }: { label?: string; children: React.ReactNode; style?: React.CSSProperties; tone?: string }) {
+export function Card({ label, children, style, tone, tilt = 0, tape = true }: { label?: string; children: React.ReactNode; style?: React.CSSProperties; tone?: string; tilt?: number; tape?: boolean }) {
+  // real output, taped into the sketchbook: crisp inside, a slight tilt, tape on two corners
+  const { transform, ...rest } = style ?? {};
   return (
-    <div style={{ background: T.surface, border: `1px solid ${tone ?? T.line}`, borderRadius: 14, overflow: "hidden", ...style }}>
+    <div style={{ position: "relative", transform: `${transform ?? ""} rotate(${tilt}deg)`, ...rest }}>
+      {tape ? <Tape w={130} rot={-14} style={{ left: -34, top: -12 }} /> : null}
+      {tape ? <Tape w={130} rot={12} style={{ right: -34, top: -10 }} /> : null}
+      <Inner label={label} tone={tone}>{children}</Inner>
+    </div>
+  );
+}
+
+function Inner({ label, children, tone }: { label?: string; children: React.ReactNode; tone?: string }) {
+  return (
+    <div style={{ background: T.surface, border: `1px solid ${tone ?? T.line}`, borderRadius: 14, overflow: "hidden", boxShadow: "0 22px 50px rgba(0,0,0,0.55)", height: "100%" }}>
       {label ? (
         <div style={{ padding: "14px 22px", borderBottom: `1px solid ${T.line}`, fontFamily: MONO, fontSize: 18, color: tone ?? T.dim }}>{label}</div>
       ) : null}

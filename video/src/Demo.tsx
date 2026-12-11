@@ -32,11 +32,11 @@ export function Demo() {
   return (
     <Stage>
       <Audio
-        src={staticFile("connection-freepd.mp3")}
+        src={staticFile("abstract-lofi.mp3")}
         trimBefore={MUSIC_TRIM}
         volume={(f) =>
           // full under the story, a dip under "Not a code bug?" (the track has no quiet part of its own), fade at the end
-          interpolate(f, [0, 20, at(CUT.notCode) - 8, at(CUT.notCode) + 4, at(CUT.yours) - 8, at(CUT.yours) + 4, TOTAL - 50, TOTAL], [0, 0.85, 0.85, 0.5, 0.5, 0.85, 0.85, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
+          interpolate(f, [0, 20, at(CUT.notCode) - 8, at(CUT.notCode) + 4, at(CUT.yours) - 8, at(CUT.yours) + 4, TOTAL - 50, TOTAL], [0, 0.85, 0.85, 0.6, 0.6, 0.85, 0.85, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
         }
       />
       <TransitionSeries>

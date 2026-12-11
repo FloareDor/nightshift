@@ -1,20 +1,22 @@
 /**
- * Music sync. Track: "Connection" from FreePD (public domain, CC0): public/connection-freepd.mp3.
- * Measured from the file: exactly 120 BPM (one beat = 0.5 s = 15 frames), first grid beat at 0.065 s,
- * bass drop on grid beat 32 (16.06 s). After the drop it stays at full energy (no drop-out).
+ * Music sync. Track: "Abstract Lofi" by zephiramusic (public/abstract-lofi.mp3).
+ * Measured from the file by fitting a beat grid to the kick drum: 72.49 BPM (a beat is 0.8277 s),
+ * first beat at 0.61 s, a calm intro, and the bass comes in on beat 32 (27.10 s).
+ *
+ * The edit counts in half-beats (0.414 s), and every cut sits on a whole beat (an even number here).
  */
 export const FPS = 30;
-export const BEAT = 0.5 * FPS; // 15 frames
+export const BEAT = (60 / 72.49 / 2) * FPS; // one half-beat ≈ 12.42 frames
 export const at = (beat: number) => Math.round(beat * BEAT);
 
-/** Frames trimmed off the track's start so its beat grid sits on ours: the drop (track beat 32) lands on the cut to "The bug isn't where it crashed" (CUT.notWhere = 32). */
-export const MUSIC_TRIM = 2;
-/** Beat each scene's cut lands on. The drop (32) hits "The bug isn't where it crashed"; the music dips under "Not a code bug?" (64). */
-export const CUT = { down: 4, awake: 13, reads: 22, notWhere: 32, proves: 40, ships: 50, notCode: 64, yours: 74, cta: 82, end: 89 };
+/** The track starts at its beat 12 (10.54 s in). Its bass comes in on the half-beat before its beat 32 (a pickup), which lands on CUT.notWhere = 39. */
+export const MUSIC_TRIM = Math.round((0.61 + 12 * 0.8277) * FPS) - 1; // -1 frame (plays the track ~33 ms later): kicks measured ~40 ms early against the fitted grid
+/** Half-beat each scene's cut lands on. Bass entry on "The bug isn't where it crashed" (39, the pickup); the music dips under "Not a code bug?". */
+export const CUT = { down: 6, awake: 16, reads: 26, notWhere: 39, proves: 50, ships: 60, notCode: 76, yours: 88, cta: 98, end: 108 };
 /** Extra frames to hold the end card after the last beat. */
 export const HOLD = 6;
 /** Cross-fades start this many frames before the beat so the new scene is mostly in on the beat. */
 export const LEAD = 4;
 export const sceneStart = (beat: number) => Math.max(0, at(beat) - LEAD);
-/** Frame within a scene (whose cut is on `sceneBeat`) where the beat `n` beats after the cut lands. Relative, so moving a scene keeps its animation. */
+/** Frame within a scene (whose cut is on `sceneBeat`) where the half-beat `n` after the cut lands. */
 export const local = (sceneBeat: number, n: number) => at(sceneBeat + n) - sceneStart(sceneBeat);
