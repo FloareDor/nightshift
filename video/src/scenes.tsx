@@ -475,11 +475,11 @@ export function NotCode() {
   );
 }
 
-/* 9 ─ Yours to change */
-const KNOBS: Array<[string, string, string]> = [
-  ["CLAUDE_CODE_OAUTH_TOKEN", "your Claude plan", "or an API key"],
-  ["NIGHTSHIFT_MODEL", "claude-code", "or any model"],
-  ["NIGHTSHIFT_TEST_CMD", "npm test", "how it proves a fix"],
+/* 9 ─ Yours to change: the whole thing is one workflow file in your repo */
+const JOBS: Array<[string, string, string]> = [
+  ["triage:", "opens an issue", ""],
+  ["investigate:", "one agent, five tools", "# your Claude plan or an API key"],
+  ["publish:", "a PR only if the test passes", ""],
 ];
 export function Yours() {
   const card = useRise(local(CUT.yours, 1));
@@ -494,19 +494,21 @@ export function Yours() {
       <div style={{ position: "absolute", right: -56, top: -78, zIndex: 0, transform: `rotate(16deg) translateY(${(1 - tuck) * 70}px)` }}>
         <OwlSketch size={120} look={-0.7} lookY={0.5} seed={37} />
       </div>
-      <Card label="repo settings · secrets and variables" tilt={0.5} style={{ width: 1300, zIndex: 1 }}>
+      <Card label=".github/workflows/nightshift.yml" tilt={0.5} style={{ width: 1300, zIndex: 1 }}>
         <div style={{ padding: "18px 30px 24px" }}>
-          {KNOBS.map(([k, v, why], i) => (
-            <div key={k} style={{ display: "flex", fontFamily: MONO, fontSize: 26, lineHeight: "60px", ...useRise(local(CUT.yours, 2 + i)) }}>
-              <span style={{ width: 400, flexShrink: 0, color: T.paper }}>{k}</span>
-              <span style={{ width: 430, flexShrink: 0, color: T.amber }}>{v}</span>
-              <span style={{ color: T.faint, whiteSpace: "nowrap" }}>{why}</span>
+          {JOBS.map(([job, what, note], i) => (
+            <div key={job} style={{ display: "flex", fontFamily: MONO, fontSize: 26, lineHeight: "60px", ...useRise(local(CUT.yours, 2 + i)) }}>
+              <span style={{ width: 240, flexShrink: 0, color: T.paper }}>{job}</span>
+              <span style={{ width: 470, flexShrink: 0, color: T.amber }}>{what}</span>
+              <span style={{ color: T.faint, whiteSpace: "nowrap" }}>{note}</span>
             </div>
           ))}
         </div>
       </Card>
       </div>
-      <div style={{ fontFamily: HAND, fontWeight: 600, fontSize: 44, color: T.dim, ...useRise(local(CUT.yours, 5)) }}>Your Claude plan or an API key. About 2,700 lines of TypeScript.</div>
+      <div style={{ fontFamily: HAND, fontWeight: 600, fontSize: 44, color: T.dim, ...useRise(local(CUT.yours, 5)) }}>
+        Your Claude plan or an API key. About 2,700 lines of TypeScript.
+      </div>
     </AbsoluteFill>
   );
 }
