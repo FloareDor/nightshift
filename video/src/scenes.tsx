@@ -380,7 +380,7 @@ export function NotCode() {
         <Line size={68}>Not a code bug?</Line>
         <Line size={68} delay={10} color={T.dim}>It says so.</Line>
       </div>
-      <SlackCard msg={notCode} scale={1.6} start={local(CUT.notCode, 1)} width={1640} time="4:41 AM" />
+      <SlackCard msg={notCode} scale={1.6} start={local(CUT.notCode, 1)} width={1640} time="3:14 AM" />
       <Note>{`real run · ${notCodeRun.model} · bench incident 16`}</Note>
     </AbsoluteFill>
   );

@@ -1,1 +1,29 @@
-{"blocks":[{"type":"section","text":{"type":"mrkdwn","text":"⚪ *LAYOUT PLACEHOLDER Stripe rejects our API key on checkout*"}},{"type":"context","elements":[{"type":"mrkdwn","text":"`StripeAuthenticationError` · `POST /api/orders` · 03:12 UTC · production"}]},{"type":"section","text":{"type":"mrkdwn","text":"*Why* placeholder placeholder placeholder placeholder placeholder placeholder placeholder\n*Signal* Env var STRIPE_SECRET_KEY was changed in Vercel 50 min before the error\n*No PR opened.* The cause is outside the code."}}]}
+{
+  "text": "Not a code bug: Invalid API Key provided",
+  "blocks": [
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "⚙️ *Not a code bug: Invalid API Key provided*"
+      }
+    },
+    {
+      "type": "context",
+      "elements": [
+        {
+          "type": "mrkdwn",
+          "text": "`StripeAuthenticationError` · `POST /api/orders` · 03:12 UTC · production"
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*Why* The production error is a `StripeAuthenticationError` with message `Invalid API Key provided: sk_live_****************************a9Xk` and cause showing `code: api_key_expired, statusCode: 401`.…\n*Signal* Stripe rejected our credentials (HTTP 401): a key that is wrong, expired or rotated is config, not code.\n*No PR opened.* The cause is outside the code."
+      }
+    }
+  ],
+  "unfurl_links": false
+}
