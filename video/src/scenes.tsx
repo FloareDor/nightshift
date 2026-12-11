@@ -335,41 +335,43 @@ function SlackCard({ msg, scale, start, width, time }: { msg: Msg; scale: number
 
 export function Ships() {
   const f = useCurrentFrame();
-  const pr = useRise(local(CUT.ships, 1));
-  const prRows = local(CUT.ships, 1) + 8;
+  const prIn = local(CUT.ships, 1);
+  const prRows = prIn + 8;
+  const slackIn = local(CUT.ships, 6);
+  // the PR steps back as the Slack message lands on top of it, like a notification
+  const back = useAt(slackIn - 4, 14);
+  const pr = useRise(prIn);
+  const slackRise = useAt(slackIn, 16);
   return (
-    <AbsoluteFill style={{ ...center, gap: 56 }}>
-      <Line size={72}>Then it opens a PR.</Line>
-      <Card style={{ width: 1280, ...pr }}>
-        <div style={{ padding: "24px 32px", borderBottom: `1px solid ${T.line}`, display: "flex", alignItems: "center", gap: 16 }}>
-          <span style={{ width: 16, height: 16, borderRadius: 8, background: T.green, flexShrink: 0 }} />
-          <span style={{ fontFamily: SANS, fontWeight: 600, fontSize: 34, color: T.paper, whiteSpace: "nowrap" }}>fix: {analysis.finding.title}</span>
+    <AbsoluteFill style={{ ...center, gap: 36, paddingBottom: 60 }}>
+      <Line size={64}>Opens a PR. Tells you in Slack.</Line>
+      <div style={{ position: "relative", width: 1640, height: 760 }}>
+        <div style={{ position: "absolute", top: 0, left: 0, right: 0, display: "flex", justifyContent: "center", ...pr }}>
+          <Card style={{ width: 1280, opacity: 1 - back * 0.6, transform: `scale(${1 - back * 0.12})`, transformOrigin: "top center" }}>
+            <div style={{ padding: "24px 32px", borderBottom: `1px solid ${T.line}`, display: "flex", alignItems: "center", gap: 16 }}>
+              <span style={{ width: 16, height: 16, borderRadius: 8, background: T.green, flexShrink: 0 }} />
+              <span style={{ fontFamily: SANS, fontWeight: 600, fontSize: 34, color: T.paper, whiteSpace: "nowrap" }}>fix: {analysis.finding.title}</span>
+            </div>
+            <div style={{ padding: "12px 32px 0", fontFamily: MONO, fontSize: 20, color: T.faint }}>nightshift/fix-{event.fingerprint}</div>
+            <div style={{ padding: "14px 32px 28px" }}>
+              {DIFF.map(([k, text], i) => {
+                const p = interpolate(f, [prRows + i * 3, prRows + 8 + i * 3], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+                if (k === "gap") return <div key={i} style={{ height: 14 }} />;
+                const color = k === "+" ? T.green : k === "-" ? T.red : T.dim;
+                return (
+                  <div key={i} style={{ fontFamily: MONO, fontSize: 25, whiteSpace: "pre", color, padding: "5px 0", opacity: p }}>
+                    {k === "file" ? text : `${k} ${text}`}
+                  </div>
+                );
+              })}
+            </div>
+          </Card>
         </div>
-        <div style={{ padding: "12px 32px 0", fontFamily: MONO, fontSize: 20, color: T.faint }}>nightshift/fix-{event.fingerprint}</div>
-        <div style={{ padding: "14px 32px 28px" }}>
-          {DIFF.map(([k, text], i) => {
-            const p = interpolate(f, [prRows + i * 3, prRows + 8 + i * 3], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-            if (k === "gap") return <div key={i} style={{ height: 14 }} />;
-            const color = k === "+" ? T.green : k === "-" ? T.red : T.dim;
-            return (
-              <div key={i} style={{ fontFamily: MONO, fontSize: 25, whiteSpace: "pre", color, padding: "5px 0", opacity: p }}>
-                {k === "file" ? text : `${k} ${text}`}
-              </div>
-            );
-          })}
+        <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, opacity: slackRise, transform: `translateY(${(1 - slackRise) * 60}px)`, boxShadow: "0 -24px 60px rgba(0,0,0,0.55)", borderRadius: 16 }}>
+          <SlackCard msg={slack} scale={1.5} start={slackIn} width={1640} time="3:16 AM" />
         </div>
-      </Card>
+      </div>
       <Note>{REAL}</Note>
-    </AbsoluteFill>
-  );
-}
-
-/* 7b ─ And tells you in Slack: slack.json is nightshift's slackMessage() output for the real run, zoomed so it reads on a phone */
-export function SlackZoom() {
-  return (
-    <AbsoluteFill style={{ ...center, gap: 48 }}>
-      <Line size={72}>And tells you in Slack.</Line>
-      <SlackCard msg={slack} scale={1.75} start={local(CUT.slack, 1)} width={1640} time="3:16 AM" />
     </AbsoluteFill>
   );
 }
@@ -429,10 +431,10 @@ export function Cta() {
         <Owl size={120} open={eyes} />
         <Wordmark size={110} />
       </div>
-      <div style={{ fontFamily: SANS, fontSize: 34, color: T.dim, marginTop: 26, ...r1 }}>Open source. Runs in your GitHub Actions.</div>
+      <div style={{ fontFamily: SANS, fontSize: 34, color: T.dim, marginTop: 26, ...r1 }}>Open source on-call for Next.js. Runs in your GitHub Actions.</div>
       <div style={{ marginTop: 52, fontFamily: MONO, fontSize: 38, color: T.paper, border: `1px solid ${T.line}`, background: T.surface, borderRadius: 12, padding: "20px 34px", minWidth: 500, ...r2 }}>
         <span style={{ color: T.faint }}>$ </span>
-        {typed("npx nightshift-oncall init", f, 14, 1)}
+        {typed("npx nightshift init", f, 14, 1)}
         <Caret />
       </div>
       {bench.line ? <div style={{ marginTop: 40, fontFamily: SANS, fontSize: 32, color: T.amber, ...r3 }}>{bench.line}</div> : null}

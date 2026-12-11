@@ -10,7 +10,7 @@ export const at = (beat: number) => Math.round(beat * BEAT);
 /** The track starts this many beats in, so the drop lands on the cut to "The bug isn't where it crashed". */
 export const MUSIC_OFFSET = 10;
 /** Beat each scene's cut lands on. The drop (32 here) hits "The bug isn't where it crashed", "Not a code bug?" sits in the calmer drop-out (64). */
-export const CUT = { down: 4, awake: 13, reads: 22, notWhere: 32, proves: 40, ships: 50, slack: 56, notCode: 64, yours: 74, cta: 82, end: 89 };
+export const CUT = { down: 4, awake: 13, reads: 22, notWhere: 32, proves: 40, ships: 50, notCode: 64, yours: 74, cta: 82, end: 89 };
 /** Extra frames to hold the end card after the last beat. */
 export const HOLD = 6;
 /** Cross-fades start this many frames before the beat so the new scene is mostly in on the beat. */
