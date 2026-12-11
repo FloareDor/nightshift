@@ -11,14 +11,13 @@ import analysis from "./data/analysis.json";
 import event from "./data/demo-event.json";
 import slack from "./data/slack.json";
 import notCode from "./data/slack-notcode.json";
-import notCodeRun from "./data/notcode-run.json";
 import bench from "./data/bench.json";
 import { CUT, FADE, local, BEAT } from "./beats";
 import { Card, Caret, Line, MONO, Note, Owl, SANS, T, typed, useAt, useEyes, useRise, Wordmark } from "./ui";
 import { Arrow, Burst, CHALK, HAND, Marked, Moon, OwlSketch, Padlock, Sketch, Star, Tick, Zzz, useDraw } from "./sketch";
 
 const center: React.CSSProperties = { alignItems: "center", justifyContent: "center" };
-const REAL = `real run · ${analysis.model}`;
+const REAL = "real run"; // model and run details stay in src/data for anyone who checks
 
 /* 1 ─ 3:12 AM: the owl asleep on the clock, a moon, a few stars */
 const STARS: Array<[number, number, number]> = [[180, 160, 30], [420, 90, 22], [1500, 260, 26], [1700, 120, 20], [300, 820, 18], [1620, 860, 24], [980, 70, 18]];
@@ -471,7 +470,7 @@ export function NotCode() {
         <Line size={68} delay={10} color={T.dim}>It says so.</Line>
       </div>
       <SlackCard msg={notCode} scale={1.6} start={local(CUT.notCode, 1)} width={1640} time="3:14 AM" tilt={-0.4} hi={{ text: "50 min before the error", at: local(CUT.notCode, 7) }} />
-      <Note>{`real run · ${notCodeRun.model} · bench incident 16`}</Note>
+      <Note>{REAL}</Note>
     </AbsoluteFill>
   );
 }
