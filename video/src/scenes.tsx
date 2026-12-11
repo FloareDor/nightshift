@@ -347,7 +347,7 @@ export function Cta() {
         <Owl size={120} open={eyes} />
         <Wordmark size={110} />
       </div>
-      <div style={{ fontFamily: SANS, fontSize: 32, color: T.dim, marginTop: 26, ...r1 }}>A small open-source tool for Next.js. Fork it, change it.</div>
+      <div style={{ fontFamily: SANS, fontSize: 32, color: T.dim, marginTop: 26, ...r1 }}>Open source. Runs in your GitHub Actions.</div>
       <div style={{ marginTop: 60, fontFamily: MONO, fontSize: 34, color: T.paper, border: `1px solid ${T.line}`, background: T.surface, borderRadius: 12, padding: "20px 34px", minWidth: 460, ...r2 }}>
         <span style={{ color: T.faint }}>$ </span>
         {typed("npx nightshift init", f, 36, 1.5)}
