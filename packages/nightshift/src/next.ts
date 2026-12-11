@@ -2,7 +2,7 @@
  * The only code that runs inside the user's app.
  *
  *   // instrumentation.ts
- *   import { nightshift } from "nightshift/next";
+ *   import { nightshift } from "nightshift-oncall/next";
  *   export const onRequestError = nightshift();
  *
  * On a server error it groups, redacts, and (for a group it has not reported

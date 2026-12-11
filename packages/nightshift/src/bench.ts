@@ -116,11 +116,11 @@ async function baseModules(p: BenchPaths): Promise<string> {
   if (existsSync(join(dir, "node_modules", "next"))) return join(dir, "node_modules");
   mkdirSync(dir, { recursive: true });
   const pkg = JSON.parse(readFileSync(join(p.shop, "package.json"), "utf8"));
-  delete pkg.dependencies.nightshift;
+  delete pkg.dependencies["nightshift-oncall"];
   writeFileSync(join(dir, "package.json"), JSON.stringify(pkg, null, 2));
   const r = await exec("npm install --no-audit --no-fund --silent", { cwd: dir, timeoutMs: 600_000, env: { ...process.env } });
   if (r.code !== 0) throw new Error(`npm install failed: ${r.out.slice(-500)}`);
-  const ns = join(dir, "node_modules", "nightshift");
+  const ns = join(dir, "node_modules", "nightshift-oncall");
   mkdirSync(ns, { recursive: true });
   cpSync(join(p.pkg, "dist"), join(ns, "dist"), { recursive: true });
   cpSync(join(p.pkg, "package.json"), join(ns, "package.json"));
