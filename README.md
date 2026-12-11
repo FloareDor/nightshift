@@ -168,6 +168,15 @@ ANTHROPIC_API_KEY=... node <this repo>/packages/nightshift/dist/cli.js run \
 
 The shop crashes on `/checkout?coupon=SAVE10`. The crash is in `formatPrice`, but the bug is a data commit two deploys back.
 
+## Make it yours
+
+nightshift is deliberately simple: one agent loop, five tools, one gate. What runs in your repo lives in places you own:
+
+- **The workflow is one file,** `.github/workflows/nightshift.yml`. After `init` it's yours: change when it runs, add a job, run your own checks before the PR opens.
+- **Team playbooks:** markdown files in `.nightshift/playbooks/` are added to the agent's prompt (up to 8,000 characters). For example: "payment errors: check the Stripe status page first", or "never edit `db/migrations`".
+- **The engine:** `NIGHTSHIFT_MODEL` picks the model, or `claude-code` to run [Claude Code](#use-your-claude-plan) instead of nightshift's own loop.
+- **The code:** the agent is about 800 lines in [`packages/nightshift/src/agent/`](packages/nightshift/src/agent). If you want a different loop, more tools or several agents, fork it. Keep the gate ([`gate.ts`](packages/nightshift/src/gate.ts)): it's what stops a wrong fix from becoming a PR.
+
 ## Status
 
 Early. Server errors only (no browser errors yet), Next.js only. Issues and "it broke on my app" reports are very welcome.
