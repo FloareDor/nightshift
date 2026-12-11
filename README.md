@@ -1,10 +1,14 @@
-<img src="assets/logo.svg" width="64" alt="nightshift owl">
+<img src="https://raw.githubusercontent.com/FloareDor/nightshift/main/assets/logo.svg" width="64" alt="nightshift owl">
 
 # Nightshift
 
 A small open-source on-call bot for Next.js. When production throws, Nightshift finds the commit that caused it and opens a fix PR with a regression test. If the cause isn't code (an env var, a third-party outage, bad data), it says so instead of writing a fix.
 
-No server, no dashboard, no account. Bring your own model key (Anthropic, OpenAI, or Vercel AI Gateway for any model). It runs in your GitHub Actions, and the whole thing is about 1,500 lines of TypeScript.
+No server, no dashboard, no account. Bring your own model key (Anthropic, OpenAI, or Vercel AI Gateway for any model). It runs in your GitHub Actions, and the whole thing is about 2,500 lines of TypeScript.
+
+![nightshift: proves the fix, opens a PR, tells you in Slack, and says when it isn't a code bug](https://raw.githubusercontent.com/FloareDor/nightshift/main/assets/demo.gif)
+
+[Full demo video (49s, with sound)](https://github.com/FloareDor/nightshift/raw/main/assets/demo.mp4). The PR and Slack cards are from real runs (nightshift's own output); the rest is animation.
 
 ```
 prod error ──> instrumentation.ts hook ──> repository_dispatch ──> GitHub Actions
@@ -111,7 +115,7 @@ nightshift init [--yes] [--app DIR]           set up this repo
 nightshift run --event FILE [--dry-run]       everything locally, in one process
 nightshift triage | investigate | publish     the three workflow jobs
 nightshift slack --in DIR [--post]            preview the Slack message for a saved run
-nightshift bench capture | run | report       the benchmark (below)
+nightshift bench capture | run | report       run the incident benchmark (examples/shop/bench)
 ```
 
 `nightshift run` without `GITHUB_TOKEN`/`GITHUB_REPOSITORY` is a dry run: it investigates the current checkout and prints the report.

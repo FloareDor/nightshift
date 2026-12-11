@@ -410,7 +410,7 @@ export function Yours() {
           ))}
         </div>
       </Card>
-      <div style={{ fontFamily: SANS, fontSize: 30, color: T.dim, ...useRise(local(CUT.yours, 5)) }}>No server, no account. About 1,500 lines of TypeScript you can read.</div>
+      <div style={{ fontFamily: SANS, fontSize: 30, color: T.dim, ...useRise(local(CUT.yours, 5)) }}>No server, no account. About 2,500 lines of TypeScript you can read.</div>
     </AbsoluteFill>
   );
 }
