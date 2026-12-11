@@ -9,16 +9,29 @@ import { exec } from "../exec.js";
 import type { Deployment } from "../github.js";
 import { parseFrames } from "../fingerprint.js";
 import type { ErrorEvent } from "../types.js";
+import { mapProductionStack } from "../sourcebuild.js";
 
 export interface Context {
   timeline: string;
   liveDiffStat: string;
   frameLocations: string;
   previousLiveSha?: string;
+  /** Minified production frames mapped back to source (empty when not needed or not possible). */
+  mappedTrace: string;
+  notes: string[];
 }
 
-export async function buildContext(event: ErrorEvent, cwd: string, deployments: Deployment[]): Promise<Context> {
+export async function buildContext(event: ErrorEvent, cwd: string, deployments: Deployment[], opts: { sourceMaps?: boolean } = {}): Promise<Context> {
   const at = Date.parse(event.at);
+  const notes: string[] = [];
+
+  // first, while the tree is still clean: rebuild the live commit to map minified frames
+  let mappedTrace = "";
+  if (opts.sourceMaps !== false) {
+    const m = await mapProductionStack(event.stack, cwd, event.sha);
+    mappedTrace = m.text;
+    notes.push(`source maps: ${m.note}`);
+  }
 
   const prod = deployments
     .filter((d) => /prod/i.test(d.environment))
@@ -61,5 +74,7 @@ export async function buildContext(event: ErrorEvent, cwd: string, deployments: 
     liveDiffStat,
     frameLocations: locs.join("\n\n") || "(no frame functions found in source; trace may be minified)",
     previousLiveSha,
+    mappedTrace,
+    notes,
   };
 }

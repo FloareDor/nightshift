@@ -45,6 +45,8 @@ export interface AnalyzeOptions {
   deployments?: Deployment[];
   maxSteps?: number;
   maxTokens?: number;
+  /** Rebuild the live commit to map minified frames. Default on (env NIGHTSHIFT_SOURCEMAPS=0 turns it off). */
+  sourceMaps?: boolean;
   log?: (msg: string) => void;
 }
 
@@ -78,7 +80,8 @@ export async function analyze(o: AnalyzeOptions): Promise<Analysis> {
   const { event, cwd } = o;
 
   // Prep work: timeline, live diff, where the frames live.
-  const ctx = await buildContext(event, cwd, o.deployments ?? []);
+  const ctx = await buildContext(event, cwd, o.deployments ?? [], { sourceMaps: o.sourceMaps ?? process.env.NIGHTSHIFT_SOURCEMAPS !== "0" });
+  for (const n of ctx.notes) log(n);
   const base = (await exec("git rev-parse HEAD", { cwd })).out.trim();
 
   // The agent: free to look, free to reason. Budget-capped.

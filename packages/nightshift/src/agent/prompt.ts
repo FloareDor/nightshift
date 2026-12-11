@@ -57,7 +57,13 @@ ${ctx.timeline}
 ${ctx.liveDiffStat}
 \`\`\`
 
-## Where the stack trace functions are defined
+${ctx.mappedTrace ? `## Stack trace mapped to source
+Nightshift rebuilt the live commit with source maps and mapped the minified frames:
+\`\`\`
+${ctx.mappedTrace}
+\`\`\`
+
+` : ""}## Where the stack trace functions are defined
 \`\`\`
 ${ctx.frameLocations}
 \`\`\`
