@@ -7,8 +7,10 @@ export const FPS = 30;
 export const BEAT = 0.54538 * FPS; // ≈ 16.36 frames
 export const at = (beat: number) => Math.round(beat * BEAT);
 
-/** Beat each scene's cut lands on. The drop (42) hits "The bug isn't where it crashed", "Not a code bug?" sits in the calmer drop-out. */
-export const CUT = { down: 4, awake: 13, reads: 22, notWhere: 42, proves: 50, ships: 60, notCode: 70, yours: 76, cta: 84, end: 96 };
+/** The track starts this many beats in, so the drop lands on the cut to "The bug isn't where it crashed". */
+export const MUSIC_OFFSET = 10;
+/** Beat each scene's cut lands on. The drop (32 here) hits "The bug isn't where it crashed", "Not a code bug?" sits in the calmer drop-out (64). */
+export const CUT = { down: 4, awake: 13, reads: 22, notWhere: 32, proves: 40, ships: 50, slack: 56, notCode: 64, yours: 74, cta: 82, end: 89 };
 /** Extra frames to hold the end card after the last beat. */
 export const HOLD = 6;
 /** Cross-fades start this many frames before the beat so the new scene is mostly in on the beat. */

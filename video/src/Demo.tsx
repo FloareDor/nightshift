@@ -3,8 +3,8 @@ import { Audio, interpolate, staticFile } from "remotion";
 import { linearTiming, TransitionSeries } from "@remotion/transitions";
 import { fade } from "@remotion/transitions/fade";
 import { Stage } from "./ui";
-import { at, CUT, HOLD, sceneStart } from "./beats";
-import { Awake, Clock, Cta, Down, NotCode, NotWhere, Proves, Reads, Yours, Ships } from "./scenes";
+import { at, CUT, HOLD, MUSIC_OFFSET, sceneStart } from "./beats";
+import { Awake, Clock, Cta, Down, NotCode, NotWhere, Proves, Reads, Yours, Ships, SlackZoom } from "./scenes";
 
 const XFADE = 10;
 // [scene, beat its cut lands on]
@@ -16,6 +16,7 @@ const SCENES: Array<[React.FC, number]> = [
   [NotWhere, CUT.notWhere],
   [Proves, CUT.proves],
   [Ships, CUT.ships],
+  [SlackZoom, CUT.slack],
   [NotCode, CUT.notCode],
   [Yours, CUT.yours],
   [Cta, CUT.cta],
@@ -33,6 +34,7 @@ export function Demo() {
     <Stage>
       <Audio
         src={staticFile("nightshift-freepd.mp3")}
+        trimBefore={at(MUSIC_OFFSET)}
         volume={(f) => interpolate(f, [0, 20, TOTAL - 50, TOTAL], [0, 0.85, 0.85, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })}
       />
       <TransitionSeries>

@@ -105,7 +105,12 @@ export function Caret() {
 }
 
 export function Note({ children }: { children: React.ReactNode }) {
-  return <div style={{ position: "absolute", right: 80, bottom: 48, fontFamily: MONO, fontSize: 17, color: T.faint }}>{children}</div>;
+  return (
+    <div style={{ position: "absolute", right: 64, bottom: 44, display: "flex", alignItems: "center", gap: 12, fontFamily: MONO, fontSize: 26, color: T.paper, background: T.surface, border: `1px solid ${T.line}`, borderRadius: 999, padding: "10px 24px" }}>
+      <span style={{ width: 12, height: 12, borderRadius: 6, background: T.red }} />
+      {children}
+    </div>
+  );
 }
 
 export function useEyes(openAt: number) {
