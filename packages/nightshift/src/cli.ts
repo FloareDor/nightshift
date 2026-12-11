@@ -16,12 +16,13 @@ import { postSlack, slackMessage } from "./slack.js";
 import { parseDeployments, readEventFile } from "./event.js";
 import { GitHub } from "./github.js";
 import { resolveModel } from "./model.js";
+import { init, terminalIO } from "./init.js";
 import { fetchVercelContext, parseVercelContext, type VercelContext } from "./vercel.js";
 
 const HELP = `nightshift: on-call agent for Next.js
 
 Usage:
-  nightshift init [--force]
+  nightshift init [--yes] [--app DIR] [--force] [--skip-install]   set up this repo (Next.js app, workflow, secrets)
   nightshift triage
   nightshift investigate [--out DIR] [--context DIR]
   nightshift publish [--in DIR]
@@ -58,6 +59,9 @@ const { values, positionals } = parseArgs({
     "dry-run": { type: "boolean", default: false },
     "max-steps": { type: "string" },
     force: { type: "boolean", default: false },
+    yes: { type: "boolean", short: "y", default: false },
+    app: { type: "string" },
+    "skip-install": { type: "boolean", default: false },
     post: { type: "boolean", default: false },
     context: { type: "string" },
     vercel: { type: "string" },
@@ -109,7 +113,7 @@ async function main() {
 
   switch (cmd) {
     case "init":
-      return init();
+      return runInit();
 
     case "triage": {
       const e = event();
@@ -249,37 +253,26 @@ async function main() {
   }
 }
 
-function init() {
+async function runInit() {
   const pkgRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
-  const template = readFileSync(join(pkgRoot, "templates", "nightshift.yml"), "utf8");
-  const target = join(cwd, ".github", "workflows", "nightshift.yml");
-  if (existsSync(target) && !values.force) {
-    console.log(`${target} already exists (use --force to overwrite)`);
-  } else {
-    mkdirSync(dirname(target), { recursive: true });
-    writeFileSync(target, template);
-    console.log(`wrote ${target}`);
+  const started = Date.now();
+  console.log("nightshift init\n");
+  const r = await init({
+    cwd,
+    io: terminalIO(),
+    yes: values.yes,
+    force: values.force,
+    skipInstall: values["skip-install"],
+    app: values.app,
+    pkg: env.NIGHTSHIFT_PACKAGE,
+    template: readFileSync(join(pkgRoot, "templates", "nightshift.yml"), "utf8"),
+  });
+  console.log(`\nDone (${Math.round((Date.now() - started) / 1000)}s):`);
+  for (const d of r.done) console.log(`  ✓ ${d}`);
+  if (r.todo.length) {
+    console.log("\nLeft for you:");
+    r.todo.forEach((t, i) => console.log(`  ${i + 1}. ${t}`));
   }
-
-  const hasInstrumentation = ["instrumentation.ts", "instrumentation.js", "src/instrumentation.ts", "src/instrumentation.js"].some((f) => existsSync(join(cwd, f)));
-  console.log(`
-Next steps:
-
-1. ${hasInstrumentation ? "Add to your instrumentation file" : "Create instrumentation.ts (next to app/ or in src/)"}:
-
-     import { nightshift } from "nightshift/next";
-     export const onRequestError = nightshift();
-
-2. In your hosting env (e.g. Vercel project settings) set
-     NIGHTSHIFT_GITHUB_TOKEN = fine-grained PAT, this repo only, "Contents: read and write"
-   (it is only used to send repository_dispatch events).
-   On Vercel the repo is detected automatically; elsewhere also set NIGHTSHIFT_REPO=owner/repo.
-
-3. In GitHub repo settings:
-     - Secrets: ANTHROPIC_API_KEY (or OPENAI_API_KEY and variable NIGHTSHIFT_MODEL=openai:<model>)
-     - Optional secrets: NIGHTSHIFT_SLACK_WEBHOOK, NIGHTSHIFT_PR_TOKEN (so fix PRs trigger CI)
-     - Actions > General > "Allow GitHub Actions to create and approve pull requests": on
-`);
 }
 
 main().catch((err) => {

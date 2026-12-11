@@ -29,12 +29,12 @@ export interface NightshiftOptions {
 }
 
 // Minimal shapes of what Next.js passes to onRequestError (Next 15+).
-interface NextRequestInfo {
+export interface NextRequestInfo {
   path: string;
   method: string;
   headers: Record<string, string | string[] | undefined>;
 }
-interface NextErrorContext {
+export interface NextErrorContext {
   routerKind?: string;
   routePath?: string;
   routeType?: string;
@@ -43,7 +43,9 @@ interface NextErrorContext {
 
 const IGNORED_DIGESTS = /^(NEXT_REDIRECT|NEXT_NOT_FOUND|NEXT_HTTP_ERROR_FALLBACK|DYNAMIC_SERVER_USAGE|BAILOUT_TO_CLIENT_SIDE_RENDERING)/;
 
-export function nightshift(opts: NightshiftOptions = {}) {
+export type OnRequestError = (err: unknown, request: NextRequestInfo, context?: NextErrorContext) => Promise<void>;
+
+export function nightshift(opts: NightshiftOptions = {}): OnRequestError {
   const seen = new Map<string, number>();
   let windowStart = Date.now();
   let sentThisWindow = 0;
