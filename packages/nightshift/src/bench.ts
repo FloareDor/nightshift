@@ -166,7 +166,8 @@ export async function buildIncidentRepo(inc: Loaded, p: BenchPaths, target: stri
   const coupons = JSON.parse(readFileSync(join(target, "data/coupons.json"), "utf8")).filter((c: { code: string }) => c.code !== "SAVE10");
   writeFileSync(join(target, "data/coupons.json"), `[\n${coupons.map((c: object) => "  " + JSON.stringify(c).replace(/^\{/, "{ ").replace(/\}$/, " }").replace(/":/g, '": ').replace(/,"/g, ', "')).join(",\n")}\n]\n`);
   const pkg = JSON.parse(readFileSync(join(target, "package.json"), "utf8"));
-  pkg.dependencies.nightshift = "^0.1.0";
+  delete pkg.dependencies.nightshift;
+  pkg.dependencies["nightshift-oncall"] = "^0.1.3"; // the shop uses workspace:*, which only works inside this repo
   pkg.name = "owl-shop";
   writeFileSync(join(target, "package.json"), JSON.stringify(pkg, null, 2) + "\n");
   writeFileSync(join(target, ".gitignore"), "node_modules\n.next\nnext-env.d.ts\n*.tsbuildinfo\n");
