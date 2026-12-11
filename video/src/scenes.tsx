@@ -13,7 +13,7 @@ import slack from "./data/slack.json";
 import notCode from "./data/slack-notcode.json";
 import notCodeRun from "./data/notcode-run.json";
 import bench from "./data/bench.json";
-import { CUT, local, BEAT } from "./beats";
+import { CUT, FADE, local, BEAT } from "./beats";
 import { Card, Caret, Line, MONO, Note, Owl, SANS, T, typed, useAt, useEyes, useRise, Wordmark } from "./ui";
 import { Arrow, Burst, CHALK, HAND, Marked, Moon, OwlSketch, Padlock, Sketch, Star, Tick, Zzz, useDraw } from "./sketch";
 
@@ -519,7 +519,9 @@ export function Cta() {
   const fill = useAt(12, 8);
   const eyes = useEyes(20);
   const blinkAt = 62;
-  const open = f > blinkAt && f < blinkAt + 5 ? 0.1 : eyes;
+  // job done: as the music fades, the owl slowly closes its eyes again (it started the video asleep)
+  const sleepy = interpolate(f, [local(CUT.cta, FADE - CUT.cta + 2), local(CUT.cta, CUT.end - CUT.cta) + 8], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const open = f > blinkAt && f < blinkAt + 5 ? 0.1 : Math.min(eyes, sleepy);
   const r0 = useRise(0);
   const r1 = useRise(6);
   const r2 = useRise(10);

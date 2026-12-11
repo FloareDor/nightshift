@@ -1,9 +1,9 @@
 import React from "react";
-import { Audio, interpolate, staticFile } from "remotion";
+import { AbsoluteFill, Audio, Easing, interpolate, staticFile, useCurrentFrame } from "remotion";
 import { linearTiming, TransitionSeries } from "@remotion/transitions";
 import { fade } from "@remotion/transitions/fade";
 import { Stage } from "./ui";
-import { at, CUT, HOLD, MUSIC_TRIM, sceneStart } from "./beats";
+import { at, CUT, FADE, HOLD, MUSIC_TRIM, sceneStart } from "./beats";
 import { Awake, Clock, Cta, Down, NotCode, NotWhere, Proves, Reads, Yours, Ships } from "./scenes";
 
 const XFADE = 10;
@@ -34,10 +34,12 @@ export function Demo() {
       <Audio
         src={staticFile("abstract-lofi.mp3")}
         trimBefore={MUSIC_TRIM}
-        volume={(f) =>
-          // full under the story, a dip under "Not a code bug?" (the track has no quiet part of its own), fade at the end
-          interpolate(f, [0, 20, at(CUT.notCode) - 8, at(CUT.notCode) + 4, at(CUT.yours) - 8, at(CUT.yours) + 4, TOTAL - 50, TOTAL], [0, 0.85, 0.85, 0.6, 0.6, 0.85, 0.85, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
-        }
+        volume={(f) => {
+          // full under the story, a dip under "Not a code bug?", then an eased fade over the track's last bar so it ends with its phrase
+          const v = interpolate(f, [0, 20, at(CUT.notCode) - 8, at(CUT.notCode) + 4, at(CUT.yours) - 8, at(CUT.yours) + 4], [0, 0.85, 0.85, 0.6, 0.6, 0.85], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+          const fade = interpolate(f, [at(FADE), at(CUT.end)], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.quad) }); // volume follows (1 - t)^2: a soft tail
+          return v * fade;
+        }}
       />
       <TransitionSeries>
         {SCENES.flatMap(([Scene], i) => {
@@ -49,6 +51,14 @@ export function Demo() {
           return i === 0 ? [seq] : [<TransitionSeries.Transition key={`t${i}`} presentation={fade()} timing={linearTiming({ durationInFrames: XFADE })} />, seq];
         })}
       </TransitionSeries>
+      <EndDim />
     </Stage>
   );
+}
+
+/** The last moment: the frame dims a little as the music finishes, then holds in the quiet. */
+function EndDim() {
+  const f = useCurrentFrame();
+  const o = interpolate(f, [at(CUT.end) - 10, TOTAL], [0, 0.55], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  return <AbsoluteFill style={{ background: "#000", opacity: o, pointerEvents: "none" }} />;
 }
