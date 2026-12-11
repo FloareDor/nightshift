@@ -28,3 +28,23 @@ jobs:
         run: |
           bash <(curl -sSfL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.7/scripts/download-actionlint.bash) 1.7.7
           ./actionlint packages/nightshift/templates/nightshift.yml .github/workflows/*.yml
+
+  # The template's "Install Claude Code and its sandbox" step, on a real runner:
+  # bubblewrap has to be able to start there, or the claude-code engine refuses to run.
+  claude-code-sandbox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Claude Code and its sandbox (same as the template)
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q bubblewrap socat
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          npm install -g @anthropic-ai/claude-code@2
+      - name: The sandbox starts
+        run: |
+          claude --version
+          bwrap --ro-bind / / --dev /dev --proc /proc --unshare-all --die-with-parent true
+          echo "bubblewrap works"

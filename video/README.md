@@ -6,6 +6,7 @@ npx remotion studio            # preview
 npx remotion render Demo out/nightshift-demo.mp4
 ```
 
-Music: "Nightshift" by Kevin MacLeod, from FreePD, public domain (CC0). Archived at archive.org/details/freepd.
-`public/nightshift-freepd.mp3` is the track trimmed to start 12.853s in. Scene cuts are placed on its beats (`src/beats.ts`).
+Music: "Abstract Lofi" by zephiramusic (public/abstract-lofi.mp3).
+It's 72.49 BPM; the edit counts in half-beats and every cut sits on the beat. The bass comes in on "The bug isn't where it crashed" (`src/beats.ts`).
+Look: a hand-drawn night sketchbook (`src/sketch.tsx`, drawn with Rough.js) around crisp, taped-in real output.
 Product shots are from the real run in `examples/shop/demo-run`.

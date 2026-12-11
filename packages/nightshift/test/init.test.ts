@@ -65,6 +65,16 @@ describe("init", () => {
     expect(r2.todo.join("\n")).toContain("did not look like an API key");
   });
 
+  it("a token from `claude setup-token` sets up the claude-code engine", async () => {
+    const dir = nextApp({ test: true });
+    const token = "sk-ant-oat01-" + "0123456789abcdefghij";
+    const { io, calls } = fakeIO([token, ""]);
+    await init({ cwd: dir, io, template: "x", skipInstall: true });
+    expect(calls).toContain(`gh secret set CLAUDE_CODE_OAUTH_TOKEN --repo acme/web <stdin:${token.length}>`);
+    expect(calls).toContain("gh variable set NIGHTSHIFT_MODEL --repo acme/web --body claude-code");
+    expect(calls.join("\n")).not.toContain("sk-ant-oat01");
+  });
+
   it("without gh, prints the GitHub steps instead", async () => {
     const dir = nextApp({ src: true, test: true });
     const { io } = fakeIO([], false);

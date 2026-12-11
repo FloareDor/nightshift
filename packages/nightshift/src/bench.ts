@@ -14,6 +14,7 @@
  * Each incident also has a hidden test the agent never sees: it decides whether a fix is actually right.
  */
 import { generateObject, type LanguageModel } from "ai";
+import { isClaudeCode, type ClaudeCodeEngine } from "./agent/claude-code.js";
 import { spawn, type ChildProcess } from "node:child_process";
 import { appendFileSync, cpSync, existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -386,7 +387,7 @@ async function runTests(dir: string, file?: string): Promise<boolean> {
   return r.code === 0;
 }
 
-export async function runIncident(inc: Loaded, p: BenchPaths, setup: Setup, model: LanguageModel, outDir: string, log: (m: string) => void): Promise<BenchResult> {
+export async function runIncident(inc: Loaded, p: BenchPaths, setup: Setup, model: LanguageModel | ClaudeCodeEngine, outDir: string, log: (m: string) => void): Promise<BenchResult> {
   const capDir = join(inc.dir, "capture");
   if (!existsSync(join(capDir, "event.json"))) throw new Error(`${inc.id}: not captured yet (run bench capture)`);
   const dir = join(p.work, "repos", `${inc.id}-${setup}`);
@@ -395,7 +396,7 @@ export async function runIncident(inc: Loaded, p: BenchPaths, setup: Setup, mode
   if (JSON.stringify(want) !== JSON.stringify(shas)) log(`  warning: ${inc.id} shas differ from capture (incident or shop changed since capture)`);
   const event = parseEvent(JSON.parse(readFileSync(join(capDir, "event.json"), "utf8")));
   const vercel = parseVercelContext(readFileSync(join(capDir, "vercel.json"), "utf8"));
-  const modelId = typeof model === "string" ? model : model.modelId;
+  const modelId = isClaudeCode(model) ? `claude-code${model.model ? `:${model.model}` : ""}` : typeof model === "string" ? model : model.modelId;
 
   const started = Date.now();
   let finding: Finding;
@@ -406,6 +407,7 @@ export async function runIncident(inc: Loaded, p: BenchPaths, setup: Setup, mode
   let analysis: Analysis | undefined;
   try {
     if (setup === "plain") {
+      if (isClaudeCode(model)) throw new Error("the plain setup needs an API model, not claude-code");
       const r = await plainRun(dir, event, vercel, model);
       finding = r.finding;
       usage = r.usage;
