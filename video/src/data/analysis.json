@@ -1,0 +1,197 @@
+{
+  "finding": {
+    "verdict": "fix",
+    "title": "Checkout crashes when applying SAVE10 coupon",
+    "summary": "The checkout page crashed with a TypeError on formatPrice/toFixed when the SAVE10 coupon was used. The SAVE10 coupon in coupons.json was defined with type \"percentage\" while the pricing logic only handles \"fixed\" and \"percent\" types, causing the coupon to be ignored and leaving discount calculations inconsistent. I added a focused test for the SAVE10 coupon and corrected its type to \"percent\" in data/coupons.json; all tests now pass.",
+    "rootCause": "Mismatch between the coupon type value in data/coupons.json (\"percentage\") and the allowed union type in lib/pricing.ts (\"fixed\" | \"percent\"), which meant percent-based discounts for SAVE10 were not applied as expected and led to a crash when formatting totals.",
+    "culpritCommit": "01a3063",
+    "evidence": [
+      "data/coupons.json: SAVE10 defined as type \"percentage\" in commit 01a3063",
+      "lib/pricing.ts: Coupon.type union is \"fixed\" | \"percent\" and discount() only checks for \"percent\"",
+      "Reproduction URL from error: /checkout?mug=2&hoodie=1&coupon=SAVE10 uses the misconfigured SAVE10 coupon",
+      "tests/coupons.test.ts added to assert SAVE10 applies a 10% discount and passes after fix",
+      "npm test: all tests pass after updating coupons.json to use \"percent\""
+    ],
+    "confidence": 0.79,
+    "suggestRevert": false,
+    "testFile": "tests/coupons.test.ts"
+  },
+  "gate": {
+    "ok": true,
+    "reasons": [],
+    "changed": [
+      "data/coupons.json",
+      "tests/coupons.test.ts"
+    ],
+    "diff": "diff --git a/data/coupons.json b/data/coupons.json\nindex 88f6c80..a3464d4 100644\n--- a/data/coupons.json\n+++ b/data/coupons.json\n@@ -1,5 +1,5 @@\n [\n   { \"code\": \"FIVEOFF\", \"type\": \"fixed\", \"amount\": 5 },\n   { \"code\": \"WELCOME\", \"type\": \"fixed\", \"amount\": 10 },\n-  { \"code\": \"SAVE10\", \"type\": \"percentage\", \"percent\": 10 }\n+  { \"code\": \"SAVE10\", \"type\": \"percent\", \"percent\": 10 }\n ]\ndiff --git a/tests/coupons.test.ts b/tests/coupons.test.ts\nnew file mode 100644\nindex 0000000..b9547ce\n--- /dev/null\n+++ b/tests/coupons.test.ts\n@@ -0,0 +1,12 @@\n+import { describe, expect, it } from \"vitest\";\n+import { discount, findCoupon, subtotal, cart } from \"../lib/pricing\";\n+\n+describe(\"coupons\", () => {\n+  it(\"applies SAVE10 percent coupon\", () => {\n+    const items = cart({ mug: 2, hoodie: 1 });\n+    const sub = subtotal(items);\n+    const coupon = findCoupon(\"SAVE10\");\n+    expect(coupon?.type).toBe(\"percent\");\n+    expect(discount(sub, coupon)).toBe(9);\n+  });\n+});\n",
+    "proof": "without the fix: tests FAIL (exit 1)\n ❯ tests/coupons.test.ts:9:26\n      7|     const sub = subtotal(items);\n      8|     const coupon = findCoupon(\"SAVE10\");\n      9|     expect(coupon?.type).toBe(\"percent\");\n       |                          ^\n     10|     expect(discount(sub, coupon)).toBe(9);\n     11|   });\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯\n\n\n Test Files  1 failed | 1 passed (2)\n      Tests  1 failed | 3 passed (4)\n   Start at  11:57:14\n   Duration  263ms (transform 63ms, setup 0ms, collect 81ms, tests 13ms, environment 0ms, prepare 115ms)\n\nwith the fix: tests PASS\n> test\n> vitest run\n\n\n RUN  v3.2.4 /tmp/claude-0/s/971693557809/scratchpad/demo\n\n ✓ tests/coupons.test.ts (1 test) 3ms\n ✓ tests/pricing.test.ts (3 tests) 2ms\n\n Test Files  2 passed (2)\n      Tests  4 passed (4)\n   Start at  11:57:15\n   Duration  289ms (transform 67ms, setup 0ms, collect 60ms, tests 5ms, environment 0ms, prepare 125ms)"
+  },
+  "steps": 12,
+  "tokens": 78262,
+  "trace": [
+    {
+      "step": 1,
+      "tool": "bash",
+      "input": {
+        "command": "ls"
+      },
+      "output": "exit 0\napp\ndata\ninstrumentation.ts\nlib\nnext.config.ts\nnode_modules\npackage-lock.json\npackage.json\ntests\ntsconfig.json\ntsconfig.tsbuildinfo\nvitest.config.ts\n"
+    },
+    {
+      "step": 1,
+      "tool": "bash",
+      "input": {
+        "command": "git log --oneline --decorate --graph -10"
+      },
+      "output": "exit 0\n* 6f42c3a (HEAD -> main) checkout: friendlier heading\n* 01a3063 marketing: add SAVE10 for the winter sale\n* 0990efc shop: cart, checkout, coupons\n"
+    },
+    {
+      "step": 1,
+      "tool": "bash",
+      "input": {
+        "command": "ls -R"
+      },
+      "output": "exit 0\n.:\napp\ndata\ninstrumentation.ts\nlib\nnext.config.ts\nnode_modules\npackage-lock.json\npackage.json\ntests\ntsconfig.json\ntsconfig.tsbuildinfo\nvitest.config.ts\n\n./app:\ncheckout\nlayout.tsx\npage.tsx\n\n./app/checkout:\npage.tsx\n\n./data:\ncoupons.json\nproducts.json\n\n./lib:\nmoney.ts\npricing.ts\n\n./node_modules:\n@emnapi\n@esbuild\n@img\n@jridgewell\n@next\n@rollup\n@swc\n@types\n@vitest\nassertion-error\nbaseline-browser-mapping\ncac\ncaniuse-lite\nchai\ncheck-error\nclient-only\ncsstype\ndebug\ndeep-eql\ndetect-libc\nes-module-lexer\nesbuild\nestree-walker\nexpect-type\nfdir\njs-tokens\nloupe\nmagic-string\nms\nnanoid\nnext\nnightshift\npathe\npathval\npicocolors\npicomatch\npostcss\nreact\nreact-dom\nrollup\nscheduler\nsemver\nsharp\nsiginfo\nsource-map-js\nstackback\nstd-env\nstrip-literal\nstyled-jsx\ntinybench\ntinyexec\ntinyglobby\ntinypool\ntinyrainbow\ntinyspy\ntslib\ntypescript\nundici-types\nvite\nvite-node\nvitest\nwhy-is-node-running\n\n./node_modules/@emnapi:\nruntime\n\n./node_modules/@emnapi/runtime:\nLICENSE\nREADME.md\ndist\nindex.js\npackage.json\n\n./node_modules/@emnapi/runtime/dist:\nemnapi.cjs.js\nemnapi.cjs.min.d.ts\nemnapi.cjs.min.js\nemnapi.d.mts\nemnapi.d.ts\nemnapi.esm-bundler.js\nemnapi.iife.d.ts\nemnapi.iife.js\nemnapi.js\nemnapi.min.d.mts\nemnapi.min.js\nemnapi.min.mjs\nemnapi.mjs\n\n./node_modules/@esbuild:\nlinux-x64\n\n./node_modules/@esbuild/linux-x64:\nREADME.md\nbin\npackage.json\n\n./node_modules/@esbuild/linux-x64/bin:\nesbuild\n\n./node_modules/@img:\ncolour\nsharp-libvips-linux-x64\nsharp-linux-x64\nsharp-wasm32\n\n./node_modules/@img/colour:\nLICENSE.md\nREADME.md\ncolor.cjs\nindex.cjs\nindex.d.ts\npackage.json\n\n./node_modules/@img/sharp-libvips-linux-x64:\nREADME.md\nlib\npackage.json\nversions.json\n\n./node_modules/@img/sharp-libvips-linux-x64/lib:\nglib-2.0\nindex.js\nlibvips-cpp.so.8.18.8\n\n./node_modules/@img/sharp-libvips-linux-x64/lib/glib-2.0:\ninclude\n\n./node_modules/@img/sharp-libvips-linux-x64/lib/glib-2.0/include:\nglibconfig.h\n\n./node_modules/@img/sharp-linux-x64:\nLICENSE\nREADME.md\nindex.cjs\nlib\npackage.json\n\n./node_modules/@img/sharp-linux-x64/lib:\nsharp-linux-x64-0.35.6.node\n\n./node_modules/@img/sharp-wasm32:\nLICENSE\nREADME.md\nindex.cjs\nlib\npackage.json\nversions.json\n\n./node_modules/@img/sharp-wasm32/lib:\nsharp-wasm32-0.35.6.node.js\nsharp-wasm32-0.35.6.node.wasm\n\n./node_modules/@jridgewell:\nsourcemap-codec\n\n./node_modules/@jridgewell/sourcemap-codec:\nLICENSE\nREADME.md\ndist\npackage.json\nsrc\ntypes\n\n./node_modules/@jridgewell/sourcemap-codec/dist:\nsourcemap-codec.mjs\nsourcemap-codec.mjs.map\nsourcemap-codec.umd.js\nsourcemap-codec.umd.js.map\n\n./node_modules/@jridgewell/sourcemap-codec/src:\nrange-mappings.ts\nscopes.ts\nsourcemap-codec.ts\nstrings.ts\nvlq.ts\n\n./node_modules/@jridgewell/sourcemap-codec/types:\nrange-mappings.d.cts\nrange-mappings.d.cts.map\nrange-mappings.d.mts\nrange-mappings.d.mts.map\nscopes.d.cts\nscopes.d.cts.map\nscopes.d.mts\nscopes.d.mts.map\nsourcemap-codec.d.cts\nsourcemap-codec.d.cts.map\nsourcemap-codec.d.mts\nsourcemap-codec.d.mts.map\nstrings.d.cts\nstrings.d.cts.map\nstrings.d.mts\nstrings.d.mts.map\nvlq.d.cts\nvlq.d.c"
+    },
+    {
+      "step": 2,
+      "tool": "read_file",
+      "input": {
+        "path": "app/checkout/page.tsx",
+        "start": 1,
+        "end": 400
+      },
+      "output": "1\timport { formatPrice } from \"../../lib/money\";\n2\timport { cart, discount, findCoupon, subtotal } from \"../../lib/pricing\";\n3\t\n4\texport const dynamic = \"force-dynamic\";\n5\t\n6\texport default async function CheckoutPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {\n7\t  const params = await searchParams;\n8\t  const { coupon: code, ...rest } = params;\n9\t  const items = cart(Object.fromEntries(Object.entries(rest).map(([id, qty]) => [id, Number(qty) || 0])));\n10\t  const coupon = findCoupon(code);\n11\t  const sub = subtotal(items);\n12\t  const off = discount(sub, coupon);\n13\t\n14\t  return (\n15\t    <main>\n16\t      <h1>Your order</h1>\n17\t      <ul>\n18\t        {items.map((i) => (\n19\t          <li key={i.id}>\n20\t            {i.qty} × {i.name}: {formatPrice(i.price * i.qty)}\n21\t          </li>\n22\t        ))}\n23\t      </ul>\n24\t      <p>Subtotal: {formatPrice(sub)}</p>\n25\t      {coupon && (\n26\t        <p>\n27\t          Coupon {coupon.code}: −{formatPrice(off)}\n28\t        </p>\n29\t      )}\n30\t      <p>\n31\t        <strong>Total: {formatPrice(sub - off)}</strong>\n32\t      </p>\n33\t    </main>\n34\t  );\n35\t}\n36\t"
+    },
+    {
+      "step": 2,
+      "tool": "read_file",
+      "input": {
+        "path": "lib/pricing.ts",
+        "start": 1,
+        "end": 400
+      },
+      "output": "1\timport coupons from \"../data/coupons.json\";\n2\timport products from \"../data/products.json\";\n3\t\n4\texport interface Coupon {\n5\t  code: string;\n6\t  type: \"fixed\" | \"percent\";\n7\t  /** dollars off, for fixed coupons */\n8\t  amount?: number;\n9\t  /** percent off, for percent coupons */\n10\t  percent?: number;\n11\t}\n12\t\n13\texport interface LineItem {\n14\t  id: string;\n15\t  name: string;\n16\t  price: number;\n17\t  qty: number;\n18\t}\n19\t\n20\texport function findCoupon(code: string | undefined): Coupon | undefined {\n21\t  if (!code) return undefined;\n22\t  return (coupons as Coupon[]).find((c) => c.code === code.trim().toUpperCase());\n23\t}\n24\t\n25\texport function cart(ids: Record<string, number>): LineItem[] {\n26\t  return products.filter((p) => ids[p.id]).map((p) => ({ ...p, qty: ids[p.id] }));\n27\t}\n28\t\n29\texport function subtotal(items: LineItem[]): number {\n30\t  return items.reduce((sum, i) => sum + i.price * i.qty, 0);\n31\t}\n32\t\n33\texport function discount(sub: number, coupon: Coupon | undefined): number {\n34\t  if (!coupon) return 0;\n35\t  if (coupon.type === \"percent\") return Math.round(sub * coupon.percent!) / 100;\n36\t  // never discount below zero\n37\t  return coupon.amount! > sub ? sub : coupon.amount!;\n38\t}\n39\t"
+    },
+    {
+      "step": 2,
+      "tool": "read_file",
+      "input": {
+        "path": "data/coupons.json",
+        "start": 1,
+        "end": 200
+      },
+      "output": "1\t[\n2\t  { \"code\": \"FIVEOFF\", \"type\": \"fixed\", \"amount\": 5 },\n3\t  { \"code\": \"WELCOME\", \"type\": \"fixed\", \"amount\": 10 },\n4\t  { \"code\": \"SAVE10\", \"type\": \"percentage\", \"percent\": 10 }\n5\t]\n6\t"
+    },
+    {
+      "step": 3,
+      "tool": "read_file",
+      "input": {
+        "path": "tests/pricing.test.ts",
+        "start": 1,
+        "end": 400
+      },
+      "output": "1\timport { describe, expect, it } from \"vitest\";\n2\timport { formatPrice } from \"../lib/money\";\n3\timport { cart, discount, findCoupon, subtotal } from \"../lib/pricing\";\n4\t\n5\tdescribe(\"pricing\", () => {\n6\t  const items = cart({ mug: 2, hoodie: 1 });\n7\t\n8\t  it(\"adds up the cart\", () => {\n9\t    expect(subtotal(items)).toBe(90);\n10\t  });\n11\t\n12\t  it(\"applies fixed coupons\", () => {\n13\t    expect(discount(90, findCoupon(\"fiveoff\"))).toBe(5);\n14\t  });\n15\t\n16\t  it(\"formats prices\", () => {\n17\t    expect(formatPrice(4.5)).toBe(\"$4.50\");\n18\t  });\n19\t});\n20\t"
+    },
+    {
+      "step": 4,
+      "tool": "read_file",
+      "input": {
+        "path": "lib/money.ts",
+        "start": 1,
+        "end": 200
+      },
+      "output": "1\texport function formatPrice(amount: number): string {\n2\t  return \"$\" + amount.toFixed(2);\n3\t}\n4\t"
+    },
+    {
+      "step": 5,
+      "tool": "bash",
+      "input": {
+        "command": "git diff 01a3063~1..01a3063 -- data/coupons.json lib/pricing.ts tests/pricing.test.ts"
+      },
+      "output": "exit 0\ndiff --git a/data/coupons.json b/data/coupons.json\nindex 94be447..88f6c80 100644\n--- a/data/coupons.json\n+++ b/data/coupons.json\n@@ -1,12 +1,5 @@\n [\n-  {\n-    \"code\": \"FIVEOFF\",\n-    \"type\": \"fixed\",\n-    \"amount\": 5\n-  },\n-  {\n-    \"code\": \"WELCOME\",\n-    \"type\": \"fixed\",\n-    \"amount\": 10\n-  }\n+  { \"code\": \"FIVEOFF\", \"type\": \"fixed\", \"amount\": 5 },\n+  { \"code\": \"WELCOME\", \"type\": \"fixed\", \"amount\": 10 },\n+  { \"code\": \"SAVE10\", \"type\": \"percentage\", \"percent\": 10 }\n ]\n"
+    },
+    {
+      "step": 6,
+      "tool": "bash",
+      "input": {
+        "command": "npm test -- --runInBand"
+      },
+      "output": "exit 1\n\n> test\n> vitest run --runInBand\n\nfile:///tmp/claude-0/s/971693557809/scratchpad/demo/node_modules/vitest/dist/chunks/cac.Cb-PYCCB.js:404\n          throw new CACError(`Unknown option \\`${name.length > 1 ? `--${name}` : `-${name}`}\\``);\n                ^\n\nCACError: Unknown option `--runInBand`\n    at Command.checkUnknownOptions (file:///tmp/claude-0/s/971693557809/scratchpad/demo/node_modules/vitest/dist/chunks/cac.Cb-PYCCB.js:404:17)\n    at CAC.runMatchedCommand (file:///tmp/claude-0/s/971693557809/scratchpad/demo/node_modules/vitest/dist/chunks/cac.Cb-PYCCB.js:604:13)\n    at CAC.parse (file:///tmp/claude-0/s/971693557809/scratchpad/demo/node_modules/vitest/dist/chunks/cac.Cb-PYCCB.js:545:12)\n    at file:///tmp/claude-0/s/971693557809/scratchpad/demo/node_modules/vitest/dist/cli.js:27:13\n    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5)\n\nNode.js v22.23.5\n"
+    },
+    {
+      "step": 6,
+      "tool": "bash",
+      "input": {
+        "command": "git diff 6f42c3a~1..6f42c3a"
+      },
+      "output": "exit 0\ndiff --git a/app/checkout/page.tsx b/app/checkout/page.tsx\nindex ea0c0bf..ea5ee54 100644\n--- a/app/checkout/page.tsx\n+++ b/app/checkout/page.tsx\n@@ -13,7 +13,7 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro\n \n   return (\n     <main>\n-      <h1>Checkout</h1>\n+      <h1>Your order</h1>\n       <ul>\n         {items.map((i) => (\n           <li key={i.id}>\n"
+    },
+    {
+      "step": 7,
+      "tool": "bash",
+      "input": {
+        "command": "npm test"
+      },
+      "output": "exit 0\n\n> test\n> vitest run\n\n\n RUN  v3.2.4 /tmp/claude-0/s/971693557809/scratchpad/demo\n\n ✓ tests/pricing.test.ts (3 tests) 2ms\n\n Test Files  1 passed (1)\n      Tests  3 passed (3)\n   Start at  11:54:13\n   Duration  228ms (transform 44ms, setup 0ms, collect 44ms, tests 2ms, environment 0ms, prepare 65ms)\n\n"
+    },
+    {
+      "step": 8,
+      "tool": "write_file",
+      "input": {
+        "path": "tests/coupons.test.ts",
+        "content": "import { describe, expect, it } from \"vitest\";\nimport { discount, findCoupon, subtotal, cart } from \"../lib/pricing\";\n\ndescribe(\"coupons\", () => {\n  it(\"applies SAVE10 percent coupon\", () => {\n    const items = cart({ mug: 2, hoodie: 1 });\n    const sub = subtotal(items);\n    const coupon = findCoupon(\"SAVE10\");\n    expect(coupon?.type).toBe(\"percent\");\n    expect(discount(sub, coupon)).toBe(9);\n  });\n});\n"
+      },
+      "output": "wrote tests/coupons.test.ts"
+    },
+    {
+      "step": 9,
+      "tool": "bash",
+      "input": {
+        "command": "npm test"
+      },
+      "output": "exit 1\n\n> test\n> vitest run\n\n\n RUN  v3.2.4 /tmp/claude-0/s/971693557809/scratchpad/demo\n\n ✓ tests/pricing.test.ts (3 tests) 2ms\n ❯ tests/coupons.test.ts (1 test | 1 failed) 5ms\n   × coupons > applies SAVE10 percent coupon 4ms\n     → expected 'percentage' to be 'percent' // Object.is equality\n\n⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯\n\n FAIL  tests/coupons.test.ts > coupons > applies SAVE10 percent coupon\nAssertionError: expected 'percentage' to be 'percent' // Object.is equality\n\nExpected: \"percent\"\nReceived: \"percentage\"\n\n ❯ tests/coupons.test.ts:9:26\n      7|     const sub = subtotal(items);\n      8|     const coupon = findCoupon(\"SAVE10\");\n      9|     expect(coupon?.type).toBe(\"percent\");\n       |                          ^\n     10|     expect(discount(sub, coupon)).toBe(9);\n     11|   });\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯\n\n\n Test Files  1 failed | 1 passed (2)\n      Tests  1 failed | 3 passed (4)\n   Start at  11:54:17\n   Duration  213ms (transform 63ms, setup 0ms, collect 81ms, tests 7ms, environment 0ms, prepare 87ms)\n\n"
+    },
+    {
+      "step": 10,
+      "tool": "write_file",
+      "input": {
+        "path": "data/coupons.json",
+        "content": "[\n  { \"code\": \"FIVEOFF\", \"type\": \"fixed\", \"amount\": 5 },\n  { \"code\": \"WELCOME\", \"type\": \"fixed\", \"amount\": 10 },\n  { \"code\": \"SAVE10\", \"type\": \"percent\", \"percent\": 10 }\n]\n"
+      },
+      "output": "wrote data/coupons.json"
+    },
+    {
+      "step": 11,
+      "tool": "bash",
+      "input": {
+        "command": "npm test"
+      },
+      "output": "exit 0\n\n> test\n> vitest run\n\n\n RUN  v3.2.4 /tmp/claude-0/s/971693557809/scratchpad/demo\n\n ✓ tests/pricing.test.ts (3 tests) 2ms\n ✓ tests/coupons.test.ts (1 test) 2ms\n\n Test Files  2 passed (2)\n      Tests  4 passed (4)\n   Start at  11:55:03\n   Duration  214ms (transform 40ms, setup 0ms, collect 61ms, tests 4ms, environment 0ms, prepare 102ms)\n\n"
+    },
+    {
+      "step": 12,
+      "tool": "finish",
+      "input": {
+        "verdict": "fix",
+        "title": "Checkout crashes when applying SAVE10 coupon",
+        "summary": "The checkout page crashed with a TypeError on formatPrice/toFixed when the SAVE10 coupon was used. The SAVE10 coupon in coupons.json was defined with type \"percentage\" while the pricing logic only handles \"fixed\" and \"percent\" types, causing the coupon to be ignored and leaving discount calculations inconsistent. I added a focused test for the SAVE10 coupon and corrected its type to \"percent\" in data/coupons.json; all tests now pass.",
+        "rootCause": "Mismatch between the coupon type value in data/coupons.json (\"percentage\") and the allowed union type in lib/pricing.ts (\"fixed\" | \"percent\"), which meant percent-based discounts for SAVE10 were not applied as expected and led to a crash when formatting totals.",
+        "culpritCommit": "01a3063",
+        "evidence": [
+          "data/coupons.json: SAVE10 defined as type \"percentage\" in commit 01a3063",
+          "lib/pricing.ts: Coupon.type union is \"fixed\" | \"percent\" and discount() only checks for \"percent\"",
+          "Reproduction URL from error: /checkout?mug=2&hoodie=1&coupon=SAVE10 uses the misconfigured SAVE10 coupon",
+          "tests/coupons.test.ts added to assert SAVE10 applies a 10% discount and passes after fix",
+          "npm test: all tests pass after updating coupons.json to use \"percent\""
+        ],
+        "confidence": 0.79,
+        "suggestRevert": false,
+        "testFile": "tests/coupons.test.ts"
+      },
+      "output": "recorded"
+    }
+  ],
+  "model": "openai/gpt-5.1",
+  "durationMs": 255086
+}
