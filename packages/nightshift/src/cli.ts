@@ -264,7 +264,7 @@ async function main() {
           for (const setup of setups) {
             const r = await b.runIncident(inc, paths, setup, model, out, () => {});
             appendFileSync(resultsFile, JSON.stringify(r) + "\n");
-            console.log(`${inc.id} [${setup}] ${r.verdict}${r.prOpened ? " +PR" : ""} -> ${r.correct ? "correct" : r.wrongPR ? "WRONG PR" : r.verdictOk ? "right call" : "wrong call"} · culprit ${r.culpritOk ? "ok" : "no"} · ${Math.round(r.durationMs / 1000)}s · $${r.costUsd}${r.error ? ` · error: ${r.error.slice(0, 120)}` : ""}`);
+            console.log(`${inc.id} [${setup}] ${r.verdict}${r.prOpened ? " +PR" : ""} -> ${r.correct ? "correct" : r.wrongPR ? "WRONG PR" : r.verdictOk ? "right call" : "wrong call"} · culprit ${r.culpritOk ? "ok" : "no"} · ${Math.round(r.durationMs / 1000)}s · ${Number.isFinite(r.costUsd) ? `$${r.costUsd}` : "cost n/a"}${r.error ? ` · error: ${r.error.slice(0, 120)}` : ""}`);
           }
         console.log(`\nresults: ${resultsFile}`);
         return;
