@@ -6,7 +6,7 @@
 
 **An open-source on-call agent for Next.js.** When production throws, nightshift finds the commit that caused it and opens a fix PR with a regression test. If the cause isn't code (an env var, a third-party outage, bad data), it says so instead of writing a fix.
 
-No server, no dashboard, no account. Your repo, your GitHub Actions, your model: your Claude plan or your own API key (Anthropic, OpenAI, or any model through Vercel AI Gateway). About 2,700 lines of TypeScript.
+It runs in your repo's GitHub Actions, and you pick the model: your Claude plan, or an API key for Anthropic, OpenAI, or any model on Vercel AI Gateway. There's nothing to sign up for. About 2,700 lines of TypeScript.
 
 ![nightshift: proves the fix, opens a PR, tells you in Slack, and says when it isn't a code bug](https://raw.githubusercontent.com/FloareDor/nightshift/main/assets/demo.gif)
 
