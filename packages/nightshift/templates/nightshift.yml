@@ -4,7 +4,7 @@
 # Three jobs on purpose. The agent reads attacker-influenced text (error messages) and
 # runs code, so it gets a machine with no write token at all:
 #   triage      issues: write    dedupe / regression check. Runs no repo code.
-#   investigate contents: read   the agent + fix gate. Only the model API key.
+#   investigate contents: read   the agent + fix gate. Only the model key (or Claude plan token).
 #   publish     contents: write  applies the patch, pushes, opens the PR. Runs no repo code.
 name: nightshift
 
@@ -64,6 +64,9 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
+    env:
+      # "true" when the investigation runs in the Claude Code CLI (your Claude plan)
+      USES_CLAUDE_CODE: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' || startsWith(vars.NIGHTSHIFT_MODEL, 'claude-code') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -78,6 +81,14 @@ jobs:
         with:
           name: nightshift-context
           path: ${{ runner.temp }}/nightshift-context
+      - name: Install Claude Code and its sandbox
+        if: env.USES_CLAUDE_CODE == 'true'
+        # bubblewrap + socat let Claude Code keep your token out of the commands it runs.
+        # Ubuntu 24.04 blocks the unprivileged user namespaces bubblewrap needs; this runner is throwaway.
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q bubblewrap socat
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          npm install -g @anthropic-ai/claude-code@2
       - name: Install dependencies
         run: |
           if [ -f pnpm-lock.yaml ]; then corepack enable && pnpm install --frozen-lockfile
@@ -91,6 +102,9 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }}
+          # your Claude plan instead of an API key: `claude setup-token`, then save it as this secret.
+          # Runs the official Claude Code CLI (NIGHTSHIFT_MODEL=claude-code, picked automatically if it's the only key).
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           NIGHTSHIFT_MODEL: ${{ vars.NIGHTSHIFT_MODEL }}
           NIGHTSHIFT_TEST_CMD: ${{ vars.NIGHTSHIFT_TEST_CMD }}
           NIGHTSHIFT_DEPLOYMENTS: ${{ needs.triage.outputs.deployments }}

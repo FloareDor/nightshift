@@ -4,7 +4,7 @@
 
 **An open-source on-call agent for Next.js.** When production throws, nightshift finds the commit that caused it and opens a fix PR with a regression test. If the cause isn't code (an env var, a third-party outage, bad data), it says so instead of writing a fix.
 
-No server, no dashboard, no account. It runs in your GitHub Actions with your own model key (Anthropic, OpenAI, or any model through Vercel AI Gateway). About 2,500 lines of TypeScript.
+No server, no dashboard, no account. It runs in your GitHub Actions with your Claude plan or your own API key (Anthropic, OpenAI, or any model through Vercel AI Gateway). About 2,700 lines of TypeScript.
 
 ![nightshift: proves the fix, opens a PR, tells you in Slack, and says when it isn't a code bug](https://raw.githubusercontent.com/FloareDor/nightshift/main/assets/demo.gif)
 
@@ -22,7 +22,7 @@ npx nightshift init
 
 - writes `instrumentation.ts` and `.github/workflows/nightshift.yml`, and installs the package
 - adds Vitest if you have no test script (fixes are proven with a test; without one, nightshift can only diagnose)
-- with the `gh` CLI logged in: stores your model key as a secret (hidden prompt, piped straight to `gh secret set`), sets `NIGHTSHIFT_MODEL`, the optional Slack webhook and Vercel token, and turns on "Actions can open PRs"
+- with the `gh` CLI logged in: stores your model key or [Claude plan token](#use-your-claude-plan) as a secret (hidden prompt, piped straight to `gh secret set`), sets `NIGHTSHIFT_MODEL`, the optional Slack webhook and Vercel token, and turns on "Actions can open PRs"
 
 The one manual step is the token your app uses to wake the workflow. `init` opens GitHub's form pre-filled (fine-grained, this repo, *Contents: read and write*), and if the `vercel` CLI is linked, puts the token you paste into your production env.
 
@@ -77,11 +77,29 @@ Production stack traces point into minified chunks (`.next/server/chunks/ssr/x._
 
 When the culprit commit shipped in the live deploy, wasn't in the deploy before, and `git revert` applies cleanly (checked in a throwaway worktree), the Slack message leads with "Revert abc123 first". Otherwise it doesn't say it.
 
+## Use your Claude plan
+
+No API key? Use your Claude Pro or Max plan. Then the investigation runs in the official Claude Code CLI instead of nightshift's own agent loop, and counts against your plan's usage limits, not API billing.
+
+```bash
+claude setup-token        # prints a long-lived token for your plan
+npx nightshift init       # paste it when asked for a key
+```
+
+Or by hand: save the token as the repo secret `CLAUDE_CODE_OAUTH_TOKEN`. If it's your only model secret, nightshift picks the Claude Code engine automatically; to choose a model, set `NIGHTSHIFT_MODEL=claude-code:opus` (or `claude-code:sonnet`).
+
+What stays the same: the context nightshift collects, the prompt, and the gate. Claude Code's fix still has to pass the same failing-then-passing test check before it becomes a PR. What changes:
+
+- The workflow installs Claude Code and its sandbox (`bubblewrap`, `socat`) in the investigate job.
+- Claude Code gets only file and shell tools: no web, no MCP servers, no permission prompts, and `git push` is denied. It runs with `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1`, so the commands it runs don't see your token.
+- The token belongs to your whole plan, not to a capped key. The same known limit as below applies: treat the investigate job as able to leak it, and `claude setup-token` again if you ever need to revoke it.
+- nightshift never sees a login flow and sends the token nowhere: your secret goes to the unmodified CLI on your own runner. Plan limits assume ordinary individual use, so this fits a repo with a few production errors a day, not a firehose.
+
 ## Security
 
 The error message is attacker-influenced text and the agent runs code, so:
 
-- **Three jobs, three permission sets.** Triage holds the Vercel token and hands the agent a file. The agent's job has `contents: read` and only the model key. The job that can push never runs code from your repo; it applies the patch and opens the PR.
+- **Three jobs, three permission sets.** Triage holds the Vercel token and hands the agent a file. The agent's job has `contents: read` and only the model key (or Claude plan token). The job that can push never runs code from your repo; it applies the patch and opens the PR.
 - **No credentials in the agent's shell.** The checkout uses `persist-credentials: false`, the shell env has no tokens, keys or git credential config, and `git push` is refused.
 - **Validated input.** The dispatch payload (fingerprint and sha formats) is checked before anything reaches a shell or a branch name.
 - **Config is off limits.** Patches touching CI or config files are rejected in the gate and checked again before pushing.
@@ -116,7 +134,8 @@ Check it locally with `NIGHTSHIFT_DRY_RUN=1 next start`: errors are logged as th
 | where | name | |
 | --- | --- | --- |
 | secret | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `AI_GATEWAY_API_KEY` | bring your own key |
-| variable | `NIGHTSHIFT_MODEL` | `anthropic:claude-sonnet-5-5` (default), `openai:gpt-5.1`, `gateway:<provider>/<model>` |
+| secret | `CLAUDE_CODE_OAUTH_TOKEN` | or [your Claude plan](#use-your-claude-plan), from `claude setup-token` |
+| variable | `NIGHTSHIFT_MODEL` | `anthropic:claude-sonnet-5-5` (default), `openai:gpt-5.1`, `gateway:<provider>/<model>`, `claude-code[:<model>]` |
 | secret | `NIGHTSHIFT_SLACK_WEBHOOK` | optional |
 | secret + variables | `VERCEL_TOKEN`, `VERCEL_PROJECT_ID`, `VERCEL_TEAM_ID` | optional: env var changes, deploys and runtime logs |
 | secret | `NIGHTSHIFT_PR_TOKEN` | optional PAT. PRs opened with `GITHUB_TOKEN` don't trigger your CI |

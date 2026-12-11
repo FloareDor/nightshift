@@ -14,6 +14,7 @@ import { withRetry } from "../retry.js";
 import type { VercelContext } from "../vercel.js";
 import { checkRevert, shouldSuggestRevert, type RevertInfo } from "../revert.js";
 import { makeTools, type ToolState } from "./tools.js";
+import { adaptSystem, isClaudeCode, runClaudeCode, type ClaudeCodeEngine } from "./claude-code.js";
 
 export interface TriageResult {
   /** Set when an open issue already covers this error group. */
@@ -43,7 +44,8 @@ export async function triage(gh: GitHub, event: ErrorEvent, log: (m: string) => 
 export interface AnalyzeOptions {
   event: ErrorEvent;
   cwd: string;
-  model: LanguageModel;
+  /** An AI SDK model (nightshift's own agent loop) or the claude-code engine. */
+  model: LanguageModel | ClaudeCodeEngine;
   deployments?: Deployment[];
   maxSteps?: number;
   maxTokens?: number;
@@ -96,46 +98,29 @@ export async function analyze(o: AnalyzeOptions): Promise<Analysis> {
   const base = (await exec("git rev-parse HEAD", { cwd })).out.trim();
 
   // The agent: free to look, free to reason. Budget-capped.
-  const state: ToolState = { written: new Set(), errorAt: event.at };
-  const maxTokens = o.maxTokens ?? 600_000;
-  const overBudget: StopCondition<any> = ({ steps }) => steps.reduce((n, s) => n + (s.usage?.totalTokens ?? 0), 0) > maxTokens;
-
   const started = Date.now();
-  const trace: TraceEntry[] = [];
-  let stepNo = 0;
-  const result = await generateText({
-    model: withRetry(o.model, { log }),
-    maxRetries: 1,
-    onStepFinish: (step) => {
-      const n = ++stepNo;
-      if (step.text?.trim()) trace.push({ step: n, text: step.text.trim().slice(0, 2000) });
-      for (const c of step.toolCalls) {
-        const r = step.toolResults.find((x) => x.toolCallId === c.toolCallId);
-        const out = r ? (typeof r.output === "string" ? r.output : JSON.stringify(r.output)) : undefined;
-        trace.push({ step: n, tool: c.toolName, input: c.input, output: out?.slice(0, 3000) });
-        log(`  [${n}] ${c.toolName} ${JSON.stringify(c.input).slice(0, 160)}`);
-      }
-    },
-    system: SYSTEM,
-    prompt: userPrompt(event, ctx, loadPlaybooks(cwd), !!o.vercel?.logs.length),
-    tools: makeTools(cwd, state, o.vercel?.logs),
-    stopWhen: [hasToolCall("finish"), stepCountIs(o.maxSteps ?? 40), overBudget],
-  });
-  const tokens = result.steps.reduce((n, s) => n + (s.usage?.totalTokens ?? 0), 0);
-  const usage = {
-    input: result.steps.reduce((n, s) => n + (s.usage?.inputTokens ?? 0), 0),
-    output: result.steps.reduce((n, s) => n + (s.usage?.outputTokens ?? 0), 0),
-    cachedInput: result.steps.reduce((n, s) => n + (s.usage?.cachedInputTokens ?? 0), 0),
-  };
-  log(`agent finished: ${result.steps.length} steps, ${tokens} tokens`);
+  const playbooks = loadPlaybooks(cwd);
+  const engine = o.model;
+  const run: AgentRun = isClaudeCode(engine)
+    ? await runClaudeCode({
+        cwd,
+        engine,
+        system: adaptSystem(SYSTEM),
+        logs: o.vercel?.logs,
+        prompt: (logsFile) => userPrompt(event, ctx, playbooks, logsFile ?? false, "Investigate, then report your conclusion."),
+        log,
+      })
+    : await runLoop(o, engine, userPrompt(event, ctx, playbooks, !!o.vercel?.logs.length), log);
+  const { trace, tokens, usage } = run;
+  log(`agent finished: ${run.steps} steps, ${tokens} tokens`);
 
   // If the agent committed or switched branches, fold everything back into the working tree.
   if (/^[0-9a-f]{40}$/.test(base)) await exec(`git reset -q --soft ${base} && git reset -q`, { cwd });
 
-  let finding: Finding = state.finding ?? {
+  let finding: Finding = run.finding ?? {
     verdict: "unsure",
     title: `${event.name} on ${event.routePath ?? event.path}`,
-    summary: "Ran out of budget before reaching a conclusion.",
+    summary: run.error ? `The agent stopped without a conclusion: ${run.error}` : "Ran out of budget before reaching a conclusion.",
     rootCause: "unknown",
     evidence: [],
     confidence: 0,
@@ -161,11 +146,58 @@ export async function analyze(o: AnalyzeOptions): Promise<Analysis> {
     gate = { ok: false, reasons: ["agent did not claim a fix"], changed: await changedFiles(cwd), diff: await fullDiff(cwd), proof: "" };
   }
 
-  const model = typeof o.model === "string" ? o.model : o.model.modelId;
+  const model = run.model;
   const patch = rawPatch(cwd);
   const revert = finding.verdict === "not_code" ? undefined : await checkRevert(cwd, finding.culpritCommit, ctx.liveSha, ctx.previousLiveSha);
   const signals = [...ctx.signals].sort((a, b) => (a.strength === b.strength ? 0 : a.strength === "strong" ? -1 : 1)).map((s) => `${s.strength === "strong" ? "" : "(weak) "}${s.text}`);
-  return { finding, gate, patch, steps: result.steps.length, tokens, usage, trace, model, durationMs: Date.now() - started, revert, signals };
+  return { finding, gate, patch, steps: run.steps, tokens, usage, trace, model, durationMs: Date.now() - started, revert, signals };
+}
+
+/** What either engine hands back to analyze. */
+export interface AgentRun {
+  finding?: Finding;
+  trace: TraceEntry[];
+  steps: number;
+  tokens: number;
+  usage: { input: number; output: number; cachedInput: number };
+  model?: string;
+  error?: string;
+}
+
+/** The default engine: nightshift's own loop over the AI SDK, with the five tools. */
+async function runLoop(o: AnalyzeOptions, model: LanguageModel, prompt: string, log: (m: string) => void): Promise<AgentRun> {
+  const state: ToolState = { written: new Set(), errorAt: o.event.at };
+  const maxTokens = o.maxTokens ?? 600_000;
+  const overBudget: StopCondition<any> = ({ steps }) => steps.reduce((n, s) => n + (s.usage?.totalTokens ?? 0), 0) > maxTokens;
+  const trace: TraceEntry[] = [];
+  let stepNo = 0;
+  const result = await generateText({
+    model: withRetry(model, { log }),
+    maxRetries: 1,
+    onStepFinish: (step) => {
+      const n = ++stepNo;
+      if (step.text?.trim()) trace.push({ step: n, text: step.text.trim().slice(0, 2000) });
+      for (const c of step.toolCalls) {
+        const r = step.toolResults.find((x) => x.toolCallId === c.toolCallId);
+        const out = r ? (typeof r.output === "string" ? r.output : JSON.stringify(r.output)) : undefined;
+        trace.push({ step: n, tool: c.toolName, input: c.input, output: out?.slice(0, 3000) });
+        log(`  [${n}] ${c.toolName} ${JSON.stringify(c.input).slice(0, 160)}`);
+      }
+    },
+    system: SYSTEM,
+    prompt,
+    tools: makeTools(o.cwd, state, o.vercel?.logs),
+    stopWhen: [hasToolCall("finish"), stepCountIs(o.maxSteps ?? 40), overBudget],
+  });
+  const sum = (f: (u: NonNullable<(typeof result.steps)[number]["usage"]>) => number | undefined) => result.steps.reduce((n, s) => n + (f(s.usage) ?? 0), 0);
+  return {
+    finding: state.finding,
+    trace,
+    steps: result.steps.length,
+    tokens: sum((u) => u.totalTokens),
+    usage: { input: sum((u) => u.inputTokens), output: sum((u) => u.outputTokens), cachedInput: sum((u) => u.cachedInputTokens) },
+    model: typeof model === "string" ? model : model.modelId,
+  };
 }
 
 export interface PublishOptions {

@@ -15,7 +15,7 @@ import { analyze, commitSubjectOf, investigate, publish, triage, type Analysis }
 import { postSlack, slackMessage } from "./slack.js";
 import { parseDeployments, readEventFile } from "./event.js";
 import { GitHub } from "./github.js";
-import { resolveModel } from "./model.js";
+import { resolveEngine } from "./model.js";
 import { init, terminalIO } from "./init.js";
 import { fetchVercelContext, parseVercelContext, type VercelContext } from "./vercel.js";
 
@@ -40,7 +40,9 @@ Environment:
   NIGHTSHIFT_PR_TOKEN               optional PAT for pushing the fix branch and opening the PR
                                     (PRs opened with GITHUB_TOKEN don't trigger CI)
   NIGHTSHIFT_SLACK_WEBHOOK          optional Slack incoming webhook
-  NIGHTSHIFT_MODEL                  e.g. anthropic:claude-sonnet-5-5 (default) or openai:<model>
+  NIGHTSHIFT_MODEL                  e.g. anthropic:claude-sonnet-5-5 (default), openai:<model>,
+                                    gateway:<provider>/<model>, or claude-code[:<model>]
+  CLAUDE_CODE_OAUTH_TOKEN           your Claude plan, from \`claude setup-token\` (claude-code engine)
   NIGHTSHIFT_TEST_CMD               override the detected test command
   VERCEL_TOKEN, VERCEL_PROJECT_ID   optional (triage, run): env var changes, deploys and runtime logs
   VERCEL_TEAM_ID                    for team projects. The token stays in the triage job; the agent
@@ -148,7 +150,7 @@ async function main() {
       const analysis = await analyze({
         event: e,
         cwd,
-        model: resolveModel(),
+        model: resolveEngine(),
         deployments: parseDeployments(env.NIGHTSHIFT_DEPLOYMENTS),
         vercel: await vercelContext(e, join(contextDir(values.context), "vercel.json")),
         maxSteps: values["max-steps"] ? Number(values["max-steps"]) : undefined,
@@ -206,7 +208,7 @@ async function main() {
       const r = await investigate({
         event: e,
         cwd,
-        model: resolveModel(),
+        model: resolveEngine(),
         dryRun,
         repo,
         github: !dryRun && repo ? new GitHub(repo, env.GITHUB_TOKEN!) : undefined,
@@ -256,7 +258,7 @@ async function main() {
         const setups = (values.setup ?? "full").split(",") as ("full" | "nogate" | "plain")[];
         const out = resolve(values.out ?? join(incidentsDir, "..", "results"));
         mkdirSync(out, { recursive: true });
-        const model = resolveModel();
+        const model = resolveEngine();
         const resultsFile = join(out, "results.jsonl");
         for (const inc of list)
           for (const setup of setups) {

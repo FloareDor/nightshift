@@ -72,9 +72,11 @@ const MODEL_DEFAULTS: Record<string, { secret: string; model: string }> = {
   anthropic: { secret: "ANTHROPIC_API_KEY", model: "anthropic:claude-sonnet-5-5" },
   openai: { secret: "OPENAI_API_KEY", model: "openai:gpt-5.1" },
   gateway: { secret: "AI_GATEWAY_API_KEY", model: "gateway:anthropic/claude-sonnet-5-5" },
+  // your Claude plan: a token from `claude setup-token`, used by the official Claude Code CLI
+  "claude-code": { secret: "CLAUDE_CODE_OAUTH_TOKEN", model: "claude-code" },
 };
 
-const MODEL_ID = /^(anthropic|openai|gateway):[A-Za-z0-9._\/-]{2,80}$/;
+const MODEL_ID = /^((anthropic|openai|gateway):[A-Za-z0-9._\/-]{2,80}|claude-code(:[A-Za-z0-9._-]{2,80})?)$/;
 
 export function looksLikeKey(v: string): boolean {
   return v.length >= 20 && !/\s/.test(v);
@@ -86,6 +88,7 @@ export function looksLikeSecret(v: string): boolean {
 }
 
 export function providerForKey(key: string): keyof typeof MODEL_DEFAULTS {
+  if (key.startsWith("sk-ant-oat")) return "claude-code";
   if (key.startsWith("sk-ant-")) return "anthropic";
   if (key.startsWith("sk-")) return "openai";
   return "gateway";
@@ -261,8 +264,9 @@ export async function init(o: InitOptions): Promise<InitReport> {
   if (!ghOk) {
     todo.push(
       `In GitHub (${repo ?? "your repo"}) > Settings > Secrets and variables > Actions:\n` +
-        `     secret ANTHROPIC_API_KEY, OPENAI_API_KEY or AI_GATEWAY_API_KEY (bring your own key)\n` +
-        `     variable NIGHTSHIFT_MODEL, e.g. anthropic:claude-sonnet-5-5 / openai:gpt-5.1 / gateway:<provider>/<model>\n` +
+        `     secret ANTHROPIC_API_KEY, OPENAI_API_KEY or AI_GATEWAY_API_KEY (bring your own key),\n` +
+        `       or CLAUDE_CODE_OAUTH_TOKEN to use your Claude plan (run \`claude setup-token\` to get one)\n` +
+        `     variable NIGHTSHIFT_MODEL, e.g. anthropic:claude-sonnet-5-5 / openai:gpt-5.1 / gateway:<provider>/<model> / claude-code\n` +
         Object.entries(vars).map(([k, v]) => `     variable ${k} = ${v}\n`).join("") +
         `     optional secrets: NIGHTSHIFT_SLACK_WEBHOOK, VERCEL_TOKEN, NIGHTSHIFT_PR_TOKEN\n` +
         `   and Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests".\n` +
@@ -283,10 +287,12 @@ export async function init(o: InitOptions): Promise<InitReport> {
     const haveKey = Object.values(MODEL_DEFAULTS).some((m) => new RegExp(`^${m.secret}\\b`, "m").test(existing));
     if (haveKey) done.push("a model key secret is already set");
     else {
-      const envKey = process.env.ANTHROPIC_API_KEY || process.env.OPENAI_API_KEY || process.env.AI_GATEWAY_API_KEY;
-      const key = (await ask("Model API key (Anthropic, OpenAI or Vercel AI Gateway; bring your own). Hidden, goes straight to a GitHub secret. Enter to skip:", { secret: true, def: o.yes ? envKey ?? "" : "" })).trim();
+      const envKey = process.env.ANTHROPIC_API_KEY || process.env.OPENAI_API_KEY || process.env.AI_GATEWAY_API_KEY || process.env.CLAUDE_CODE_OAUTH_TOKEN;
+      io.log("Model: paste an API key (Anthropic, OpenAI or Vercel AI Gateway), or use your Claude plan:");
+      io.log("  run `claude setup-token` in another terminal and paste the token it prints.");
+      const key = (await ask("Key or token. Hidden, goes straight to a GitHub secret in your repo. Enter to skip:", { secret: true, def: o.yes ? envKey ?? "" : "" })).trim();
       if (key && !looksLikeKey(key)) {
-        todo.push("That did not look like an API key (too short or has spaces), so nothing was saved. Add ANTHROPIC_API_KEY, OPENAI_API_KEY or AI_GATEWAY_API_KEY by hand.");
+        todo.push("That did not look like an API key (too short or has spaces), so nothing was saved. Add ANTHROPIC_API_KEY, OPENAI_API_KEY, AI_GATEWAY_API_KEY or CLAUDE_CODE_OAUTH_TOKEN by hand.");
       } else if (key) {
         const prov = providerForKey(key);
         await setSecret(MODEL_DEFAULTS[prov].secret, key);
@@ -295,7 +301,7 @@ export async function init(o: InitOptions): Promise<InitReport> {
         const model = answer && MODEL_ID.test(answer) && !looksLikeSecret(answer) ? answer : MODEL_DEFAULTS[prov].model;
         if (answer && model !== answer) io.log(`  "${answer.length > 12 ? answer.slice(0, 6) + "…" : answer}" is not a model id like ${MODEL_DEFAULTS[prov].model}; using the default.`);
         vars.NIGHTSHIFT_MODEL = model;
-      } else todo.push("Add a model key secret: ANTHROPIC_API_KEY, OPENAI_API_KEY or AI_GATEWAY_API_KEY (and the NIGHTSHIFT_MODEL variable to match).");
+      } else todo.push("Add a model key secret: ANTHROPIC_API_KEY, OPENAI_API_KEY or AI_GATEWAY_API_KEY, or CLAUDE_CODE_OAUTH_TOKEN from `claude setup-token` (and the NIGHTSHIFT_MODEL variable to match).");
     }
     for (const [k, v] of Object.entries(vars)) await setVar(k, v);
 

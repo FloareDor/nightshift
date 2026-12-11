@@ -24,11 +24,25 @@ export function searchLogs(logs: LogLine[], errorAt: string | undefined, f: { co
     const t = Date.parse(l.t);
     if (!Number.isNaN(at) && !Number.isNaN(t) && Math.abs(t - at) > win) return false;
     return true;
-  });
+});
   if (!hits.length) return `no matching lines (${logs.length} lines available)`;
   const shown = hits.slice(-60);
   return `${hits.length} matching lines${hits.length > shown.length ? `, showing the last ${shown.length}` : ""}:\n` + shown.map((l) => `${l.t} ${l.level ?? "-"} ${l.status ?? ""} ${l.path ?? ""} ${l.message.replace(/\s+/g, " ").slice(0, 300)}`).join("\n");
 }
+
+/** What the agent reports at the end: the "finish" tool input, or the claude-code engine's structured output. */
+export const FINDING = z.object({
+  verdict: z.enum(["fix", "diagnosis", "not_code", "unsure"]).describe("fix = you changed code and tests pass; diagnosis = you know the cause but did not fix; not_code = config/env/third-party/infra; unsure = not enough evidence"),
+  title: z.string().describe("one line, plain English, e.g. 'checkout crashes when a percent coupon is applied'"),
+  summary: z.string().describe("2-4 sentences for a busy engineer reading Slack"),
+  rootCause: z.string().describe("the root cause, with specifics (files, values). Goes in the PR and issue."),
+  why: z.string().max(160).describe("the root cause as ONE short plain sentence (max 160 chars) for a Slack glance: what broke and why, in plain words, without repeating the error message, e.g. 'The cache key dropped the locale, so French users got the English page.'"),
+  culpritCommit: z.string().optional().describe("sha of the commit that introduced it, if known"),
+  evidence: z.array(z.string()).describe("concrete facts you checked: file:line, commit, test output"),
+  confidence: z.number().min(0).max(1),
+  suggestRevert: z.boolean().optional().describe("true when the culprit commit is in the live deploy and reverting it is the fastest safe way to stop the errors"),
+  testFile: z.string().optional().describe("path of the regression test you added, if any"),
+});
 
 /** Resolve a path and refuse anything outside the repo or inside .git. */
 function safePath(cwd: string, p: string): string {
@@ -93,18 +107,7 @@ export function makeTools(cwd: string, state: ToolState, logs?: LogLine[]): Tool
 
     finish: tool({
       description: "Report your conclusion. Call exactly once, at the end.",
-      inputSchema: z.object({
-        verdict: z.enum(["fix", "diagnosis", "not_code", "unsure"]).describe("fix = you changed code and tests pass; diagnosis = you know the cause but did not fix; not_code = config/env/third-party/infra; unsure = not enough evidence"),
-        title: z.string().describe("one line, plain English, e.g. 'checkout crashes when a percent coupon is applied'"),
-        summary: z.string().describe("2-4 sentences for a busy engineer reading Slack"),
-        rootCause: z.string().describe("the root cause, with specifics (files, values). Goes in the PR and issue."),
-        why: z.string().max(160).describe("the root cause as ONE short plain sentence (max 160 chars) for a Slack glance: what broke and why, in plain words, without repeating the error message, e.g. 'The cache key dropped the locale, so French users got the English page.'"),
-        culpritCommit: z.string().optional().describe("sha of the commit that introduced it, if known"),
-        evidence: z.array(z.string()).describe("concrete facts you checked: file:line, commit, test output"),
-        confidence: z.number().min(0).max(1),
-        suggestRevert: z.boolean().optional().describe("true when the culprit commit is in the live deploy and reverting it is the fastest safe way to stop the errors"),
-        testFile: z.string().optional().describe("path of the regression test you added, if any"),
-      }),
+      inputSchema: FINDING,
       execute: async (f) => {
         state.finding = f;
         return "recorded";
