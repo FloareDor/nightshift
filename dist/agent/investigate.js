@@ -1,0 +1,266 @@
+import { generateText, hasToolCall, stepCountIs } from "ai";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { exec } from "../exec.js";
+import { changedFiles, checkFix, FORBIDDEN_PATH, fullDiff } from "../gate.js";
+import { GitHub } from "../github.js";
+import { postSlack } from "../slack.js";
+import { buildContext } from "./context.js";
+import { SYSTEM, userPrompt } from "./prompt.js";
+import { makeTools } from "./tools.js";
+/** One issue per error group. Open issue = already handled. Closed issue seen again = regression. */
+export async function triage(gh, event, log = console.log) {
+    const existing = await gh.findIssue(event.fingerprint);
+    if (existing?.state === "open") {
+        await gh.comment(existing.number, `Seen again at ${event.at} on \`${event.path}\` (commit ${event.sha?.slice(0, 7) ?? "?"}). Already investigated, skipping.`);
+        log(`duplicate of #${existing.number}, skipping`);
+        return { skip: true, issueNumber: existing.number, issueUrl: existing.html_url, regression: false };
+    }
+    if (existing?.state === "closed") {
+        await gh.reopen(existing.number);
+        await gh.comment(existing.number, `Regression: this error came back at ${event.at} (commit ${event.sha?.slice(0, 7) ?? "?"}). Re-investigating.`);
+        return { skip: false, issueNumber: existing.number, issueUrl: existing.html_url, regression: true };
+    }
+    const issue = await gh.createIssue(issueTitle(event), issueBody(event));
+    return { skip: false, issueNumber: issue.number, issueUrl: issue.html_url, regression: false };
+}
+export const MIN_CONFIDENCE_FOR_PR = 0.6;
+/** Runs the agent and the fix gate. Needs no GitHub credentials, and must not be given any. */
+export async function analyze(o) {
+    const log = o.log ?? ((m) => console.log(m));
+    const { event, cwd } = o;
+    // Prep work: timeline, live diff, where the frames live.
+    const ctx = await buildContext(event, cwd, o.deployments ?? []);
+    const base = (await exec("git rev-parse HEAD", { cwd })).out.trim();
+    // The agent: free to look, free to reason. Budget-capped.
+    const state = { written: new Set() };
+    const maxTokens = o.maxTokens ?? 600_000;
+    const overBudget = ({ steps }) => steps.reduce((n, s) => n + (s.usage?.totalTokens ?? 0), 0) > maxTokens;
+    const result = await generateText({
+        model: o.model,
+        system: SYSTEM,
+        prompt: userPrompt(event, ctx, loadPlaybooks(cwd)),
+        tools: makeTools(cwd, state),
+        stopWhen: [hasToolCall("finish"), stepCountIs(o.maxSteps ?? 40), overBudget],
+    });
+    const tokens = result.steps.reduce((n, s) => n + (s.usage?.totalTokens ?? 0), 0);
+    log(`agent finished: ${result.steps.length} steps, ${tokens} tokens`);
+    // If the agent committed or switched branches, fold everything back into the working tree.
+    if (/^[0-9a-f]{40}$/.test(base))
+        await exec(`git reset -q --soft ${base} && git reset -q`, { cwd });
+    let finding = state.finding ?? {
+        verdict: "unsure",
+        title: `${event.name} on ${event.routePath ?? event.path}`,
+        summary: "Ran out of budget before reaching a conclusion.",
+        rootCause: "unknown",
+        evidence: [],
+        confidence: 0,
+    };
+    // The gate. A "fix" has to prove itself or it becomes a diagnosis.
+    let gate;
+    if (finding.verdict === "fix") {
+        gate = await checkFix(cwd);
+        if (finding.confidence < MIN_CONFIDENCE_FOR_PR) {
+            gate.reasons.push(`confidence ${finding.confidence} is below ${MIN_CONFIDENCE_FOR_PR}`);
+            gate.ok = false;
+        }
+        if (!gate.ok) {
+            log(`fix rejected by gate: ${gate.reasons.join("; ")}`);
+            finding = { ...finding, verdict: "diagnosis" };
+        }
+    }
+    else if ((await exec("git status --porcelain", { cwd })).out.trim()) {
+        // agent left changes behind without claiming a fix: keep them only as a suggested patch
+        gate = { ok: false, reasons: ["agent did not claim a fix"], changed: await changedFiles(cwd), diff: await fullDiff(cwd), proof: "" };
+    }
+    return { finding, gate, patch: rawPatch(cwd), steps: result.steps.length, tokens };
+}
+/**
+ * Opens the PR (if the gate passed) and reports. Runs no code from the repo:
+ * it only applies the patch, commits and pushes.
+ */
+export async function publish(o) {
+    const log = o.log ?? ((m) => console.log(m));
+    const { event, analysis } = o;
+    let finding = analysis.finding;
+    const gate = analysis.gate;
+    let prUrl;
+    if (finding.verdict === "fix" && gate?.ok && o.pushToken) {
+        const branch = `nightshift/fix-${event.fingerprint}`;
+        const applied = await applyPatch(o.cwd, analysis.patch);
+        const base = await o.github.defaultBranch();
+        const commit = applied.ok
+            ? await exec(`git checkout -q -B ${branch} && git add -A && git -c user.name="nightshift" -c user.email="nightshift@users.noreply.github.com" commit -q -m ${shq(`fix: ${finding.title}`)} && git push -q --force https://x-access-token:${o.pushToken}@github.com/${o.repo}.git HEAD:refs/heads/${branch}`, { cwd: o.cwd, env: { ...process.env } })
+            : applied;
+        if (commit.code === 0) {
+            const pr = await (o.prGithub ?? o.github).createPull(branch, base, `fix: ${finding.title}`, prBody(event, finding, gate, o.issueNumber));
+            prUrl = pr.html_url;
+        }
+        else {
+            log(`push failed: ${commit.out.replaceAll(o.pushToken, "***").slice(0, 500)}`);
+            finding = { ...finding, verdict: "diagnosis" };
+            gate.ok = false;
+            gate.reasons.push(applied.ok ? "could not push the fix branch" : "could not apply the patch");
+        }
+    }
+    else if (finding.verdict === "fix" && gate?.ok) {
+        finding = { ...finding, verdict: "diagnosis" };
+        gate.ok = false;
+        gate.reasons.push("no token to push the fix branch");
+    }
+    const report = reportMarkdown(event, finding, gate, prUrl, !!o.regression);
+    if (o.issueNumber)
+        await o.github.comment(o.issueNumber, report);
+    await postSlack(o.slackWebhook, slackText(event, finding, prUrl, o.issueUrl, o.regression));
+    log(report);
+    return { prUrl, finding };
+}
+/**
+ * All phases in one process. For local runs (`nightshift run`) and tests.
+ * In GitHub Actions the phases run as separate jobs so the agent never shares a
+ * machine with a write token (see templates/nightshift.yml).
+ */
+export async function investigate(o) {
+    const log = o.log ?? ((m) => console.log(m));
+    const gh = o.dryRun ? undefined : o.github;
+    let t = { skip: false, regression: false };
+    if (gh) {
+        t = await triage(gh, o.event, log);
+        if (t.skip)
+            return { skipped: "duplicate", issueUrl: t.issueUrl, steps: 0, tokens: 0 };
+    }
+    const deployments = o.deployments ?? (gh ? await gh.deployments() : []);
+    const analysis = await analyze({ ...o, deployments, log });
+    if (!gh || !o.repo) {
+        log(reportMarkdown(o.event, analysis.finding, analysis.gate, undefined, t.regression));
+        return { finding: analysis.finding, gate: analysis.gate, regression: t.regression, steps: analysis.steps, tokens: analysis.tokens };
+    }
+    const { prUrl, finding } = await publish({
+        event: o.event,
+        analysis,
+        cwd: o.cwd,
+        github: gh,
+        repo: o.repo,
+        pushToken: o.pushToken,
+        issueNumber: t.issueNumber,
+        issueUrl: t.issueUrl,
+        regression: t.regression,
+        slackWebhook: o.slackWebhook,
+        log,
+    });
+    return { finding, gate: analysis.gate, prUrl, issueUrl: t.issueUrl, regression: t.regression, steps: analysis.steps, tokens: analysis.tokens };
+}
+/** Untruncated diff of everything changed vs HEAD, including new files. */
+function rawPatch(cwd) {
+    try {
+        execFileSync("git", ["add", "-A", "-N", "."], { cwd, stdio: "ignore" });
+        return execFileSync("git", ["diff", "--binary"], { cwd, maxBuffer: 50 * 1024 * 1024 }).toString();
+    }
+    catch {
+        return "";
+    }
+}
+/** Applies the patch unless the working tree already holds the changes (single-process mode). */
+async function applyPatch(cwd, patch) {
+    if ((await exec("git status --porcelain", { cwd })).out.trim())
+        return { ok: true, code: 0, out: "" };
+    if (!patch.trim())
+        return { ok: false, code: 1, out: "empty patch" };
+    // re-checked here: analysis.json comes from the job that ran the agent, so it is not trusted
+    const touched = [...patch.matchAll(/^diff --git a\/(\S+) b\/(\S+)$/gm)].flatMap((m) => [m[1], m[2]]);
+    const bad = touched.filter((f) => FORBIDDEN_PATH.test(f));
+    if (bad.length)
+        return { ok: false, code: 1, out: `patch touches forbidden paths: ${bad.join(", ")}` };
+    const dir = mkdtempSync(join(tmpdir(), "nightshift-"));
+    const file = join(dir, "fix.patch");
+    writeFileSync(file, patch);
+    const r = await exec(`git apply --whitespace=nowarn ${shq(file)}`, { cwd });
+    return { ok: r.code === 0, code: r.code, out: r.out };
+}
+function loadPlaybooks(cwd) {
+    const dir = join(cwd, ".nightshift", "playbooks");
+    if (!existsSync(dir))
+        return "";
+    return readdirSync(dir)
+        .filter((f) => f.endsWith(".md"))
+        .map((f) => `## ${f}\n${readFileSync(join(dir, f), "utf8")}`)
+        .join("\n\n")
+        .slice(0, 8000);
+}
+function shq(s) {
+    return `'${s.replace(/'/g, `'\\''`)}'`;
+}
+function issueTitle(e) {
+    return `[nightshift] ${e.name} on ${e.routePath ?? e.path}: ${e.message.slice(0, 80)}`;
+}
+function issueBody(e) {
+    return `${GitHub.marker(e.fingerprint)}
+**${e.name}: ${e.message}**
+
+- route: \`${e.method} ${e.routePath ?? e.path}\`
+- first seen: ${e.at}
+- live commit: ${e.sha ?? "unknown"}
+- environment: ${e.env ?? "unknown"}
+
+\`\`\`
+${e.stack}
+\`\`\`
+
+Nightshift is investigating. Close this issue when it's fixed; if the error comes back it will be reopened as a regression.`;
+}
+const VERDICT_LABEL = {
+    fix: "✅ Fixed (PR opened)",
+    diagnosis: "🔎 Root cause found (no PR)",
+    not_code: "⚙️ Not a code bug",
+    unsure: "🤷 Not sure",
+};
+function reportMarkdown(e, f, gate, prUrl, regression) {
+    const parts = [
+        `## ${VERDICT_LABEL[f.verdict]}: ${f.title}`,
+        regression ? "_This is a regression: the same error was seen and closed before._\n" : "",
+        f.summary,
+        `\n**Root cause:** ${f.rootCause}`,
+        f.culpritCommit ? `**Culprit commit:** ${f.culpritCommit}` : "",
+        f.suggestRevert ? `**Suggestion:** revert ${f.culpritCommit ?? "the last deploy"} first, then fix forward.` : "",
+        `**Confidence:** ${Math.round(f.confidence * 100)}%`,
+        f.evidence.length ? `\n**Evidence**\n${f.evidence.map((x) => `- ${x}`).join("\n")}` : "",
+        prUrl ? `\n**PR:** ${prUrl}` : "",
+        gate && !gate.ok && gate.reasons.length ? `\n**Why no PR:** ${gate.reasons.join("; ")}` : "",
+        gate && !gate.ok && gate.diff ? `\n<details><summary>Suggested patch (not verified)</summary>\n\n\`\`\`diff\n${gate.diff.slice(0, 15000)}\n\`\`\`\n</details>` : "",
+    ];
+    return parts.filter(Boolean).join("\n");
+}
+function prBody(e, f, gate, issue) {
+    return `${f.summary}
+
+**Root cause:** ${f.rootCause}
+${f.culpritCommit ? `**Introduced in:** ${f.culpritCommit}\n` : ""}**Error:** \`${e.name}: ${e.message}\` on \`${e.method} ${e.routePath ?? e.path}\`, first seen ${e.at}
+**Confidence:** ${Math.round(f.confidence * 100)}%
+
+**Proof** (checked by nightshift, not just claimed by the model)
+\`\`\`
+${gate.proof}
+\`\`\`
+
+**Evidence**
+${f.evidence.map((x) => `- ${x}`).join("\n")}
+
+${issue ? `Fixes #${issue}` : ""}
+
+_Opened by nightshift. Please review before merging: passing tests does not guarantee the fix is right._`;
+}
+function slackText(e, f, prUrl, issueUrl, regression) {
+    const when = new Date(e.at).toISOString().slice(11, 16) + " UTC";
+    return [
+        `${f.verdict === "fix" ? "🟢" : f.verdict === "not_code" ? "⚙️" : "🔴"} *${f.title}*${regression ? " (regression)" : ""}`,
+        `\`${e.name}\` on \`${e.method} ${e.routePath ?? e.path}\` · first seen ${when}${e.sha ? ` · live commit \`${e.sha.slice(0, 7)}\`` : ""}`,
+        f.summary,
+        f.culpritCommit ? `Caused by \`${f.culpritCommit.slice(0, 7)}\`${f.suggestRevert ? " · consider reverting it" : ""}` : "",
+        prUrl ? `✅ Fix PR (regression test fails before, passes after): ${prUrl}` : `${VERDICT_LABEL[f.verdict]} · confidence ${Math.round(f.confidence * 100)}%`,
+        issueUrl ? `Details: ${issueUrl}` : "",
+    ]
+        .filter(Boolean)
+        .join("\n");
+}

@@ -1,0 +1,209 @@
+#!/usr/bin/env node
+/**
+ * nightshift init                      add the workflow to this repo
+ * nightshift triage                    (Action job 1) dedupe via issues, collect deploys
+ * nightshift investigate --out DIR     (Action job 2) agent + gate, no GitHub credentials
+ * nightshift publish --in DIR          (Action job 3) PR + issue comment + Slack, runs no repo code
+ * nightshift run --event FILE          all of the above in one process (local runs, --dry-run)
+ */
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+import { analyze, investigate, publish, triage } from "./agent/investigate.js";
+import { parseDeployments, readEventFile } from "./event.js";
+import { GitHub } from "./github.js";
+import { resolveModel } from "./model.js";
+const HELP = `nightshift: on-call agent for Next.js
+
+Usage:
+  nightshift init [--force]
+  nightshift triage
+  nightshift investigate [--out DIR]
+  nightshift publish [--in DIR]
+  nightshift run [--event FILE] [--dry-run]
+
+Common options:
+  --event FILE   event JSON (default: $GITHUB_EVENT_PATH). A GitHub repository_dispatch
+                 event (client_payload.e) or a bare nightshift error event.
+  --cwd DIR      repository checkout (default: current directory)
+
+Environment:
+  GITHUB_REPOSITORY, GITHUB_TOKEN   repo and token (triage, publish, run)
+  NIGHTSHIFT_PR_TOKEN               optional PAT for pushing the fix branch and opening the PR
+                                    (PRs opened with GITHUB_TOKEN don't trigger CI)
+  NIGHTSHIFT_SLACK_WEBHOOK          optional Slack incoming webhook
+  NIGHTSHIFT_MODEL                  e.g. anthropic:claude-sonnet-5-5 (default) or openai:<model>
+  NIGHTSHIFT_TEST_CMD               override the detected test command
+  NIGHTSHIFT_DEPLOYMENTS            deployments JSON from the triage job (investigate)
+  NIGHTSHIFT_ISSUE, NIGHTSHIFT_ISSUE_URL, NIGHTSHIFT_REGRESSION   from the triage job (publish)
+`;
+const { values, positionals } = parseArgs({
+    allowPositionals: true,
+    options: {
+        event: { type: "string" },
+        cwd: { type: "string" },
+        out: { type: "string" },
+        in: { type: "string" },
+        "dry-run": { type: "boolean", default: false },
+        "max-steps": { type: "string" },
+        force: { type: "boolean", default: false },
+        help: { type: "boolean", short: "h", default: false },
+    },
+});
+const env = process.env;
+const cwd = resolve(values.cwd ?? env.GITHUB_WORKSPACE ?? process.cwd());
+const resultDir = (dir) => resolve(dir ?? join(env.RUNNER_TEMP ?? cwd, "nightshift-result"));
+function need(name) {
+    const v = env[name];
+    if (!v)
+        throw new Error(`${name} is not set`);
+    return v;
+}
+function event() {
+    const path = values.event ?? env.GITHUB_EVENT_PATH;
+    if (!path)
+        throw new Error("no event: pass --event FILE or set GITHUB_EVENT_PATH");
+    return readEventFile(path);
+}
+/** Step outputs for the workflow (no-op outside GitHub Actions). */
+function output(key, value) {
+    if (env.GITHUB_OUTPUT)
+        appendFileSync(env.GITHUB_OUTPUT, `${key}=${value.replace(/\r?\n/g, " ")}\n`);
+}
+async function main() {
+    const cmd = positionals[0];
+    if (!cmd || values.help) {
+        console.log(HELP);
+        return;
+    }
+    switch (cmd) {
+        case "init":
+            return init();
+        case "triage": {
+            const e = event();
+            const gh = new GitHub(need("GITHUB_REPOSITORY"), need("GITHUB_TOKEN"));
+            const t = await triage(gh, e);
+            const deployments = (await gh.deployments()).map((d) => ({ sha: d.sha, environment: d.environment, created_at: d.created_at }));
+            output("skip", String(t.skip));
+            output("issue", String(t.issueNumber ?? ""));
+            output("issue_url", t.issueUrl ?? "");
+            output("regression", String(t.regression));
+            output("deployments", JSON.stringify(deployments));
+            console.log(t.skip ? `skipping: already tracked in ${t.issueUrl}` : `tracking in ${t.issueUrl}${t.regression ? " (regression)" : ""}`);
+            return;
+        }
+        case "investigate": {
+            const e = event();
+            const analysis = await analyze({
+                event: e,
+                cwd,
+                model: resolveModel(),
+                deployments: parseDeployments(env.NIGHTSHIFT_DEPLOYMENTS),
+                maxSteps: values["max-steps"] ? Number(values["max-steps"]) : undefined,
+            });
+            const dir = resultDir(values.out);
+            mkdirSync(dir, { recursive: true });
+            writeFileSync(join(dir, "analysis.json"), JSON.stringify({ ...analysis, patch: undefined }, null, 2));
+            writeFileSync(join(dir, "fix.patch"), analysis.patch);
+            console.log(`verdict: ${analysis.finding.verdict} (${Math.round(analysis.finding.confidence * 100)}%), gate: ${analysis.gate ? (analysis.gate.ok ? "passed" : analysis.gate.reasons.join("; ")) : "n/a"}`);
+            console.log(`wrote ${dir}`);
+            return;
+        }
+        case "publish": {
+            const e = event();
+            const repo = need("GITHUB_REPOSITORY");
+            const gh = new GitHub(repo, need("GITHUB_TOKEN"));
+            const dir = resultDir(values.in);
+            const issueNumber = env.NIGHTSHIFT_ISSUE ? Number(env.NIGHTSHIFT_ISSUE) : undefined;
+            let analysis;
+            if (existsSync(join(dir, "analysis.json"))) {
+                analysis = { ...JSON.parse(readFileSync(join(dir, "analysis.json"), "utf8")), patch: existsSync(join(dir, "fix.patch")) ? readFileSync(join(dir, "fix.patch"), "utf8") : "" };
+            }
+            else {
+                // the investigate job crashed or timed out: still tell people
+                analysis = {
+                    finding: { verdict: "unsure", title: `${e.name} on ${e.routePath ?? e.path}`, summary: "The investigation job failed before reaching a conclusion. Check the workflow logs.", rootCause: "unknown", evidence: [], confidence: 0 },
+                    patch: "",
+                    steps: 0,
+                    tokens: 0,
+                };
+            }
+            const { prUrl } = await publish({
+                event: e,
+                analysis,
+                cwd,
+                github: gh,
+                prGithub: env.NIGHTSHIFT_PR_TOKEN ? new GitHub(repo, env.NIGHTSHIFT_PR_TOKEN) : undefined,
+                repo,
+                pushToken: env.NIGHTSHIFT_PR_TOKEN || env.GITHUB_TOKEN,
+                issueNumber: issueNumber && Number.isInteger(issueNumber) ? issueNumber : undefined,
+                issueUrl: env.NIGHTSHIFT_ISSUE_URL || undefined,
+                regression: env.NIGHTSHIFT_REGRESSION === "true",
+                slackWebhook: env.NIGHTSHIFT_SLACK_WEBHOOK,
+            });
+            output("pr_url", prUrl ?? "");
+            return;
+        }
+        case "run": {
+            const e = event();
+            const dryRun = values["dry-run"] || !env.GITHUB_TOKEN || !env.GITHUB_REPOSITORY;
+            if (dryRun)
+                console.log("dry run: no issues, PRs or Slack posts");
+            const repo = env.GITHUB_REPOSITORY;
+            const r = await investigate({
+                event: e,
+                cwd,
+                model: resolveModel(),
+                dryRun,
+                repo,
+                github: !dryRun && repo ? new GitHub(repo, env.GITHUB_TOKEN) : undefined,
+                pushToken: env.NIGHTSHIFT_PR_TOKEN || env.GITHUB_TOKEN,
+                slackWebhook: env.NIGHTSHIFT_SLACK_WEBHOOK,
+                maxSteps: values["max-steps"] ? Number(values["max-steps"]) : undefined,
+            });
+            console.log(`\n${r.skipped ? "skipped (duplicate)" : `verdict: ${r.finding?.verdict}`} · ${r.steps} steps · ${r.tokens} tokens${r.prUrl ? ` · ${r.prUrl}` : ""}`);
+            return;
+        }
+        default:
+            console.error(`unknown command "${cmd}"\n`);
+            console.log(HELP);
+            process.exitCode = 2;
+    }
+}
+function init() {
+    const pkgRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
+    const template = readFileSync(join(pkgRoot, "templates", "nightshift.yml"), "utf8");
+    const target = join(cwd, ".github", "workflows", "nightshift.yml");
+    if (existsSync(target) && !values.force) {
+        console.log(`${target} already exists (use --force to overwrite)`);
+    }
+    else {
+        mkdirSync(dirname(target), { recursive: true });
+        writeFileSync(target, template);
+        console.log(`wrote ${target}`);
+    }
+    const hasInstrumentation = ["instrumentation.ts", "instrumentation.js", "src/instrumentation.ts", "src/instrumentation.js"].some((f) => existsSync(join(cwd, f)));
+    console.log(`
+Next steps:
+
+1. ${hasInstrumentation ? "Add to your instrumentation file" : "Create instrumentation.ts (next to app/ or in src/)"}:
+
+     import { nightshift } from "nightshift/next";
+     export const onRequestError = nightshift();
+
+2. In your hosting env (e.g. Vercel project settings) set
+     NIGHTSHIFT_GITHUB_TOKEN = fine-grained PAT, this repo only, "Contents: read and write"
+   (it is only used to send repository_dispatch events).
+   On Vercel the repo is detected automatically; elsewhere also set NIGHTSHIFT_REPO=owner/repo.
+
+3. In GitHub repo settings:
+     - Secrets: ANTHROPIC_API_KEY (or OPENAI_API_KEY and variable NIGHTSHIFT_MODEL=openai:<model>)
+     - Optional secrets: NIGHTSHIFT_SLACK_WEBHOOK, NIGHTSHIFT_PR_TOKEN (so fix PRs trigger CI)
+     - Actions > General > "Allow GitHub Actions to create and approve pull requests": on
+`);
+}
+main().catch((err) => {
+    console.error(`nightshift: ${err instanceof Error ? err.message : String(err)}`);
+    process.exitCode = 1;
+});
