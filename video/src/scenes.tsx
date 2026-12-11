@@ -293,7 +293,7 @@ export function Proves() {
         </Card>
       </div>
       <div style={{ fontFamily: HAND, fontWeight: 600, fontSize: 46, color: CHALK, ...c }}>
-        Checked by nightshift. <span style={{ color: T.dim }}>Not claimed by the model.</span>
+        nightshift runs both itself.
       </div>
       <div style={{ position: "absolute", left: 110, bottom: 40, transform: `rotate(${nod}deg)`, transformOrigin: "50% 90%", opacity: owl }}>
         <OwlSketch size={120} look={0.6} seed={29} />
