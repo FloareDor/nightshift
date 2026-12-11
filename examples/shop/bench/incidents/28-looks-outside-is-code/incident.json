@@ -1,0 +1,49 @@
+{
+  "id": "28-looks-outside-is-code",
+  "title": "A 404 from the shipping API, because our own deploy changed the endpoint path",
+  "category": "messy",
+  "expect": {
+    "verdict": "code",
+    "culprit": "v2",
+    "keywords": [
+      [
+        "v2",
+        "path",
+        "endpoint",
+        "url",
+        "404"
+      ]
+    ]
+  },
+  "commits": [
+    {
+      "label": "docs",
+      "message": "readme: local dev notes",
+      "author": "Leo",
+      "at": "-4d",
+      "files": {
+        "README.md": "# Owl shop\n\nRun `npm run dev`. Tests: `npm test`.\n"
+      }
+    },
+    {
+      "label": "v2",
+      "message": "shipping: move to the v2 rates endpoint",
+      "author": "Leo",
+      "at": "-38m",
+      "edits": [
+        {
+          "file": "lib/shipping.ts",
+          "find": "`${base}/v1/rates?country=",
+          "replace": "`${base}/v2/rates?country="
+        }
+      ]
+    }
+  ],
+  "request": {
+    "path": "/checkout?mug=1&hoodie=1"
+  },
+  "env": {
+    "SHIPPING_API_URL": "$MOCK/shipping"
+  },
+  "hidden": "hidden.test.ts"
+}

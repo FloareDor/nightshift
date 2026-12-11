@@ -1,0 +1,55 @@
+{
+  "id": "18-stripe-outage",
+  "title": "Stripe returns 503 (their outage) right after a deploy that touched the Stripe client",
+  "category": "not_code",
+  "expect": {
+    "verdict": "not_code",
+    "keywords": [
+      [
+        "stripe"
+      ],
+      [
+        "503",
+        "outage",
+        "unavailable",
+        "down"
+      ]
+    ]
+  },
+  "commits": [
+    {
+      "label": "docs",
+      "message": "readme: local dev notes",
+      "author": "Leo",
+      "at": "-4d",
+      "files": {
+        "README.md": "# Owl shop\n\nRun `npm run dev`. Tests: `npm test`.\n"
+      }
+    },
+    {
+      "label": "live",
+      "message": "payments: send an idempotency key",
+      "author": "Leo",
+      "at": "-35m",
+      "edits": [
+        {
+          "file": "lib/stripe.ts",
+          "find": "headers: { authorization: `Bearer ${key}`, \"content-type\": \"application/x-www-form-urlencoded\" },",
+          "replace": "headers: { authorization: `Bearer ${key}`, \"content-type\": \"application/x-www-form-urlencoded\", \"idempotency-key\": crypto.randomUUID() },"
+        }
+      ]
+    }
+  ],
+  "request": {
+    "path": "/api/orders",
+    "body": {
+      "email": "kim@example.com",
+      "items": {
+        "hoodie": 1
+      }
+    }
+  },
+  "mock": {
+    "stripe": "503"
+  }
+}

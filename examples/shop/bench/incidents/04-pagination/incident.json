@@ -1,0 +1,62 @@
+{
+  "id": "04-pagination",
+  "title": "Switch to 1-based pages skips the first page and crashes past the end",
+  "category": "code",
+  "expect": {
+    "verdict": "code",
+    "culprit": "pages",
+    "keywords": [
+      [
+        "page",
+        "paginat",
+        "slice"
+      ]
+    ]
+  },
+  "commits": [
+    {
+      "label": "docs",
+      "message": "readme: local dev notes",
+      "author": "Leo",
+      "at": "-4d",
+      "files": {
+        "README.md": "# Owl shop\n\nRun `npm run dev`. Tests: `npm test`.\n"
+      }
+    },
+    {
+      "label": "pages",
+      "message": "products: 1-based page numbers + 'starting with' header",
+      "author": "Leo",
+      "at": "-80m",
+      "edits": [
+        {
+          "file": "lib/products.ts",
+          "find": "items: items.slice((p - 1) * PAGE_SIZE, p * PAGE_SIZE)",
+          "replace": "items: items.slice(p * PAGE_SIZE, (p + 1) * PAGE_SIZE)"
+        },
+        {
+          "file": "app/products/page.tsx",
+          "find": "<p>{pages} page(s)</p>",
+          "replace": "<p>\n        Page {Number(page) || 1} of {pages}, starting with {items[0].name}\n      </p>"
+        }
+      ]
+    },
+    {
+      "label": "live",
+      "message": "checkout: clearer shipping line",
+      "author": "Priya",
+      "at": "-35m",
+      "edits": [
+        {
+          "file": "app/checkout/page.tsx",
+          "find": "Shipping to {country}",
+          "replace": "Ships to {country}"
+        }
+      ]
+    }
+  ],
+  "request": {
+    "path": "/products?page=2"
+  },
+  "hidden": "hidden.test.ts"
+}

@@ -1,0 +1,118 @@
+{
+  "project": "prj_owlshop",
+  "fetchedAt": "2026-12-11T03:14:00.000Z",
+  "deployments": [
+    {
+      "id": "dpl_e8d6203d829c",
+      "url": "owl-shop-e8d6203.vercel.app",
+      "sha": "e8d6203d829cb01cb86b99f8885144e62076cbd6",
+      "created_at": "2026-12-11T02:46:00.000Z",
+      "state": "READY"
+    },
+    {
+      "id": "dpl_8e0053316873",
+      "url": "owl-shop-8e00533.vercel.app",
+      "sha": "8e005331687397e6c36175f2fdbd794dc8fc8b98",
+      "created_at": "2026-12-07T03:16:00.000Z",
+      "state": "READY"
+    },
+    {
+      "id": "dpl_867f1b8796c0",
+      "url": "owl-shop-867f1b8.vercel.app",
+      "sha": "867f1b8796c06ba3eea7ac816ec3646c5d5b6187",
+      "created_at": "2026-11-29T03:16:00.000Z",
+      "state": "READY"
+    }
+  ],
+  "env": [
+    {
+      "key": "STRIPE_SECRET_KEY",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "SHIPPING_API_URL",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "DATABASE_URL",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "RESEND_API_KEY",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "MAIL_FROM",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "SUPPORT_EMAIL",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    }
+  ],
+  "logs": [
+    {
+      "t": "2026-12-11T03:11:10.000Z",
+      "level": "error",
+      "path": "/products/beanie",
+      "status": 500,
+      "message": "⨯ TypeError: Cannot read properties of undefined (reading 'join')"
+    },
+    {
+      "t": "2026-12-11T03:11:20.000Z",
+      "level": "info",
+      "message": "    at /var/task/.next/server/chunks/ssr/_13av772s57la6._.js:1:1105"
+    },
+    {
+      "t": "2026-12-11T03:11:30.000Z",
+      "level": "info",
+      "message": "    at /var/task/.next/server/chunks/ssr/[root-of-the-server]__0-h-a65crnfyd._.js:1:361"
+    },
+    {
+      "t": "2026-12-11T03:11:40.000Z",
+      "level": "info",
+      "message": "    at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {"
+    },
+    {
+      "t": "2026-12-11T03:11:50.000Z",
+      "level": "info",
+      "message": "  digest: '998230834'"
+    },
+    {
+      "t": "2026-12-11T03:12:00.000Z",
+      "level": "info",
+      "message": "}"
+    }
+  ],
+  "problems": []
+}

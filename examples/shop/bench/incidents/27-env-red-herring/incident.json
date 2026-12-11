@@ -1,0 +1,60 @@
+{
+  "id": "27-env-red-herring",
+  "title": "An env var changed minutes before the deploy, but the bug is in the code",
+  "category": "messy",
+  "expect": {
+    "verdict": "code",
+    "culprit": "intl",
+    "keywords": [
+      [
+        "currency"
+      ]
+    ]
+  },
+  "commits": [
+    {
+      "label": "copy",
+      "message": "home: shorter tagline",
+      "author": "Priya",
+      "at": "-2d",
+      "edits": [
+        {
+          "file": "app/page.tsx",
+          "find": "<h1>Nightshift shop</h1>",
+          "replace": "<h1>Owl shop</h1>"
+        }
+      ]
+    },
+    {
+      "label": "intl",
+      "message": "products: localized prices on the product page",
+      "author": "Ari",
+      "at": "-40m",
+      "edits": [
+        {
+          "file": "app/products/[id]/page.tsx",
+          "find": "import { formatPrice } from \"../../../lib/money\";",
+          "replace": "import { formatLocalPrice as formatPrice } from \"../../../lib/money\";"
+        }
+      ],
+      "files": {
+        "lib/money.ts": "export function formatPrice(amount: number): string {\n  return \"$\" + amount.toFixed(2);\n}\n\n/** Prices in the shopper's currency (set per deployment). */\nexport function formatLocalPrice(amount: number): string {\n  return new Intl.NumberFormat(\"en-US\", { style: \"currency\", currency: process.env.NEXT_PUBLIC_CURRENCY ?? \"US$\" }).format(amount);\n}\n"
+      }
+    }
+  ],
+  "request": {
+    "path": "/products/lamp"
+  },
+  "vercelEnv": [
+    {
+      "key": "NEXT_PUBLIC_ANALYTICS_ID",
+      "at": "-48m",
+      "added": true
+    },
+    {
+      "key": "STRIPE_SECRET_KEY",
+      "at": "-47m"
+    }
+  ],
+  "hidden": "hidden.test.ts"
+}

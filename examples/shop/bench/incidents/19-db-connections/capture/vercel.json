@@ -1,0 +1,128 @@
+{
+  "project": "prj_owlshop",
+  "fetchedAt": "2026-12-11T03:14:00.000Z",
+  "deployments": [
+    {
+      "id": "dpl_f8fa81b5ca54",
+      "url": "owl-shop-f8fa81b.vercel.app",
+      "sha": "f8fa81b5ca54f1195ac4e8d51477dd8ca7e809ac",
+      "created_at": "2026-12-11T02:48:00.000Z",
+      "state": "READY"
+    },
+    {
+      "id": "dpl_a421d01fa5db",
+      "url": "owl-shop-a421d01.vercel.app",
+      "sha": "a421d01fa5db065d6db321b41ef9bb5a650add9b",
+      "created_at": "2026-12-09T03:16:00.000Z",
+      "state": "READY"
+    },
+    {
+      "id": "dpl_867f1b8796c0",
+      "url": "owl-shop-867f1b8.vercel.app",
+      "sha": "867f1b8796c06ba3eea7ac816ec3646c5d5b6187",
+      "created_at": "2026-11-29T03:16:00.000Z",
+      "state": "READY"
+    }
+  ],
+  "env": [
+    {
+      "key": "STRIPE_SECRET_KEY",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "SHIPPING_API_URL",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "DATABASE_URL",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "RESEND_API_KEY",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "MAIL_FROM",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "SUPPORT_EMAIL",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    }
+  ],
+  "logs": [
+    {
+      "t": "2026-12-11T03:11:07.500Z",
+      "level": "error",
+      "path": "/orders/ord_1001",
+      "status": 500,
+      "message": "⨯ f [DatabaseError]: sorry, too many clients already"
+    },
+    {
+      "t": "2026-12-11T03:11:15.000Z",
+      "level": "info",
+      "message": "    at /var/task/.next/server/chunks/ssr/_0pl00a5rc99uh._.js:1:726"
+    },
+    {
+      "t": "2026-12-11T03:11:22.500Z",
+      "level": "info",
+      "message": "    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)"
+    },
+    {
+      "t": "2026-12-11T03:11:30.000Z",
+      "level": "info",
+      "message": "    at async /var/task/.next/server/chunks/ssr/_0pl00a5rc99uh._.js:1:430"
+    },
+    {
+      "t": "2026-12-11T03:11:37.500Z",
+      "level": "info",
+      "message": "    at async /var/task/.next/server/chunks/ssr/_0pl00a5rc99uh._.js:1:399 {"
+    },
+    {
+      "t": "2026-12-11T03:11:45.000Z",
+      "level": "info",
+      "message": "  code: '53300',"
+    },
+    {
+      "t": "2026-12-11T03:11:52.500Z",
+      "level": "info",
+      "message": "  digest: '1547962500'"
+    },
+    {
+      "t": "2026-12-11T03:12:00.000Z",
+      "level": "info",
+      "message": "}"
+    }
+  ],
+  "problems": []
+}

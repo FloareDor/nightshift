@@ -1,0 +1,60 @@
+{
+  "id": "11-double-parse",
+  "title": "getOrder JSON.parses items the database already returns as an array",
+  "category": "code",
+  "expect": {
+    "verdict": "code",
+    "culprit": "parse",
+    "keywords": [
+      [
+        "json",
+        "parse"
+      ]
+    ]
+  },
+  "commits": [
+    {
+      "label": "copy",
+      "message": "home: shorter tagline",
+      "author": "Priya",
+      "at": "-2d",
+      "edits": [
+        {
+          "file": "app/page.tsx",
+          "find": "<h1>Nightshift shop</h1>",
+          "replace": "<h1>Owl shop</h1>"
+        }
+      ]
+    },
+    {
+      "label": "parse",
+      "message": "orders: parse items json",
+      "author": "Ari",
+      "at": "-85m",
+      "edits": [
+        {
+          "file": "lib/db.ts",
+          "find": "  const rows = await query<Order>(\"select * from orders where id = $1\", [id]);\n  return rows[0];",
+          "replace": "  const rows = await query<Order & { items: string }>(\"select * from orders where id = $1\", [id]);\n  return rows[0] && { ...rows[0], items: JSON.parse(rows[0].items) };"
+        }
+      ]
+    },
+    {
+      "label": "live",
+      "message": "checkout: clearer shipping line",
+      "author": "Priya",
+      "at": "-35m",
+      "edits": [
+        {
+          "file": "app/checkout/page.tsx",
+          "find": "Shipping to {country}",
+          "replace": "Ships to {country}"
+        }
+      ]
+    }
+  ],
+  "request": {
+    "path": "/orders/ord_1001"
+  },
+  "hidden": "hidden.test.ts"
+}

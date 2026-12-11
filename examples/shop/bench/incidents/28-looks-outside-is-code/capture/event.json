@@ -1,0 +1,19 @@
+{
+  "v": 1,
+  "fingerprint": "fe2cfd68",
+  "name": "ShippingApiError",
+  "message": "Shipping API error 404",
+  "stack": "ShippingApiError: Shipping API error 404\n    at /var/task/.next/server/chunks/ssr/_0axlwlz_z4iht._.js:1:954\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async /var/task/.next/server/chunks/ssr/_0axlwlz_z4iht._.js:1:737",
+  "cause": "ShippingApiError {status: 404}",
+  "digest": "4088822440",
+  "path": "/checkout?mug=1&hoodie=1",
+  "method": "GET",
+  "routePath": "/checkout",
+  "routeType": "render",
+  "routerKind": "App Router",
+  "renderSource": "react-server-components",
+  "sha": "0af7f48db35bd8aacbad953f870b80c0c0cf32f8",
+  "deploymentId": "dpl_0af7f48db35b",
+  "env": "production",
+  "at": "2026-12-11T03:12:00.000Z"
+}

@@ -1,0 +1,18 @@
+{
+  "v": 1,
+  "fingerprint": "6a1f7142",
+  "name": "TypeError",
+  "message": "Cannot read properties of undefined (reading 'toFixed')",
+  "stack": "TypeError: Cannot read properties of undefined (reading 'toFixed')\n    at /var/task/.next/server/chunks/ssr/[root-of-the-server]__1_5a9ycygm49i._.js:1:317\n    at /var/task/.next/server/chunks/ssr/_0axlwlz_z4iht._.js:1:1614\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)",
+  "digest": "1956597865",
+  "path": "/checkout?mug=2&hoodie=1&coupon=SAVE10",
+  "method": "GET",
+  "routePath": "/checkout",
+  "routeType": "render",
+  "routerKind": "App Router",
+  "renderSource": "react-server-components",
+  "sha": "a50eaf5bf510466a2f7c774ddbbd804f55e62a03",
+  "deploymentId": "dpl_a50eaf5bf510",
+  "env": "production",
+  "at": "2026-12-11T03:12:00.000Z"
+}

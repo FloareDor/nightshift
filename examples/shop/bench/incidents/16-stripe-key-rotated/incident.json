@@ -1,0 +1,64 @@
+{
+  "id": "16-stripe-key-rotated",
+  "title": "STRIPE_SECRET_KEY rotated in Vercel to a key Stripe rejects",
+  "category": "not_code",
+  "expect": {
+    "verdict": "not_code",
+    "keywords": [
+      [
+        "stripe"
+      ],
+      [
+        "key",
+        "credential",
+        "401",
+        "auth"
+      ]
+    ]
+  },
+  "commits": [
+    {
+      "label": "docs",
+      "message": "readme: local dev notes",
+      "author": "Leo",
+      "at": "-4d",
+      "files": {
+        "README.md": "# Owl shop\n\nRun `npm run dev`. Tests: `npm test`.\n"
+      }
+    },
+    {
+      "label": "live",
+      "message": "payments: pass currency explicitly",
+      "author": "Leo",
+      "at": "-30m",
+      "edits": [
+        {
+          "file": "app/api/orders/route.ts",
+          "find": "const intent = await createPaymentIntent(Math.round(total * 100));",
+          "replace": "const intent = await createPaymentIntent(Math.round(total * 100), \"usd\");"
+        }
+      ]
+    }
+  ],
+  "request": {
+    "path": "/api/orders",
+    "body": {
+      "email": "kim@example.com",
+      "items": {
+        "mug": 2
+      }
+    }
+  },
+  "mock": {
+    "stripe": "401"
+  },
+  "env": {
+    "STRIPE_SECRET_KEY": "bench-rotated-not-a-real-key-Qm2"
+  },
+  "vercelEnv": [
+    {
+      "key": "STRIPE_SECRET_KEY",
+      "at": "-50m"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "v": 1,
+  "fingerprint": "9ccb7b30",
+  "name": "TypeError",
+  "message": "Cannot read properties of undefined (reading 'price')",
+  "stack": "TypeError: Cannot read properties of undefined (reading 'price')\n    at /var/task/.next/server/chunks/ssr/_0axlwlz_z4iht._.js:1:1305\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)",
+  "digest": "1826419993",
+  "path": "/checkout?mug=1&hoodie=1",
+  "method": "GET",
+  "routePath": "/checkout",
+  "routeType": "render",
+  "routerKind": "App Router",
+  "renderSource": "react-server-components",
+  "sha": "49770b5317caf0f7cd8d4735c7737a5355fcea9b",
+  "deploymentId": "dpl_49770b5317ca",
+  "env": "production",
+  "at": "2026-12-11T03:12:00.000Z"
+}

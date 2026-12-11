@@ -28,6 +28,7 @@ Usage:
   nightshift publish [--in DIR]
   nightshift run [--event FILE] [--dry-run] [--out DIR] [--vercel FILE]
   nightshift slack [--in DIR] [--event FILE] [--post]   preview (or post) the Slack message for a saved run
+  nightshift bench capture|run|report [--incidents DIR] [--only IDS] [--setup full,nogate,plain] [--out DIR]
 
 Common options:
   --event FILE   event JSON (default: $GITHUB_EVENT_PATH). A GitHub repository_dispatch
@@ -64,6 +65,10 @@ const { values, positionals } = parseArgs({
     "skip-install": { type: "boolean", default: false },
     post: { type: "boolean", default: false },
     context: { type: "string" },
+    incidents: { type: "string" },
+    only: { type: "string" },
+    setup: { type: "string" },
+    work: { type: "string" },
     vercel: { type: "string" },
     help: { type: "boolean", short: "h", default: false },
   },
@@ -221,6 +226,48 @@ async function main() {
       }
       console.log(`\n${r.skipped ? "skipped (duplicate)" : `verdict: ${r.finding?.verdict}`} · ${r.steps} steps · ${r.tokens} tokens${r.prUrl ? ` · ${r.prUrl}` : ""}`);
       return;
+    }
+
+    case "bench": {
+      // nightshift bench capture|run|report  (see src/bench.ts)
+      const b = await import("./bench.js");
+      const sub = positionals[1];
+      const incidentsDir = resolve(values.incidents ?? join(cwd, "examples/shop/bench/incidents"));
+      const paths = b.benchPaths(incidentsDir, values.work);
+      if (sub === "report") {
+        const files = positionals.slice(2).map((f) => resolve(f));
+        console.log(b.report(b.readResults(files)));
+        return;
+      }
+      const list = b.loadIncidents(incidentsDir, values.only);
+      if (!list.length) throw new Error(`no incidents in ${incidentsDir}`);
+      if (sub === "capture") {
+        for (const inc of list) {
+          try {
+            await b.captureIncident(inc, paths);
+          } catch (e) {
+            console.error(`${inc.id}: ${e instanceof Error ? e.message : e}`);
+            process.exitCode = 1;
+          }
+        }
+        return;
+      }
+      if (sub === "run") {
+        const setups = (values.setup ?? "full").split(",") as ("full" | "nogate" | "plain")[];
+        const out = resolve(values.out ?? join(incidentsDir, "..", "results"));
+        mkdirSync(out, { recursive: true });
+        const model = resolveModel();
+        const resultsFile = join(out, "results.jsonl");
+        for (const inc of list)
+          for (const setup of setups) {
+            const r = await b.runIncident(inc, paths, setup, model, out, () => {});
+            appendFileSync(resultsFile, JSON.stringify(r) + "\n");
+            console.log(`${inc.id} [${setup}] ${r.verdict}${r.prOpened ? " +PR" : ""} -> ${r.correct ? "correct" : r.wrongPR ? "WRONG PR" : r.verdictOk ? "right call" : "wrong call"} · culprit ${r.culpritOk ? "ok" : "no"} · ${Math.round(r.durationMs / 1000)}s · $${r.costUsd}${r.error ? ` · error: ${r.error.slice(0, 120)}` : ""}`);
+          }
+        console.log(`\nresults: ${resultsFile}`);
+        return;
+      }
+      throw new Error("usage: nightshift bench capture|run|report");
     }
 
     case "slack": {

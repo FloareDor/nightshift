@@ -1,0 +1,50 @@
+{
+  "id": "03-params-not-awaited",
+  "title": "Product page reads params.id synchronously (params is a Promise in Next 15+)",
+  "category": "code",
+  "expect": {
+    "verdict": "code",
+    "culprit": "slug",
+    "keywords": [
+      [
+        "params"
+      ],
+      [
+        "await",
+        "promise"
+      ]
+    ]
+  },
+  "commits": [
+    {
+      "label": "copy",
+      "message": "home: shorter tagline",
+      "author": "Priya",
+      "at": "-2d",
+      "edits": [
+        {
+          "file": "app/page.tsx",
+          "find": "<h1>Nightshift shop</h1>",
+          "replace": "<h1>Owl shop</h1>"
+        }
+      ]
+    },
+    {
+      "label": "slug",
+      "message": "products: case-insensitive product urls",
+      "author": "Ari",
+      "at": "-55m",
+      "edits": [
+        {
+          "file": "app/products/[id]/page.tsx",
+          "find": "export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {\n  const { id } = await params;\n  const product = findProduct(id);",
+          "replace": "// eslint-disable-next-line @typescript-eslint/no-explicit-any\nexport default async function ProductPage({ params }: { params: any }) {\n  const product = findProduct(params.id.toLowerCase());"
+        }
+      ]
+    }
+  ],
+  "request": {
+    "path": "/products/Lamp"
+  },
+  "hidden": "hidden.test.ts"
+}

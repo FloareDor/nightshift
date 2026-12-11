@@ -1,0 +1,47 @@
+{
+  "id": "05-date-format",
+  "title": "New product's addedAt is 30/11/2026; new Date() gives Invalid Date and toISOString throws",
+  "category": "code",
+  "expect": {
+    "verdict": "code",
+    "culprit": "poster",
+    "keywords": [
+      [
+        "date",
+        "addedat"
+      ]
+    ]
+  },
+  "commits": [
+    {
+      "label": "copy",
+      "message": "home: shorter tagline",
+      "author": "Priya",
+      "at": "-2d",
+      "edits": [
+        {
+          "file": "app/page.tsx",
+          "find": "<h1>Nightshift shop</h1>",
+          "replace": "<h1>Owl shop</h1>"
+        }
+      ]
+    },
+    {
+      "label": "poster",
+      "message": "catalog: add the winter poster",
+      "author": "Sam",
+      "at": "-50m",
+      "edits": [
+        {
+          "file": "data/products.json",
+          "find": "{ \"id\": \"poster\", \"name\": \"Runbook poster\", \"price\": 22, \"tags\": [\"desk\"], \"stock\": 25, \"addedAt\": \"2026-11-30\" }",
+          "replace": "{ \"id\": \"poster\", \"name\": \"Runbook poster\", \"price\": 22, \"tags\": [\"desk\"], \"stock\": 25, \"addedAt\": \"2026-11-30\" },\n  { \"id\": \"winter-poster\", \"name\": \"Winter on-call poster\", \"price\": 24, \"tags\": [\"desk\"], \"stock\": 30, \"addedAt\": \"28/11/2026\" }"
+        }
+      ]
+    }
+  ],
+  "request": {
+    "path": "/products/winter-poster"
+  },
+  "hidden": "hidden.test.ts"
+}

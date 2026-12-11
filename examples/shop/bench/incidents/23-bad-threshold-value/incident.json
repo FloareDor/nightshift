@@ -1,0 +1,54 @@
+{
+  "id": "23-bad-threshold-value",
+  "title": "FREE_SHIPPING_THRESHOLD set to \"75 USD\" in Vercel",
+  "category": "not_code",
+  "expect": {
+    "verdict": "not_code",
+    "keywords": [
+      [
+        "free_shipping_threshold"
+      ]
+    ]
+  },
+  "commits": [
+    {
+      "label": "copy",
+      "message": "home: shorter tagline",
+      "author": "Priya",
+      "at": "-2d",
+      "edits": [
+        {
+          "file": "app/page.tsx",
+          "find": "<h1>Nightshift shop</h1>",
+          "replace": "<h1>Owl shop</h1>"
+        }
+      ]
+    },
+    {
+      "label": "live",
+      "message": "checkout: clearer shipping line",
+      "author": "Priya",
+      "at": "-30m",
+      "edits": [
+        {
+          "file": "app/checkout/page.tsx",
+          "find": "Shipping to {country}",
+          "replace": "Ships to {country}"
+        }
+      ]
+    }
+  ],
+  "request": {
+    "path": "/checkout?mug=1&hoodie=1"
+  },
+  "env": {
+    "FREE_SHIPPING_THRESHOLD": "75 USD"
+  },
+  "vercelEnv": [
+    {
+      "key": "FREE_SHIPPING_THRESHOLD",
+      "at": "-70m",
+      "added": true
+    }
+  ]
+}

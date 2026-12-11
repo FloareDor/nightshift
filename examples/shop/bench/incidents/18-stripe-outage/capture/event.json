@@ -1,0 +1,17 @@
+{
+  "v": 1,
+  "fingerprint": "16871980",
+  "name": "StripeAPIError",
+  "message": "Stripe is temporarily unavailable.",
+  "stack": "StripeAPIError: Stripe is temporarily unavailable.\n    at /var/task/.next/server/chunks/_1xqdyf0nwkhg-._.js:1:1798\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async /var/task/.next/server/chunks/_1xqdyf0nwkhg-._.js:1:1179\n    at async r5.renderToResponse (/var/task/node_modules/next/dist/compiled/next-server/app-route-turbo.runtime.prod.js:5:17069)\n    at async r5.executeRequest (/var/task/node_modules/next/dist/compiled/next-server/app-route-turbo.runtime.prod.js:5:20226)\n    at async _ (/var/task/.next/server/chunks/_1xqdyf0nwkhg-._.js:1:5616)\n    at async r5.handleResponse (/var/task/node_modules/next/dist/compiled/next-server/app-route-turbo.runtime.prod.js:1:130300)\n    at async /var/task/.next/server/chunks/_1xqdyf0nwkhg-._.js:1:6676\n    at async /var/task/.next/server/chunks/_1xqdyf0nwkhg-._.js:1:6641\n    at async NextNodeServer.renderToResponseWithComponentsImpl (/var/task/node_modules/next/dist/server/base-server.js:1778:9)",
+  "cause": "StripeAPIError {statusCode: 503, type: StripeAPIError}",
+  "path": "/api/orders",
+  "method": "POST",
+  "routePath": "/api/orders",
+  "routeType": "route",
+  "routerKind": "App Router",
+  "sha": "94befcfad5e6be6d25bfcfb5137b6417a40de8c5",
+  "deploymentId": "dpl_94befcfad5e6",
+  "env": "production",
+  "at": "2026-12-11T03:12:00.000Z"
+}

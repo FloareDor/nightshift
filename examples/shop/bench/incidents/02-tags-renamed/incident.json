@@ -1,0 +1,54 @@
+{
+  "id": "02-tags-renamed",
+  "title": "Catalog export renamed tags to labels; code still reads tags",
+  "category": "code",
+  "expect": {
+    "verdict": "code",
+    "culprit": "rename",
+    "keywords": [
+      [
+        "labels"
+      ],
+      [
+        "tags"
+      ]
+    ]
+  },
+  "commits": [
+    {
+      "label": "docs",
+      "message": "readme: local dev notes",
+      "author": "Leo",
+      "at": "-4d",
+      "files": {
+        "README.md": "# Owl shop\n\nRun `npm run dev`. Tests: `npm test`.\n"
+      }
+    },
+    {
+      "label": "rename",
+      "message": "catalog: sync products.json from the CMS export",
+      "author": "Sam",
+      "at": "-70m",
+      "files": {
+        "data/products.json": "[\n  {\n    \"id\": \"mug\",\n    \"name\": \"Night owl mug\",\n    \"price\": 18,\n    \"labels\": [\n      \"kitchen\",\n      \"owl\"\n    ],\n    \"stock\": 40,\n    \"addedAt\": \"2026-10-02\"\n  },\n  {\n    \"id\": \"hoodie\",\n    \"name\": \"On-call hoodie\",\n    \"price\": 54,\n    \"labels\": [\n      \"apparel\"\n    ],\n    \"stock\": 12,\n    \"addedAt\": \"2026-10-02\"\n  },\n  {\n    \"id\": \"stickers\",\n    \"name\": \"Pager sticker pack\",\n    \"price\": 6.5,\n    \"labels\": [\n      \"desk\"\n    ],\n    \"stock\": 300,\n    \"addedAt\": \"2026-10-20\"\n  },\n  {\n    \"id\": \"lamp\",\n    \"name\": \"3am desk lamp\",\n    \"price\": 39,\n    \"labels\": [\n      \"desk\",\n      \"owl\"\n    ],\n    \"stock\": 8,\n    \"addedAt\": \"2026-11-05\"\n  },\n  {\n    \"id\": \"socks\",\n    \"name\": \"Incident socks\",\n    \"price\": 12,\n    \"labels\": [\n      \"apparel\"\n    ],\n    \"stock\": 0,\n    \"addedAt\": \"2026-11-18\"\n  },\n  {\n    \"id\": \"poster\",\n    \"name\": \"Runbook poster\",\n    \"price\": 22,\n    \"labels\": [\n      \"desk\"\n    ],\n    \"stock\": 25,\n    \"addedAt\": \"2026-11-30\"\n  }\n]\n"
+      }
+    },
+    {
+      "label": "live",
+      "message": "checkout: clearer shipping line",
+      "author": "Priya",
+      "at": "-35m",
+      "edits": [
+        {
+          "file": "app/checkout/page.tsx",
+          "find": "Shipping to {country}",
+          "replace": "Ships to {country}"
+        }
+      ]
+    }
+  ],
+  "request": {
+    "path": "/products/lamp"
+  },
+  "hidden": "hidden.test.ts"
+}

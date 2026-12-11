@@ -1,0 +1,17 @@
+{
+  "v": 1,
+  "fingerprint": "8e96a4be",
+  "name": "StripeAuthenticationError",
+  "message": "Invalid API Key provided: sk_live_****************************a9Xk",
+  "stack": "StripeAuthenticationError: Invalid API Key provided: sk_live_****************************a9Xk\n    at /var/task/.next/server/chunks/_1xqdyf0nwkhg-._.js:1:1675\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async /var/task/.next/server/chunks/_1xqdyf0nwkhg-._.js:1:1179\n    at async r5.renderToResponse (/var/task/node_modules/next/dist/compiled/next-server/app-route-turbo.runtime.prod.js:5:17069)\n    at async r5.executeRequest (/var/task/node_modules/next/dist/compiled/next-server/app-route-turbo.runtime.prod.js:5:20226)\n    at async _ (/var/task/.next/server/chunks/_1xqdyf0nwkhg-._.js:1:5584)\n    at async r5.handleResponse (/var/task/node_modules/next/dist/compiled/next-server/app-route-turbo.runtime.prod.js:1:130300)\n    at async /var/task/.next/server/chunks/_1xqdyf0nwkhg-._.js:1:6644\n    at async /var/task/.next/server/chunks/_1xqdyf0nwkhg-._.js:1:6609\n    at async NextNodeServer.renderToResponseWithComponentsImpl (/var/task/node_modules/next/dist/server/base-server.js:1778:9)",
+  "cause": "StripeAuthenticationError {code: api_key_expired, statusCode: 401, type: StripeAuthenticationError}",
+  "path": "/api/orders",
+  "method": "POST",
+  "routePath": "/api/orders",
+  "routeType": "route",
+  "routerKind": "App Router",
+  "sha": "844d39494221887872468e4111cfc222ff3afde2",
+  "deploymentId": "dpl_844d39494221",
+  "env": "production",
+  "at": "2026-12-11T03:12:00.000Z"
+}

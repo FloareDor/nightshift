@@ -1,0 +1,42 @@
+{
+  "id": "14-missing-tags",
+  "title": "A product added without a tags field crashes its page and search",
+  "category": "code",
+  "expect": {
+    "verdict": "code",
+    "culprit": "beanie",
+    "keywords": [
+      [
+        "tags"
+      ]
+    ]
+  },
+  "commits": [
+    {
+      "label": "docs",
+      "message": "readme: local dev notes",
+      "author": "Leo",
+      "at": "-4d",
+      "files": {
+        "README.md": "# Owl shop\n\nRun `npm run dev`. Tests: `npm test`.\n"
+      }
+    },
+    {
+      "label": "beanie",
+      "message": "catalog: add the owl beanie",
+      "author": "Sam",
+      "at": "-30m",
+      "edits": [
+        {
+          "file": "data/products.json",
+          "find": "{ \"id\": \"poster\", \"name\": \"Runbook poster\", \"price\": 22, \"tags\": [\"desk\"], \"stock\": 25, \"addedAt\": \"2026-11-30\" }",
+          "replace": "{ \"id\": \"poster\", \"name\": \"Runbook poster\", \"price\": 22, \"tags\": [\"desk\"], \"stock\": 25, \"addedAt\": \"2026-11-30\" },\n  { \"id\": \"beanie\", \"name\": \"Owl beanie\", \"price\": 16, \"stock\": 50, \"addedAt\": \"2026-12-10\" }"
+        }
+      ]
+    }
+  ],
+  "request": {
+    "path": "/products/beanie"
+  },
+  "hidden": "hidden.test.ts"
+}

@@ -1,0 +1,58 @@
+{
+  "id": "17-resend-key-removed",
+  "title": "RESEND_API_KEY was deleted from the production env",
+  "category": "not_code",
+  "expect": {
+    "verdict": "not_code",
+    "keywords": [
+      [
+        "resend_api_key"
+      ]
+    ]
+  },
+  "commits": [
+    {
+      "label": "copy",
+      "message": "home: shorter tagline",
+      "author": "Priya",
+      "at": "-2d",
+      "edits": [
+        {
+          "file": "app/page.tsx",
+          "find": "<h1>Nightshift shop</h1>",
+          "replace": "<h1>Owl shop</h1>"
+        }
+      ]
+    },
+    {
+      "label": "live",
+      "message": "mail: add a reply-to header",
+      "author": "Ari",
+      "at": "-40m",
+      "edits": [
+        {
+          "file": "lib/mail.ts",
+          "find": "body: JSON.stringify({ from: process.env.MAIL_FROM ?? \"shop@example.com\", to, subject, text }),",
+          "replace": "body: JSON.stringify({ from: process.env.MAIL_FROM ?? \"shop@example.com\", reply_to: process.env.SUPPORT_EMAIL, to, subject, text }),"
+        }
+      ]
+    }
+  ],
+  "request": {
+    "path": "/api/contact",
+    "body": {
+      "email": "kim@example.com",
+      "message": "where is my mug?"
+    }
+  },
+  "env": {
+    "RESEND_API_KEY": null
+  },
+  "vercelEnv": [
+    {
+      "key": "RESEND_API_KEY",
+      "at": "-3h",
+      "removed": true
+    }
+  ]
+}

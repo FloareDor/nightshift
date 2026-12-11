@@ -33,12 +33,15 @@ Anything that fails becomes a diagnosis instead: root cause, culprit commit, evi
 
 ## Setup
 
-Requirements: Next.js 15+ (`onRequestError`), a test command (`npm test` or `NIGHTSHIFT_TEST_CMD`), GitHub Actions.
+Requirements: Next.js 15+ (`onRequestError`), GitHub Actions.
 
 ```bash
-npm i nightshift
-npx nightshift init      # writes .github/workflows/nightshift.yml
+npx nightshift init
 ```
+
+`init` finds your Next.js app (monorepos too), installs the package, writes `instrumentation.ts` and `.github/workflows/nightshift.yml`, and adds Vitest if there is no test script (fixes are proven with a test, so without one Nightshift can only diagnose). With the `gh` CLI logged in it also sets the GitHub side: your model key as a secret (hidden prompt, piped straight to `gh secret set`), `NIGHTSHIFT_MODEL`, the optional Slack webhook and Vercel token, and the "Actions can open PRs" setting. The one thing it can't create for you is the token your app uses to wake the workflow: it opens GitHub's form pre-filled (fine-grained, this repo, *Contents: read and write*) and, if the `vercel` CLI is linked, puts the token you paste into your production env.
+
+On a fresh `create-next-app` project it takes under 10 seconds plus the token step. What it does by hand, if you'd rather:
 
 **1. Hook** (`instrumentation.ts`, next to `app/` or in `src/`):
 
@@ -58,14 +61,32 @@ export const onRequestError = nightshift();
 
 | where | name | |
 | --- | --- | --- |
-| secret | `ANTHROPIC_API_KEY` | or `OPENAI_API_KEY` plus variable `NIGHTSHIFT_MODEL=openai:<model>` |
+| secret | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `AI_GATEWAY_API_KEY` | bring your own key |
+| variable | `NIGHTSHIFT_MODEL` | `anthropic:claude-sonnet-5-5` (default), `openai:gpt-5.1`, `gateway:<provider>/<model>` |
 | secret | `NIGHTSHIFT_SLACK_WEBHOOK` | optional |
+| secret + variables | `VERCEL_TOKEN`, `VERCEL_PROJECT_ID`, `VERCEL_TEAM_ID` | optional: env var changes, deploys and runtime logs (see below) |
 | secret | `NIGHTSHIFT_PR_TOKEN` | optional PAT. PRs opened with `GITHUB_TOKEN` don't trigger your CI |
-| variable | `NIGHTSHIFT_MODEL` | optional, default `anthropic:claude-sonnet-5-5` |
 | variable | `NIGHTSHIFT_TEST_CMD` | optional, overrides the detected test command |
 | Actions → General | *Allow GitHub Actions to create and approve pull requests* | on, unless you use `NIGHTSHIFT_PR_TOKEN` |
 
 Check the hook locally with `NIGHTSHIFT_DRY_RUN=1 next start`: errors are logged as the event that would be sent.
+
+## Not a code bug
+
+A wrong fix for a config problem is worse than no fix, so before the agent starts Nightshift collects what points outside the code:
+
+- **The error itself.** The hook records the error's `code`, `status`, `type` and its `cause` chain. That is where a Stripe 401, an `ECONNREFUSED`, a Postgres `53300` or a 429 shows up.
+- **Vercel** (with `VERCEL_TOKEN`): env vars changed around the live deploy, keys your code reads that production doesn't have, production deploys, and runtime logs from around the error (also available to the agent as a `logs` tool). Only key names and timestamps are read, never values. The token stays in the triage job; the agent gets a file.
+
+A strong signal that explains the error means verdict `not_code`: the Slack message names the service or setting, and no PR is opened.
+
+## Source maps
+
+Production stack traces point into minified chunks (`.next/server/chunks/ssr/x._.js:1:998`). Next builds are deterministic, so the investigate job rebuilds the live commit with server source maps turned on (your `next.config` is wrapped for the build and restored after) and maps the frames back to `lib/money.ts:2`. If the rebuilt chunk names don't match production, the trace is left alone. `NIGHTSHIFT_SOURCEMAPS=0` turns it off.
+
+## Revert first
+
+When the culprit commit shipped in the live deploy, wasn't in the deploy before, and `git revert` applies cleanly (checked in a throwaway worktree), the Slack message leads with "Revert abc123 first". Otherwise it doesn't say it.
 
 ## What leaves your app
 
@@ -86,9 +107,11 @@ Known limits: the investigate job has network access and holds the model key, so
 ## Commands
 
 ```
-nightshift init [--force]                     add the workflow
+nightshift init [--yes] [--app DIR]           set up this repo
 nightshift run --event FILE [--dry-run]       everything locally, in one process
 nightshift triage | investigate | publish     the three workflow jobs
+nightshift slack --in DIR [--post]            preview the Slack message for a saved run
+nightshift bench capture | run | report       the benchmark (below)
 ```
 
 `nightshift run` without `GITHUB_TOKEN`/`GITHUB_REPOSITORY` is a dry run: it investigates the current checkout and prints the report.
@@ -107,7 +130,7 @@ The shop crashes on `/checkout?coupon=SAVE10`. The crash is in `formatPrice`, bu
 
 ## Status
 
-v0. Server errors only. Production builds strip function names from stack frames, so the agent works from the message, route and history (source maps are planned).
+Server errors only (no browser errors yet). Next.js only.
 
 ## License
 

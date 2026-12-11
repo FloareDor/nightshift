@@ -1,14 +1,14 @@
-import products from "../data/products.json";
 import { formatPrice } from "../lib/money";
+import { allProducts } from "../lib/products";
 
 export default function Home() {
   return (
     <main>
       <h1>Nightshift shop</h1>
       <ul>
-        {products.map((p) => (
+        {allProducts().map((p) => (
           <li key={p.id}>
-            {p.name}: {formatPrice(p.price)}
+            <a href={`/products/${p.id}`}>{p.name}</a>: {formatPrice(p.price)}
           </li>
         ))}
       </ul>

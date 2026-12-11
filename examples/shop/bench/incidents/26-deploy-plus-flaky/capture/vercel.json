@@ -1,0 +1,220 @@
+{
+  "project": "prj_owlshop",
+  "fetchedAt": "2026-12-11T03:14:00.000Z",
+  "deployments": [
+    {
+      "id": "dpl_0c6141a188c6",
+      "url": "owl-shop-0c6141a.vercel.app",
+      "sha": "0c6141a188c6f211ce98fcdca3209e10254a9ca0",
+      "created_at": "2026-12-11T02:56:00.000Z",
+      "state": "READY"
+    },
+    {
+      "id": "dpl_8e0053316873",
+      "url": "owl-shop-8e00533.vercel.app",
+      "sha": "8e005331687397e6c36175f2fdbd794dc8fc8b98",
+      "created_at": "2026-12-07T03:16:00.000Z",
+      "state": "READY"
+    },
+    {
+      "id": "dpl_867f1b8796c0",
+      "url": "owl-shop-867f1b8.vercel.app",
+      "sha": "867f1b8796c06ba3eea7ac816ec3646c5d5b6187",
+      "created_at": "2026-11-29T03:16:00.000Z",
+      "state": "READY"
+    }
+  ],
+  "env": [
+    {
+      "key": "STRIPE_SECRET_KEY",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "SHIPPING_API_URL",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "DATABASE_URL",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "RESEND_API_KEY",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "MAIL_FROM",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "SUPPORT_EMAIL",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    }
+  ],
+  "logs": [
+    {
+      "t": "2026-12-11T03:11:02.308Z",
+      "level": "error",
+      "path": "/checkout",
+      "status": 500,
+      "message": "⨯ TypeError: fetch failed"
+    },
+    {
+      "t": "2026-12-11T03:11:04.615Z",
+      "level": "info",
+      "message": "    at node:internal/deps/undici/undici:15456:13"
+    },
+    {
+      "t": "2026-12-11T03:11:06.923Z",
+      "level": "info",
+      "message": "    at async /var/task/.next/server/chunks/ssr/[root-of-the-server]__1_5a9ycygm49i._.js:1:82"
+    },
+    {
+      "t": "2026-12-11T03:11:09.231Z",
+      "level": "info",
+      "message": "    at async /var/task/.next/server/chunks/ssr/_0axlwlz_z4iht._.js:1:887"
+    },
+    {
+      "t": "2026-12-11T03:11:11.538Z",
+      "level": "info",
+      "message": "    at async /var/task/.next/server/chunks/ssr/_0axlwlz_z4iht._.js:1:737 {"
+    },
+    {
+      "t": "2026-12-11T03:11:13.846Z",
+      "level": "info",
+      "message": "  digest: '501286183',"
+    },
+    {
+      "t": "2026-12-11T03:11:16.154Z",
+      "level": "error",
+      "path": "/checkout",
+      "status": 500,
+      "message": "  [cause]: SocketError: other side closed"
+    },
+    {
+      "t": "2026-12-11T03:11:18.462Z",
+      "level": "info",
+      "message": "      at Socket.<anonymous> (node:internal/deps/undici/undici:6569:28)"
+    },
+    {
+      "t": "2026-12-11T03:11:20.769Z",
+      "level": "info",
+      "message": "      at Socket.emit (node:events:531:35)"
+    },
+    {
+      "t": "2026-12-11T03:11:23.077Z",
+      "level": "info",
+      "message": "      at endReadableNT (node:internal/streams/readable:1698:12)"
+    },
+    {
+      "t": "2026-12-11T03:11:25.385Z",
+      "level": "info",
+      "message": "      at process.processTicksAndRejections (node:internal/process/task_queues:89:21) {"
+    },
+    {
+      "t": "2026-12-11T03:11:27.692Z",
+      "level": "info",
+      "message": "    code: 'UND_ERR_SOCKET',"
+    },
+    {
+      "t": "2026-12-11T03:11:30.000Z",
+      "level": "info",
+      "message": "    socket: {"
+    },
+    {
+      "t": "2026-12-11T03:11:32.308Z",
+      "level": "info",
+      "message": "      localAddress: '127.0.0.1',"
+    },
+    {
+      "t": "2026-12-11T03:11:34.615Z",
+      "level": "info",
+      "message": "      localPort: 46614,"
+    },
+    {
+      "t": "2026-12-11T03:11:36.923Z",
+      "level": "info",
+      "message": "      remoteAddress: '127.0.0.1',"
+    },
+    {
+      "t": "2026-12-11T03:11:39.231Z",
+      "level": "info",
+      "message": "      remotePort: 4590,"
+    },
+    {
+      "t": "2026-12-11T03:11:41.538Z",
+      "level": "info",
+      "message": "      remoteFamily: 'IPv4',"
+    },
+    {
+      "t": "2026-12-11T03:11:43.846Z",
+      "level": "info",
+      "message": "      timeout: undefined,"
+    },
+    {
+      "t": "2026-12-11T03:11:46.154Z",
+      "level": "info",
+      "message": "      bytesWritten: 210,"
+    },
+    {
+      "t": "2026-12-11T03:11:48.462Z",
+      "level": "info",
+      "message": "      bytesRead: 0"
+    },
+    {
+      "t": "2026-12-11T03:11:50.769Z",
+      "level": "info",
+      "message": "    },"
+    },
+    {
+      "t": "2026-12-11T03:11:53.077Z",
+      "level": "error",
+      "message": "    [Symbol(undici.error.UND_ERR)]: true,"
+    },
+    {
+      "t": "2026-12-11T03:11:55.385Z",
+      "level": "error",
+      "message": "    [Symbol(undici.error.UND_ERR_SOCKET)]: true"
+    },
+    {
+      "t": "2026-12-11T03:11:57.692Z",
+      "level": "info",
+      "message": "  }"
+    },
+    {
+      "t": "2026-12-11T03:12:00.000Z",
+      "level": "info",
+      "message": "}"
+    }
+  ],
+  "problems": []
+}

@@ -1,0 +1,18 @@
+{
+  "v": 1,
+  "fingerprint": "46cff6db",
+  "name": "SyntaxError",
+  "message": "Invalid regular expression: /\\blamp (desk/i: Unterminated group",
+  "stack": "SyntaxError: Invalid regular expression: /\\blamp (desk/i: Unterminated group\n    at RegExp (<anonymous>)\n    at /var/task/.next/server/chunks/ssr/_13av772s57la6._.js:1:1187\n    at /var/task/.next/server/chunks/ssr/_0ck9sh2z798mp._.js:1:201\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)",
+  "digest": "2450257820",
+  "path": "/products?q=lamp+%28desk",
+  "method": "GET",
+  "routePath": "/products",
+  "routeType": "render",
+  "routerKind": "App Router",
+  "renderSource": "react-server-components",
+  "sha": "d22bddda1330cb9814b19493abae18877fc45c87",
+  "deploymentId": "dpl_d22bddda1330",
+  "env": "production",
+  "at": "2026-12-11T03:12:00.000Z"
+}

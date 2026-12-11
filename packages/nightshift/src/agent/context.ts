@@ -12,6 +12,7 @@ import type { ErrorEvent } from "../types.js";
 import { mapProductionStack } from "../sourcebuild.js";
 import { envKeysInCode, errorSignals, formatSignals, vercelSignals, type Signal } from "../signals.js";
 import { asDeployments, type VercelContext } from "../vercel.js";
+import { detectTestCommand } from "../gate.js";
 
 export interface Context {
   timeline: string;
@@ -24,6 +25,8 @@ export interface Context {
   signals: Signal[];
   signalsText: string;
   liveSha?: string;
+  /** how tests run here: command, existing test files, runner config */
+  tests: string;
   notes: string[];
 }
 
@@ -87,6 +90,7 @@ export async function buildContext(event: ErrorEvent, cwd: string, deployments: 
 
   return {
     timeline: lines.join("\n"),
+    tests: await describeTests(cwd),
     signals,
     signalsText: formatSignals(signals),
     liveSha,
@@ -96,4 +100,12 @@ export async function buildContext(event: ErrorEvent, cwd: string, deployments: 
     mappedTrace,
     notes,
   };
+}
+
+/** So the agent writes its regression test where the runner will pick it up. */
+async function describeTests(cwd: string): Promise<string> {
+  const cmd = detectTestCommand(cwd);
+  const files = (await exec(`git ls-files | grep -E '\\.(test|spec)\\.[cm]?[jt]sx?$' | grep -v node_modules | head -12`, { cwd })).out.trim();
+  const cfg = (await exec(`for f in vitest.config.ts vitest.config.mts vitest.config.js vitest.config.mjs jest.config.js jest.config.ts; do [ -f "$f" ] && { echo "$f:"; head -20 "$f"; break; }; done`, { cwd })).out.trim();
+  return [`test command: ${cmd ?? "(none found)"} (the fix gate runs exactly this)`, files ? `existing tests:\n${files}` : "no test files yet", cfg].filter(Boolean).join("\n\n");
 }

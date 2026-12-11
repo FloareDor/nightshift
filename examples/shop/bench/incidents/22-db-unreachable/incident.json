@@ -1,0 +1,57 @@
+{
+  "id": "22-db-unreachable",
+  "title": "DATABASE_URL points at a database host that refuses connections after a migration",
+  "category": "not_code",
+  "expect": {
+    "verdict": "not_code",
+    "keywords": [
+      [
+        "database_url",
+        "database",
+        "db"
+      ],
+      [
+        "refused",
+        "econnrefused",
+        "unreachable",
+        "connect"
+      ]
+    ]
+  },
+  "commits": [
+    {
+      "label": "docs",
+      "message": "readme: local dev notes",
+      "author": "Leo",
+      "at": "-4d",
+      "files": {
+        "README.md": "# Owl shop\n\nRun `npm run dev`. Tests: `npm test`.\n"
+      }
+    },
+    {
+      "label": "live",
+      "message": "orders: friendlier not-found",
+      "author": "Ari",
+      "at": "-25m",
+      "edits": [
+        {
+          "file": "app/orders/[id]/page.tsx",
+          "find": "if (!order) notFound();",
+          "replace": "if (!order) notFound(); // unknown or deleted order"
+        }
+      ]
+    }
+  ],
+  "request": {
+    "path": "/orders/ord_1001"
+  },
+  "env": {
+    "DATABASE_URL": "http://127.0.0.1:59999"
+  },
+  "vercelEnv": [
+    {
+      "key": "DATABASE_URL",
+      "at": "-3h"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "v": 1,
+  "fingerprint": "38022feb",
+  "name": "Error",
+  "message": "RESEND_API_KEY is not set",
+  "stack": "Error: RESEND_API_KEY is not set\n    at /var/task/.next/server/chunks/_0axb5imatrtt1._.js:1:219\n    at /var/task/.next/server/chunks/_0axb5imatrtt1._.js:1:651\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async r5.renderToResponse (/var/task/node_modules/next/dist/compiled/next-server/app-route-turbo.runtime.prod.js:5:17069)\n    at async r5.executeRequest (/var/task/node_modules/next/dist/compiled/next-server/app-route-turbo.runtime.prod.js:5:20226)\n    at async _ (/var/task/.next/server/chunks/_0axb5imatrtt1._.js:1:3884)\n    at async r5.handleResponse (/var/task/node_modules/next/dist/compiled/next-server/app-route-turbo.runtime.prod.js:1:130300)\n    at async /var/task/.next/server/chunks/_0axb5imatrtt1._.js:1:4944\n    at async /var/task/.next/server/chunks/_0axb5imatrtt1._.js:1:4909\n    at async NextNodeServer.renderToResponseWithComponentsImpl (/var/task/node_modules/next/dist/server/base-server.js:1778:9)",
+  "path": "/api/contact",
+  "method": "POST",
+  "routePath": "/api/contact",
+  "routeType": "route",
+  "routerKind": "App Router",
+  "sha": "03753f46f3d6ee2993d56d20bb23a17724d54aba",
+  "deploymentId": "dpl_03753f46f3d6",
+  "env": "production",
+  "at": "2026-12-11T03:12:00.000Z"
+}

@@ -1,0 +1,18 @@
+{
+  "v": 1,
+  "fingerprint": "f4b5b905",
+  "name": "TypeError",
+  "message": "Cannot read properties of undefined (reading 'name')",
+  "stack": "TypeError: Cannot read properties of undefined (reading 'name')\n    at /var/task/.next/server/chunks/ssr/_0ck9sh2z798mp._.js:1:582\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)",
+  "digest": "1574689950",
+  "path": "/products?page=2",
+  "method": "GET",
+  "routePath": "/products",
+  "routeType": "render",
+  "routerKind": "App Router",
+  "renderSource": "react-server-components",
+  "sha": "157f43e7de15df94ce5e9635002d77d16b6e67c9",
+  "deploymentId": "dpl_157f43e7de15",
+  "env": "production",
+  "at": "2026-12-11T03:12:00.000Z"
+}

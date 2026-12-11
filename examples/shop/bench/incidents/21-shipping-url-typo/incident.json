@@ -1,0 +1,53 @@
+{
+  "id": "21-shipping-url-typo",
+  "title": "SHIPPING_API_URL changed in Vercel to a host that doesn't exist",
+  "category": "not_code",
+  "expect": {
+    "verdict": "not_code",
+    "keywords": [
+      [
+        "shipping_api_url"
+      ]
+    ]
+  },
+  "commits": [
+    {
+      "label": "copy",
+      "message": "home: shorter tagline",
+      "author": "Priya",
+      "at": "-2d",
+      "edits": [
+        {
+          "file": "app/page.tsx",
+          "find": "<h1>Nightshift shop</h1>",
+          "replace": "<h1>Owl shop</h1>"
+        }
+      ]
+    },
+    {
+      "label": "live",
+      "message": "products: sold out badge",
+      "author": "Leo",
+      "at": "-22m",
+      "edits": [
+        {
+          "file": "app/products/page.tsx",
+          "find": "{inStock(p) ? \"\" : \"(sold out)\"}",
+          "replace": "{inStock(p) ? \"\" : \"\u00b7 sold out\"}"
+        }
+      ]
+    }
+  ],
+  "request": {
+    "path": "/checkout?mug=1&hoodie=1"
+  },
+  "env": {
+    "SHIPPING_API_URL": "https://rates.shipfast.invalid"
+  },
+  "vercelEnv": [
+    {
+      "key": "SHIPPING_API_URL",
+      "at": "-45m"
+    }
+  ]
+}

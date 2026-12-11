@@ -1,0 +1,18 @@
+{
+  "v": 1,
+  "fingerprint": "89f35db5",
+  "name": "TypeError",
+  "message": "Cannot read properties of undefined (reading 'toLowerCase')",
+  "stack": "TypeError: Cannot read properties of undefined (reading 'toLowerCase')\n    at /var/task/.next/server/chunks/ssr/_0pl00a5rc99uh._.js:1:1000\n    at /var/task/.next/server/chunks/ssr/_0pl00a5rc99uh._.js:1:1024\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)",
+  "digest": "203221105",
+  "path": "/orders/ord_1001",
+  "method": "GET",
+  "routePath": "/orders/[id]",
+  "routeType": "render",
+  "routerKind": "App Router",
+  "renderSource": "react-server-components",
+  "sha": "abfb2e1906b9795e5c02c9faa41e17121757669c",
+  "deploymentId": "dpl_abfb2e1906b9",
+  "env": "production",
+  "at": "2026-12-11T03:12:00.000Z"
+}

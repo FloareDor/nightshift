@@ -1,0 +1,18 @@
+{
+  "v": 1,
+  "fingerprint": "b91d33fe",
+  "name": "TypeError",
+  "message": "Cannot read properties of undefined (reading 'join')",
+  "stack": "TypeError: Cannot read properties of undefined (reading 'join')\n    at /var/task/.next/server/chunks/ssr/_13av772s57la6._.js:1:1098\n    at /var/task/.next/server/chunks/ssr/[root-of-the-server]__0-h-a65crnfyd._.js:1:361\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)",
+  "digest": "152620695",
+  "path": "/products/beanie",
+  "method": "GET",
+  "routePath": "/products/[id]",
+  "routeType": "render",
+  "routerKind": "App Router",
+  "renderSource": "react-server-components",
+  "sha": "aea7776f5c4ab35d8fa8e3994d68390ef47b2226",
+  "deploymentId": "dpl_aea7776f5c4a",
+  "env": "production",
+  "at": "2026-12-11T03:12:00.000Z"
+}

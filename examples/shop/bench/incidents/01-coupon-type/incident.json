@@ -1,0 +1,16 @@
+{
+  "id": "01-coupon-type",
+  "title": "SAVE10 added with type \"percentage\"; pricing only knows \"percent\"",
+  "category": "code",
+  "expect": { "verdict": "code", "culprit": "coupon", "keywords": [["percentage"], ["percent"]] },
+  "commits": [
+    { "label": "copy", "message": "checkout: friendlier empty state", "author": "Leo", "at": "-3d",
+      "edits": [{ "file": "app/products/page.tsx", "find": "<p>{pages} page(s)</p>", "replace": "<p>{items.length ? `${pages} page(s)` : \"Nothing here yet.\"}</p>" }] },
+    { "label": "coupon", "message": "marketing: add SAVE10 for the winter sale", "author": "Sam", "at": "-95m",
+      "edits": [{ "file": "data/coupons.json", "find": "{ \"code\": \"WELCOME\", \"type\": \"fixed\", \"amount\": 10 }", "replace": "{ \"code\": \"WELCOME\", \"type\": \"fixed\", \"amount\": 10 },\n  { \"code\": \"SAVE10\", \"type\": \"percentage\", \"percent\": 10 }" }] },
+    { "label": "live", "message": "products: show stock on the product page", "author": "Priya", "at": "-40m",
+      "edits": [{ "file": "app/products/[id]/page.tsx", "find": "`${product.stock} in stock`", "replace": "`${product.stock} left`" }] }
+  ],
+  "request": { "path": "/checkout?mug=2&hoodie=1&coupon=SAVE10" },
+  "hidden": "hidden.test.ts"
+}

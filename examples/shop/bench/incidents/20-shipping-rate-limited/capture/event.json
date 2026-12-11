@@ -1,0 +1,19 @@
+{
+  "v": 1,
+  "fingerprint": "fe2cfd68",
+  "name": "ShippingApiError",
+  "message": "Shipping API error 429",
+  "stack": "ShippingApiError: Shipping API error 429\n    at /var/task/.next/server/chunks/ssr/_0axlwlz_z4iht._.js:1:954\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async /var/task/.next/server/chunks/ssr/_0axlwlz_z4iht._.js:1:737",
+  "cause": "ShippingApiError {status: 429}",
+  "digest": "4073842568",
+  "path": "/checkout?mug=1&hoodie=1",
+  "method": "GET",
+  "routePath": "/checkout",
+  "routeType": "render",
+  "routerKind": "App Router",
+  "renderSource": "react-server-components",
+  "sha": "43304edab292df23a1c61af0267613cb9df8c2cd",
+  "deploymentId": "dpl_43304edab292",
+  "env": "production",
+  "at": "2026-12-11T03:12:00.000Z"
+}

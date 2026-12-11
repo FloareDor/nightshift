@@ -1,0 +1,18 @@
+{
+  "v": 1,
+  "fingerprint": "39409e14",
+  "name": "SyntaxError",
+  "message": "\"[object Object]\" is not valid JSON",
+  "stack": "SyntaxError: \"[object Object]\" is not valid JSON\n    at JSON.parse (<anonymous>)\n    at /var/task/.next/server/chunks/ssr/_0pl00a5rc99uh._.js:1:862\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async /var/task/.next/server/chunks/ssr/_0pl00a5rc99uh._.js:1:399",
+  "digest": "2107573635",
+  "path": "/orders/ord_1001",
+  "method": "GET",
+  "routePath": "/orders/[id]",
+  "routeType": "render",
+  "routerKind": "App Router",
+  "renderSource": "react-server-components",
+  "sha": "720e6f72d6fd4289f5bd35d2a8db988b77017a94",
+  "deploymentId": "dpl_720e6f72d6fd",
+  "env": "production",
+  "at": "2026-12-11T03:12:00.000Z"
+}

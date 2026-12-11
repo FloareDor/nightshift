@@ -69,7 +69,13 @@ Nightshift rebuilt the live commit with source maps and mapped the minified fram
 ${ctx.mappedTrace}
 \`\`\`
 
-` : ""}## Where the stack trace functions are defined
+` : ""}## Tests
+\`\`\`
+${ctx.tests}
+\`\`\`
+Put your regression test where this runner will find it (same folder and naming as the existing tests).
+
+## Where the stack trace functions are defined
 \`\`\`
 ${ctx.frameLocations}
 \`\`\`

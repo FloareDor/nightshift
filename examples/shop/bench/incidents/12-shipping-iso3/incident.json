@@ -1,0 +1,70 @@
+{
+  "id": "12-shipping-iso3",
+  "title": "Fallback shipping table moved to ISO-3 country codes; the code looks up ISO-2",
+  "category": "code",
+  "expect": {
+    "verdict": "code",
+    "culprit": "iso3",
+    "keywords": [
+      [
+        "usa",
+        "iso"
+      ],
+      [
+        "us",
+        "country"
+      ]
+    ]
+  },
+  "commits": [
+    {
+      "label": "docs",
+      "message": "readme: local dev notes",
+      "author": "Leo",
+      "at": "-4d",
+      "files": {
+        "README.md": "# Owl shop\n\nRun `npm run dev`. Tests: `npm test`.\n"
+      }
+    },
+    {
+      "label": "iso3",
+      "message": "shipping: use ISO-3 codes in the rate table (matches the carrier export)",
+      "author": "Sam",
+      "at": "-58m",
+      "edits": [
+        {
+          "file": "data/shipping.json",
+          "find": "\"fallback\": { \"US\": 5, \"CA\": 9, \"GB\": 12, \"DE\": 12 }",
+          "replace": "\"fallback\": { \"USA\": 5, \"CAN\": 9, \"GBR\": 12, \"DEU\": 12 }"
+        }
+      ]
+    },
+    {
+      "label": "live",
+      "message": "checkout: clearer shipping line",
+      "author": "Priya",
+      "at": "-25m",
+      "edits": [
+        {
+          "file": "app/checkout/page.tsx",
+          "find": "Shipping to {country}",
+          "replace": "Ships to {country}"
+        }
+      ]
+    }
+  ],
+  "request": {
+    "path": "/checkout?mug=1"
+  },
+  "env": {
+    "SHIPPING_API_URL": null
+  },
+  "vercelEnv": [
+    {
+      "key": "SHIPPING_API_URL",
+      "at": "-30d",
+      "removed": true
+    }
+  ],
+  "hidden": "hidden.test.ts"
+}

@@ -1,0 +1,19 @@
+{
+  "v": 1,
+  "fingerprint": "6aae62fb",
+  "name": "DatabaseError",
+  "message": "sorry, too many clients already",
+  "stack": "DatabaseError: sorry, too many clients already\n    at /var/task/.next/server/chunks/ssr/_0pl00a5rc99uh._.js:1:726\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async /var/task/.next/server/chunks/ssr/_0pl00a5rc99uh._.js:1:430\n    at async /var/task/.next/server/chunks/ssr/_0pl00a5rc99uh._.js:1:399",
+  "cause": "DatabaseError {code: 53300}",
+  "digest": "1547962500",
+  "path": "/orders/ord_1001",
+  "method": "GET",
+  "routePath": "/orders/[id]",
+  "routeType": "render",
+  "routerKind": "App Router",
+  "renderSource": "react-server-components",
+  "sha": "f8fa81b5ca54f1195ac4e8d51477dd8ca7e809ac",
+  "deploymentId": "dpl_f8fa81b5ca54",
+  "env": "production",
+  "at": "2026-12-11T03:12:00.000Z"
+}

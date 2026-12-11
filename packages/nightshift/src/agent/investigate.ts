@@ -51,6 +51,8 @@ export interface AnalyzeOptions {
   sourceMaps?: boolean;
   /** Env var changes, deploys and runtime logs collected from Vercel by the triage job. */
   vercel?: VercelContext;
+  /** Benchmark only: false skips the fix gate (any claimed fix is accepted). */
+  gate?: boolean;
   log?: (msg: string) => void;
 }
 
@@ -62,6 +64,7 @@ export interface Analysis {
   patch: string;
   steps: number;
   tokens: number;
+  usage?: { input: number; output: number; cachedInput: number };
   /** What the agent did, step by step (outputs truncated). For logs, debugging and demos. */
   trace: TraceEntry[];
   model?: string;
@@ -119,6 +122,11 @@ export async function analyze(o: AnalyzeOptions): Promise<Analysis> {
     stopWhen: [hasToolCall("finish"), stepCountIs(o.maxSteps ?? 40), overBudget],
   });
   const tokens = result.steps.reduce((n, s) => n + (s.usage?.totalTokens ?? 0), 0);
+  const usage = {
+    input: result.steps.reduce((n, s) => n + (s.usage?.inputTokens ?? 0), 0),
+    output: result.steps.reduce((n, s) => n + (s.usage?.outputTokens ?? 0), 0),
+    cachedInput: result.steps.reduce((n, s) => n + (s.usage?.cachedInputTokens ?? 0), 0),
+  };
   log(`agent finished: ${result.steps.length} steps, ${tokens} tokens`);
 
   // If the agent committed or switched branches, fold everything back into the working tree.
@@ -135,7 +143,10 @@ export async function analyze(o: AnalyzeOptions): Promise<Analysis> {
 
   // The gate. A "fix" has to prove itself or it becomes a diagnosis.
   let gate: GateResult | undefined;
-  if (finding.verdict === "fix") {
+  if (finding.verdict === "fix" && o.gate === false) {
+    // benchmark only: "nightshift without the gate" takes the model's word for it
+    gate = { ok: true, reasons: ["gate disabled"], changed: await changedFiles(cwd), diff: await fullDiff(cwd), proof: "" };
+  } else if (finding.verdict === "fix") {
     gate = await checkFix(cwd);
     if (finding.confidence < MIN_CONFIDENCE_FOR_PR) {
       gate.reasons.push(`confidence ${finding.confidence} is below ${MIN_CONFIDENCE_FOR_PR}`);
@@ -154,7 +165,7 @@ export async function analyze(o: AnalyzeOptions): Promise<Analysis> {
   const patch = rawPatch(cwd);
   const revert = finding.verdict === "not_code" ? undefined : await checkRevert(cwd, finding.culpritCommit, ctx.liveSha, ctx.previousLiveSha);
   const signals = [...ctx.signals].sort((a, b) => (a.strength === b.strength ? 0 : a.strength === "strong" ? -1 : 1)).map((s) => `${s.strength === "strong" ? "" : "(weak) "}${s.text}`);
-  return { finding, gate, patch, steps: result.steps.length, tokens, trace, model, durationMs: Date.now() - started, revert, signals };
+  return { finding, gate, patch, steps: result.steps.length, tokens, usage, trace, model, durationMs: Date.now() - started, revert, signals };
 }
 
 export interface PublishOptions {

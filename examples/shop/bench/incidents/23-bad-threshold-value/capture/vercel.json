@@ -1,0 +1,127 @@
+{
+  "project": "prj_owlshop",
+  "fetchedAt": "2026-12-11T03:14:00.000Z",
+  "deployments": [
+    {
+      "id": "dpl_0534255a7cf3",
+      "url": "owl-shop-0534255.vercel.app",
+      "sha": "0534255a7cf34f188f9f5c6231813f0cdf501338",
+      "created_at": "2026-12-11T02:46:00.000Z",
+      "state": "READY"
+    },
+    {
+      "id": "dpl_a421d01fa5db",
+      "url": "owl-shop-a421d01.vercel.app",
+      "sha": "a421d01fa5db065d6db321b41ef9bb5a650add9b",
+      "created_at": "2026-12-09T03:16:00.000Z",
+      "state": "READY"
+    },
+    {
+      "id": "dpl_867f1b8796c0",
+      "url": "owl-shop-867f1b8.vercel.app",
+      "sha": "867f1b8796c06ba3eea7ac816ec3646c5d5b6187",
+      "created_at": "2026-11-29T03:16:00.000Z",
+      "state": "READY"
+    }
+  ],
+  "env": [
+    {
+      "key": "STRIPE_SECRET_KEY",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "SHIPPING_API_URL",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "DATABASE_URL",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "RESEND_API_KEY",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "MAIL_FROM",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "SUPPORT_EMAIL",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "FREE_SHIPPING_THRESHOLD",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-12-11T02:02:00.000Z",
+      "updatedAt": "2026-12-11T02:02:00.000Z"
+    }
+  ],
+  "logs": [
+    {
+      "t": "2026-12-11T03:11:10.000Z",
+      "level": "error",
+      "path": "/checkout",
+      "status": 500,
+      "message": "⨯ Error: Invalid FREE_SHIPPING_THRESHOLD: \"75 USD\""
+    },
+    {
+      "t": "2026-12-11T03:11:20.000Z",
+      "level": "info",
+      "message": "    at /var/task/.next/server/chunks/ssr/_0axlwlz_z4iht._.js:1:1224"
+    },
+    {
+      "t": "2026-12-11T03:11:30.000Z",
+      "level": "info",
+      "message": "    at /var/task/.next/server/chunks/ssr/_0axlwlz_z4iht._.js:1:1296"
+    },
+    {
+      "t": "2026-12-11T03:11:40.000Z",
+      "level": "info",
+      "message": "    at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {"
+    },
+    {
+      "t": "2026-12-11T03:11:50.000Z",
+      "level": "info",
+      "message": "  digest: '1854777894'"
+    },
+    {
+      "t": "2026-12-11T03:12:00.000Z",
+      "level": "info",
+      "message": "}"
+    }
+  ],
+  "problems": []
+}

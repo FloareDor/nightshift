@@ -1,0 +1,62 @@
+{
+  "id": "13-api-items-array",
+  "title": "POST /api/orders now expects items as an array; the storefront sends an object",
+  "category": "code",
+  "expect": {
+    "verdict": "code",
+    "culprit": "api",
+    "keywords": [
+      [
+        "items"
+      ],
+      [
+        "array",
+        "object",
+        "map"
+      ]
+    ]
+  },
+  "commits": [
+    {
+      "label": "copy",
+      "message": "home: shorter tagline",
+      "author": "Priya",
+      "at": "-2d",
+      "edits": [
+        {
+          "file": "app/page.tsx",
+          "find": "<h1>Nightshift shop</h1>",
+          "replace": "<h1>Owl shop</h1>"
+        }
+      ]
+    },
+    {
+      "label": "api",
+      "message": "api: accept line items as an array",
+      "author": "Leo",
+      "at": "-48m",
+      "edits": [
+        {
+          "file": "app/api/orders/route.ts",
+          "find": "interface OrderRequest {\n  email: string;\n  items: Record<string, number>;",
+          "replace": "interface OrderRequest {\n  email: string;\n  items: { id: string; qty: number }[];"
+        },
+        {
+          "file": "app/api/orders/route.ts",
+          "find": "  const items = cart(body.items);",
+          "replace": "  const items = cart(Object.fromEntries(body.items.map((i) => [i.id, i.qty])));"
+        }
+      ]
+    }
+  ],
+  "request": {
+    "path": "/api/orders",
+    "body": {
+      "email": "kim@example.com",
+      "items": {
+        "mug": 2
+      }
+    }
+  },
+  "hidden": "hidden.test.ts"
+}

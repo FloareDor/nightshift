@@ -1,0 +1,16 @@
+{
+  "v": 1,
+  "fingerprint": "c515e568",
+  "name": "TypeError",
+  "message": "process.hrtime.bigint is not a function",
+  "stack": "TypeError: process.hrtime.bigint is not a function\n    at /var/task/.next/server/edge/chunks/[root-of-the-server]__08f5ak68aig1b._.js:1:325\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async aO.renderToResponse (/var/task/.next/server/edge/chunks/[root-of-the-server]__08f5ak68aig1b._.js:14:19057)\n    at async aO.executeRequest (/var/task/.next/server/edge/chunks/[root-of-the-server]__08f5ak68aig1b._.js:14:20884)\n    at async b.handler (/var/task/.next/server/edge/chunks/[root-of-the-server]__08f5ak68aig1b._.js:1:90325)\n    at async /var/task/.next/server/edge/chunks/[root-of-the-server]__08f5ak68aig1b._.js:1:85429\n    at async /var/task/node_modules/next/dist/server/web/sandbox/sandbox.js:117:26\n    at async runWithTaggedErrors (/var/task/node_modules/next/dist/server/web/sandbox/sandbox.js:114:9)\n    at async NextNodeServer.runEdgeFunction (/var/task/node_modules/next/dist/server/next-server.js:1368:24)\n    at async NextNodeServer.handleCatchallRenderRequest (/var/task/node_modules/next/dist/server/next-server.js:330:41)",
+  "path": "/api/contact",
+  "method": "POST",
+  "routePath": "/api/contact/route",
+  "routeType": "route",
+  "routerKind": "Pages Router",
+  "sha": "cb0d6cc787765815a0db886b5dfce2a7a5003907",
+  "deploymentId": "dpl_cb0d6cc78776",
+  "env": "production",
+  "at": "2026-12-11T03:12:00.000Z"
+}

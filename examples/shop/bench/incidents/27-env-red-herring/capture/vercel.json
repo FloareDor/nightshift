@@ -1,0 +1,132 @@
+{
+  "project": "prj_owlshop",
+  "fetchedAt": "2026-12-11T03:14:00.000Z",
+  "deployments": [
+    {
+      "id": "dpl_2dac21c607a5",
+      "url": "owl-shop-2dac21c.vercel.app",
+      "sha": "2dac21c607a516a289b1f3913073909c086fba6e",
+      "created_at": "2026-12-11T02:36:00.000Z",
+      "state": "READY"
+    },
+    {
+      "id": "dpl_a421d01fa5db",
+      "url": "owl-shop-a421d01.vercel.app",
+      "sha": "a421d01fa5db065d6db321b41ef9bb5a650add9b",
+      "created_at": "2026-12-09T03:16:00.000Z",
+      "state": "READY"
+    },
+    {
+      "id": "dpl_867f1b8796c0",
+      "url": "owl-shop-867f1b8.vercel.app",
+      "sha": "867f1b8796c06ba3eea7ac816ec3646c5d5b6187",
+      "created_at": "2026-11-29T03:16:00.000Z",
+      "state": "READY"
+    }
+  ],
+  "env": [
+    {
+      "key": "STRIPE_SECRET_KEY",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-12-11T02:25:00.000Z"
+    },
+    {
+      "key": "SHIPPING_API_URL",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "DATABASE_URL",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "RESEND_API_KEY",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "MAIL_FROM",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "SUPPORT_EMAIL",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-10-12T03:12:00.000Z",
+      "updatedAt": "2026-10-12T03:12:00.000Z"
+    },
+    {
+      "key": "NEXT_PUBLIC_ANALYTICS_ID",
+      "target": [
+        "production",
+        "preview"
+      ],
+      "createdAt": "2026-12-11T02:24:00.000Z",
+      "updatedAt": "2026-12-11T02:24:00.000Z"
+    }
+  ],
+  "logs": [
+    {
+      "t": "2026-12-11T03:11:08.571Z",
+      "level": "error",
+      "path": "/products/lamp",
+      "status": 500,
+      "message": "⨯ RangeError: Invalid currency code : US$"
+    },
+    {
+      "t": "2026-12-11T03:11:17.143Z",
+      "level": "info",
+      "message": "    at new NumberFormat (<anonymous>)"
+    },
+    {
+      "t": "2026-12-11T03:11:25.714Z",
+      "level": "info",
+      "message": "    at /var/task/.next/server/chunks/ssr/[root-of-the-server]__1_5a9ycygm49i._.js:1:312"
+    },
+    {
+      "t": "2026-12-11T03:11:34.286Z",
+      "level": "info",
+      "message": "    at /var/task/.next/server/chunks/ssr/_14pmedwtkp0dy._.js:1:318"
+    },
+    {
+      "t": "2026-12-11T03:11:42.857Z",
+      "level": "info",
+      "message": "    at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {"
+    },
+    {
+      "t": "2026-12-11T03:11:51.429Z",
+      "level": "info",
+      "message": "  digest: '2690484940'"
+    },
+    {
+      "t": "2026-12-11T03:12:00.000Z",
+      "level": "info",
+      "message": "}"
+    }
+  ],
+  "problems": []
+}
