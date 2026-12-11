@@ -77,7 +77,7 @@ export async function buildContext(event: ErrorEvent, cwd: string, deployments: 
   const fns = [...new Set(parseFrames(event.stack).map((f) => f.fn).filter((f) => /^[A-Za-z_$][\w$]{2,}$/.test(f) && !["Object", "Module", "<anon>"].includes(f)))].slice(0, 5);
   const locs: string[] = [];
   for (const fn of fns) {
-    const r = await exec(`rg -n --no-heading -g '!node_modules' -g '!.next' -g '!dist' -e '(function|const|let|var|async function)\\s+${fn}\\b' -e '\\b${fn}\\s*[:=]\\s*(async\\s*)?\\(' . | head -5`, { cwd, maxOut: 1500 });
+    const r = await exec(`git grep -n -E -e '(function|const|let|var|async function)[[:space:]]+${fn}\\b' -e '\\b${fn}[[:space:]]*[:=][[:space:]]*(async[[:space:]]*)?\\(' | head -5`, { cwd, maxOut: 1500 });
     if (r.out.trim()) locs.push(`${fn}:\n${r.out.trim()}`);
   }
 

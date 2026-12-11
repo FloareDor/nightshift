@@ -65,13 +65,14 @@ const SYSTEM_ENV = /^(NODE_ENV|NEXT_RUNTIME|NEXT_PHASE|VERCEL(_\w+)?|CI|PORT|HOS
 
 /** `process.env.X` keys the app reads, with one file each (ignores tests and node_modules). */
 export async function envKeysInCode(cwd: string): Promise<Map<string, string>> {
+  // git grep: always there (ripgrep isn't on GitHub's runners), and only looks at tracked files
   const r = await exec(
-    `rg -o --no-heading -n -g '!node_modules' -g '!.next' -g '!dist' -g '!**/*.test.*' -g '!**/*.spec.*' -g '!**/tests/**' -e 'process\\.env\\.([A-Z][A-Z0-9_]+)' -e 'process\\.env\\[["\\x27]([A-Z][A-Z0-9_]+)["\\x27]\\]' -r '$1$2' . | head -400`,
+    `git grep -n -o -E 'process\\.env(\\.[A-Z][A-Z0-9_]+|\\[.[A-Z][A-Z0-9_]+.\\])' -- . ':!*.test.*' ':!*.spec.*' ':!**/tests/**' ':!**/__tests__/**' | head -400`,
     { cwd, maxOut: 40_000 },
   );
   const keys = new Map<string, string>();
   for (const line of r.out.split("\n")) {
-    const m = /^\.?\/?([^:]+):(\d+):([A-Z][A-Z0-9_]+)$/.exec(line.trim());
+    const m = /^([^:]+):(\d+):process\.env(?:\.|\[["'])([A-Z][A-Z0-9_]+)/.exec(line.trim());
     if (m && !SYSTEM_ENV.test(m[3]) && !keys.has(m[3])) keys.set(m[3], `${m[1]}:${m[2]}`);
   }
   return keys;

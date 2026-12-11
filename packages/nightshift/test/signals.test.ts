@@ -106,6 +106,7 @@ describe("env keys in code", () => {
     mkdirSync(join(dir, "tests"));
     writeFileSync(join(dir, "lib/stripe.ts"), 'const k = process.env.STRIPE_SECRET_KEY;\nconst n = process.env.NODE_ENV;\nconst m = process.env["MAIL_FROM"];\n');
     writeFileSync(join(dir, "tests/x.test.ts"), "process.env.TEST_ONLY_KEY\n");
+    execSync("git init -q && git add -A", { cwd: dir });
     const keys = await envKeysInCode(dir);
     expect([...keys.keys()].sort()).toEqual(["MAIL_FROM", "STRIPE_SECRET_KEY"]);
     expect(keys.get("STRIPE_SECRET_KEY")).toBe("lib/stripe.ts:1");

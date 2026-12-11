@@ -58,7 +58,7 @@ export function makeTools(cwd: string, state: ToolState, logs?: LogLine[]): Tool
     ...logTool,
     bash: tool({
       description:
-        "Run a shell command in the repo (git, rg, ls, cat, running tests, etc). No credentials are available. Output is truncated. 2 minute timeout.",
+        "Run a shell command in the repo (git, git grep, ls, cat, running tests, etc). No credentials are available. Output is truncated. 2 minute timeout.",
       inputSchema: z.object({ command: z.string() }),
       execute: async ({ command }) => {
         if (/\bgit\s+(push|remote\s+(add|set-url))\b/.test(command)) return "refused: pushing is done by nightshift itself after checks pass";
