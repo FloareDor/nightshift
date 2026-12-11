@@ -43,7 +43,7 @@ describe("init", () => {
     expect(readFileSync(join(dir, ".github/workflows/nightshift.yml"), "utf8")).toBe("name: nightshift\n");
     expect(JSON.parse(readFileSync(join(dir, "package.json"), "utf8")).scripts.test).toBe("vitest run --passWithNoTests");
     expect(existsSync(join(dir, "vitest.config.mts"))).toBe(true);
-    expect(calls).toContain("npm install nightshift-oncall@0");
+    expect(calls).toContain("npm install nightshift@0");
     expect(calls).toContain("npm install -D vitest@3");
     expect(calls).toContain("gh secret set ANTHROPIC_API_KEY --repo acme/web <stdin:33>");
     expect(calls).toContain("gh variable set NIGHTSHIFT_MODEL --repo acme/web --body anthropic:claude-sonnet-5-5");
@@ -87,7 +87,7 @@ describe("init", () => {
     const { io, calls } = fakeIO(["", "sk-proj-0123456789abcdefghijkl", ""]);
     const r = await init({ cwd: root, io, template: "x" });
     expect(r.app).toBe("apps/web");
-    expect(calls).toContain("pnpm add nightshift-oncall@0");
+    expect(calls).toContain("pnpm add nightshift@0");
     expect(calls).toContain("gh variable set NIGHTSHIFT_TEST_CMD --repo acme/mono --body cd apps/web && pnpm test");
     expect(calls).toContain("gh secret set OPENAI_API_KEY --repo acme/mono <stdin:30>");
   });
@@ -99,7 +99,7 @@ describe("init helpers", () => {
     writeFileSync(join(dir, "instrumentation.ts"), "export function register() {}\n");
     expect(writeInstrumentation(dir, true).action).toBe("appended");
     const src = readFileSync(join(dir, "instrumentation.ts"), "utf8");
-    expect(src.startsWith('import { nightshift } from "nightshift-oncall/next";\nexport function register() {}')).toBe(true);
+    expect(src.startsWith('import { nightshift } from "nightshift/next";\nexport function register() {}')).toBe(true);
     expect(writeInstrumentation(dir, true).action).toBe("present");
     writeFileSync(join(dir, "instrumentation.ts"), "export async function onRequestError() {}\n");
     expect(writeInstrumentation(dir, true).action).toBe("manual");

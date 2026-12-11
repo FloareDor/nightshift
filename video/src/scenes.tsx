@@ -432,7 +432,7 @@ export function Cta() {
       <div style={{ fontFamily: SANS, fontSize: 34, color: T.dim, marginTop: 26, ...r1 }}>Open source. Runs in your GitHub Actions.</div>
       <div style={{ marginTop: 52, fontFamily: MONO, fontSize: 38, color: T.paper, border: `1px solid ${T.line}`, background: T.surface, borderRadius: 12, padding: "20px 34px", minWidth: 500, ...r2 }}>
         <span style={{ color: T.faint }}>$ </span>
-        {typed("npx nightshift-oncall init", f, 14, 1)}
+        {typed("npx nightshift init", f, 14, 1)}
         <Caret />
       </div>
       {bench.line ? <div style={{ marginTop: 40, fontFamily: SANS, fontSize: 32, color: T.amber, ...r3 }}>{bench.line}</div> : null}

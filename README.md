@@ -40,7 +40,7 @@ Anything that fails becomes a diagnosis instead: root cause, culprit commit, evi
 Requirements: Next.js 15+ (`onRequestError`), GitHub Actions.
 
 ```bash
-npx nightshift-oncall init
+npx nightshift init
 ```
 
 `init` finds your Next.js app (monorepos too), installs the package, writes `instrumentation.ts` and `.github/workflows/nightshift.yml`, and adds Vitest if there is no test script (fixes are proven with a test, so without one Nightshift can only diagnose). With the `gh` CLI logged in it also sets the GitHub side: your model key as a secret (hidden prompt, piped straight to `gh secret set`), `NIGHTSHIFT_MODEL`, the optional Slack webhook and Vercel token, and the "Actions can open PRs" setting. The one thing it can't create for you is the token your app uses to wake the workflow: it opens GitHub's form pre-filled (fine-grained, this repo, *Contents: read and write*) and, if the `vercel` CLI is linked, puts the token you paste into your production env.
@@ -50,7 +50,7 @@ On a fresh `create-next-app` project it takes under 10 seconds plus the token st
 **1. Hook** (`instrumentation.ts`, next to `app/` or in `src/`):
 
 ```ts
-import { nightshift } from "nightshift-oncall/next";
+import { nightshift } from "nightshift/next";
 export const onRequestError = nightshift();
 ```
 
