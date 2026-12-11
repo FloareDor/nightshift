@@ -20,7 +20,8 @@ concurrency:
 permissions: {}
 
 env:
-  NIGHTSHIFT: nightshift@0
+  # set the repo variable NIGHTSHIFT_PACKAGE to install from elsewhere, e.g. github:FloareDor/nightshift#release
+  NIGHTSHIFT: ${{ vars.NIGHTSHIFT_PACKAGE || 'nightshift@0' }}
 
 jobs:
   triage:

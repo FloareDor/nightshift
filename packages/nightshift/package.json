@@ -13,10 +13,16 @@
       "import": "./dist/next.js"
     }
   },
-  "files": ["dist", "templates"],
+  "files": [
+    "dist",
+    "templates",
+    "README.md",
+    "LICENSE"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "prepack": "tsc -p tsconfig.json && cp ../../README.md ../../LICENSE ."
   },
   "dependencies": {
     "@ai-sdk/anthropic": "3.0.148",
@@ -28,5 +34,21 @@
     "@types/node": "22.15.30",
     "typescript": "5.9.3",
     "vitest": "3.2.4"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/FloareDor/nightshift.git",
+    "directory": "packages/nightshift"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "nextjs",
+    "on-call",
+    "incident",
+    "agent",
+    "github-actions",
+    "ai"
+  ]
 }
