@@ -1,5 +1,5 @@
 /**
- * `npx nightshift init`: zero to installed in about two minutes.
+ * `npx nightshift-oncall init`: zero to installed in about two minutes.
  *
  *   1. finds the Next.js app (root or monorepo package), checks it is Next 15+
  *   2. installs nightshift with the repo's package manager
@@ -39,7 +39,7 @@ export interface InitOptions {
   force?: boolean;
   /** don't install packages */
   skipInstall?: boolean;
-  /** package spec to install, default nightshift@0 */
+  /** package spec to install, default nightshift-oncall@0 */
   pkg?: string;
   /** the workflow template */
   template: string;
@@ -121,7 +121,7 @@ export function addCommand(pm: PM, pkgs: string[], dev = false): [string, string
   }
 }
 
-const HOOK = `import { nightshift } from "nightshift/next";
+const HOOK = `import { nightshift } from "nightshift-oncall/next";
 
 // Server errors go to nightshift: grouped, secrets stripped, one GitHub dispatch per new error.
 export const onRequestError = nightshift();
@@ -138,9 +138,9 @@ export function writeInstrumentation(appDir: string, ts: boolean): { file: strin
     return { file, action: "created" };
   }
   const src = readFileSync(existing, "utf8");
-  if (src.includes("nightshift/next")) return { file: existing, action: "present" };
+  if (src.includes("nightshift-oncall/next")) return { file: existing, action: "present" };
   if (/\bonRequestError\b/.test(src)) return { file: existing, action: "manual" };
-  writeFileSync(existing, `import { nightshift } from "nightshift/next";\n${src.replace(/\s*$/, "\n")}\n// Server errors go to nightshift: grouped, secrets stripped, one GitHub dispatch per new error.\nexport const onRequestError = nightshift();\n`);
+  writeFileSync(existing, `import { nightshift } from "nightshift-oncall/next";\n${src.replace(/\s*$/, "\n")}\n// Server errors go to nightshift: grouped, secrets stripped, one GitHub dispatch per new error.\nexport const onRequestError = nightshift();\n`);
   return { file: existing, action: "appended" };
 }
 
@@ -196,9 +196,9 @@ export async function init(o: InitOptions): Promise<InitReport> {
   // 2. install
   const deps = { ...pkgJson.dependencies, ...pkgJson.devDependencies };
   if (deps.nightshift) done.push("nightshift is already a dependency");
-  else if (o.skipInstall) todo.push(`Install it: ${addCommand(pm, [o.pkg ?? "nightshift@0"]).flat().join(" ")}`);
+  else if (o.skipInstall) todo.push(`Install it: ${addCommand(pm, [o.pkg ?? "nightshift-oncall@0"]).flat().join(" ")}`);
   else {
-    const [cmd, args] = addCommand(pm, [o.pkg ?? "nightshift@0"]);
+    const [cmd, args] = addCommand(pm, [o.pkg ?? "nightshift-oncall@0"]);
     io.log(`installing: ${cmd} ${args.join(" ")}`);
     const r = await io.run(cmd, args, { cwd: appDir });
     if (r.code === 0) done.push(`installed nightshift (${pm})`);
@@ -211,7 +211,7 @@ export async function init(o: InitOptions): Promise<InitReport> {
   if (hook.action === "created") done.push(`wrote ${hookRel}`);
   else if (hook.action === "appended") done.push(`added the hook to ${hookRel}`);
   else if (hook.action === "present") done.push(`${hookRel} already has the hook`);
-  else todo.push(`${hookRel} already exports onRequestError. Call nightshift from it:\n     import { nightshift } from "nightshift/next";\n     const report = nightshift();\n     export async function onRequestError(...args) { await report(...args); /* your code */ }`);
+  else todo.push(`${hookRel} already exports onRequestError. Call nightshift from it:\n     import { nightshift } from "nightshift-oncall/next";\n     const report = nightshift();\n     export async function onRequestError(...args) { await report(...args); /* your code */ }`);
 
   const wf = join(root, ".github", "workflows", "nightshift.yml");
   if (existsSync(wf) && !o.force) done.push(".github/workflows/nightshift.yml already exists (--force to overwrite)");

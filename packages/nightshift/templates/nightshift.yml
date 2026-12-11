@@ -1,4 +1,4 @@
-# Nightshift: investigates production errors sent by `nightshift/next` and opens fix PRs.
+# Nightshift: investigates production errors sent by `nightshift-oncall/next` and opens fix PRs.
 # https://github.com/FloareDor/nightshift
 #
 # Three jobs on purpose. The agent reads attacker-influenced text (error messages) and
@@ -21,7 +21,7 @@ permissions: {}
 
 env:
   # set the repo variable NIGHTSHIFT_PACKAGE to install from elsewhere, e.g. github:FloareDor/nightshift#release
-  NIGHTSHIFT: ${{ vars.NIGHTSHIFT_PACKAGE || 'nightshift@0' }}
+  NIGHTSHIFT: ${{ vars.NIGHTSHIFT_PACKAGE || 'nightshift-oncall@0' }}
 
 jobs:
   triage:
