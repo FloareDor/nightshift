@@ -1,0 +1,29 @@
+diff --git a/data/coupons.json b/data/coupons.json
+index 88f6c80..a3464d4 100644
+--- a/data/coupons.json
++++ b/data/coupons.json
+@@ -1,5 +1,5 @@
+ [
+   { "code": "FIVEOFF", "type": "fixed", "amount": 5 },
+   { "code": "WELCOME", "type": "fixed", "amount": 10 },
+-  { "code": "SAVE10", "type": "percentage", "percent": 10 }
++  { "code": "SAVE10", "type": "percent", "percent": 10 }
+ ]
+diff --git a/tests/coupons.test.ts b/tests/coupons.test.ts
+new file mode 100644
+index 0000000..b9547ce
+--- /dev/null
++++ b/tests/coupons.test.ts
+@@ -0,0 +1,12 @@
++import { describe, expect, it } from "vitest";
++import { discount, findCoupon, subtotal, cart } from "../lib/pricing";
++
++describe("coupons", () => {
++  it("applies SAVE10 percent coupon", () => {
++    const items = cart({ mug: 2, hoodie: 1 });
++    const sub = subtotal(items);
++    const coupon = findCoupon("SAVE10");
++    expect(coupon?.type).toBe("percent");
++    expect(discount(sub, coupon)).toBe(9);
++  });
++});

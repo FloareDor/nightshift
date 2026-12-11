@@ -10,6 +10,7 @@ import { postSlack } from "../slack.js";
 import type { ErrorEvent, Finding } from "../types.js";
 import { buildContext } from "./context.js";
 import { SYSTEM, userPrompt } from "./prompt.js";
+import { withRetry } from "../retry.js";
 import { makeTools, type ToolState } from "./tools.js";
 
 export interface TriageResult {
@@ -55,6 +56,18 @@ export interface Analysis {
   patch: string;
   steps: number;
   tokens: number;
+  /** What the agent did, step by step (outputs truncated). For logs, debugging and demos. */
+  trace: TraceEntry[];
+  model?: string;
+  durationMs?: number;
+}
+
+export interface TraceEntry {
+  step: number;
+  text?: string;
+  tool?: string;
+  input?: unknown;
+  output?: string;
 }
 
 export const MIN_CONFIDENCE_FOR_PR = 0.6;
@@ -73,8 +86,22 @@ export async function analyze(o: AnalyzeOptions): Promise<Analysis> {
   const maxTokens = o.maxTokens ?? 600_000;
   const overBudget: StopCondition<any> = ({ steps }) => steps.reduce((n, s) => n + (s.usage?.totalTokens ?? 0), 0) > maxTokens;
 
+  const started = Date.now();
+  const trace: TraceEntry[] = [];
+  let stepNo = 0;
   const result = await generateText({
-    model: o.model,
+    model: withRetry(o.model, { log }),
+    maxRetries: 1,
+    onStepFinish: (step) => {
+      const n = ++stepNo;
+      if (step.text?.trim()) trace.push({ step: n, text: step.text.trim().slice(0, 2000) });
+      for (const c of step.toolCalls) {
+        const r = step.toolResults.find((x) => x.toolCallId === c.toolCallId);
+        const out = r ? (typeof r.output === "string" ? r.output : JSON.stringify(r.output)) : undefined;
+        trace.push({ step: n, tool: c.toolName, input: c.input, output: out?.slice(0, 3000) });
+        log(`  [${n}] ${c.toolName} ${JSON.stringify(c.input).slice(0, 160)}`);
+      }
+    },
     system: SYSTEM,
     prompt: userPrompt(event, ctx, loadPlaybooks(cwd)),
     tools: makeTools(cwd, state),
@@ -112,7 +139,8 @@ export async function analyze(o: AnalyzeOptions): Promise<Analysis> {
     gate = { ok: false, reasons: ["agent did not claim a fix"], changed: await changedFiles(cwd), diff: await fullDiff(cwd), proof: "" };
   }
 
-  return { finding, gate, patch: rawPatch(cwd), steps: result.steps.length, tokens };
+  const model = typeof o.model === "string" ? o.model : o.model.modelId;
+  return { finding, gate, patch: rawPatch(cwd), steps: result.steps.length, tokens, trace, model, durationMs: Date.now() - started };
 }
 
 export interface PublishOptions {
@@ -194,6 +222,7 @@ export interface InvestigateResult {
   regression?: boolean;
   steps: number;
   tokens: number;
+  analysis?: Analysis;
 }
 
 /**
@@ -216,7 +245,7 @@ export async function investigate(o: InvestigateOptions): Promise<InvestigateRes
 
   if (!gh || !o.repo) {
     log(reportMarkdown(o.event, analysis.finding, analysis.gate, undefined, t.regression));
-    return { finding: analysis.finding, gate: analysis.gate, regression: t.regression, steps: analysis.steps, tokens: analysis.tokens };
+    return { finding: analysis.finding, gate: analysis.gate, regression: t.regression, steps: analysis.steps, tokens: analysis.tokens, analysis };
   }
 
   const { prUrl, finding } = await publish({
@@ -232,7 +261,7 @@ export async function investigate(o: InvestigateOptions): Promise<InvestigateRes
     slackWebhook: o.slackWebhook,
     log,
   });
-  return { finding, gate: analysis.gate, prUrl, issueUrl: t.issueUrl, regression: t.regression, steps: analysis.steps, tokens: analysis.tokens };
+  return { finding, gate: analysis.gate, prUrl, issueUrl: t.issueUrl, regression: t.regression, steps: analysis.steps, tokens: analysis.tokens, analysis };
 }
 
 /** Untruncated diff of everything changed vs HEAD, including new files. */
@@ -302,8 +331,9 @@ const VERDICT_LABEL: Record<Finding["verdict"], string> = {
 };
 
 function reportMarkdown(e: ErrorEvent, f: Finding, gate: GateResult | undefined, prUrl: string | undefined, regression: boolean) {
+  const label = f.verdict === "fix" && !prUrl ? "✅ Fix verified (PR not opened)" : VERDICT_LABEL[f.verdict];
   const parts = [
-    `## ${VERDICT_LABEL[f.verdict]}: ${f.title}`,
+    `## ${label}: ${f.title}`,
     regression ? "_This is a regression: the same error was seen and closed before._\n" : "",
     f.summary,
     `\n**Root cause:** ${f.rootCause}`,

@@ -22,7 +22,7 @@ Usage:
   nightshift triage
   nightshift investigate [--out DIR]
   nightshift publish [--in DIR]
-  nightshift run [--event FILE] [--dry-run]
+  nightshift run [--event FILE] [--dry-run] [--out DIR]
 
 Common options:
   --event FILE   event JSON (default: $GITHUB_EVENT_PATH). A GitHub repository_dispatch
@@ -134,6 +134,7 @@ async function main() {
           patch: "",
           steps: 0,
           tokens: 0,
+          trace: [],
         };
       }
       const { prUrl } = await publish({
@@ -169,6 +170,13 @@ async function main() {
         slackWebhook: env.NIGHTSHIFT_SLACK_WEBHOOK,
         maxSteps: values["max-steps"] ? Number(values["max-steps"]) : undefined,
       });
+      if (values.out && r.analysis) {
+        const dir = resolve(values.out);
+        mkdirSync(dir, { recursive: true });
+        writeFileSync(join(dir, "analysis.json"), JSON.stringify({ ...r.analysis, patch: undefined }, null, 2));
+        writeFileSync(join(dir, "fix.patch"), r.analysis.patch);
+        console.log(`wrote ${dir}`);
+      }
       console.log(`\n${r.skipped ? "skipped (duplicate)" : `verdict: ${r.finding?.verdict}`} · ${r.steps} steps · ${r.tokens} tokens${r.prUrl ? ` · ${r.prUrl}` : ""}`);
       return;
     }

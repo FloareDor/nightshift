@@ -27,6 +27,7 @@
   "dependencies": {
     "@ai-sdk/anthropic": "3.0.148",
     "@ai-sdk/openai": "3.0.148",
+    "@ai-sdk/provider": "3.0.19",
     "ai": "6.0.346",
     "zod": "4.1.12"
   },

@@ -47,6 +47,9 @@ importers:
       '@ai-sdk/openai':
         specifier: 3.0.148
         version: 3.0.148(zod@4.1.12)
+      '@ai-sdk/provider':
+        specifier: 3.0.19
+        version: 3.0.19
       ai:
         specifier: 6.0.346
         version: 6.0.346(zod@4.1.12)
