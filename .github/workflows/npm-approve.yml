@@ -1,0 +1,35 @@
+# Publish a staged npm version from the Actions tab (works from a phone):
+# Actions -> npm approve -> Run workflow, paste the stage id and a fresh 2FA code.
+name: npm approve
+
+on:
+  workflow_dispatch:
+    inputs:
+      stage_id:
+        description: Stage id (from the release run's summary, or `npm stage list nightshift`)
+        required: true
+      otp:
+        description: 2FA code from your authenticator app (single use, expires in seconds)
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  approve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - run: npm install -g npm@12
+      - name: Approve
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          STAGE_ID: ${{ inputs.stage_id }}
+          OTP: ${{ inputs.otp }}
+        run: |
+          echo "::add-mask::$OTP"
+          npm stage approve "$STAGE_ID" --otp "$OTP"

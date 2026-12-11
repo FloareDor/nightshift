@@ -24,7 +24,23 @@ jobs:
       - run: pnpm test
       - name: Version matches the tag
         run: test "v$(node -p 'require("./packages/nightshift/package.json").version')" = "$GITHUB_REF_NAME"
-      - run: npm publish --provenance --access public
+      # npm 12 has `npm stage`: a token limited to staging can't publish a new package directly
+      - run: npm install -g npm@12
+      - name: Publish (or stage it when the token requires that)
         working-directory: packages/nightshift
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if npm publish --provenance --access public 2>&1 | tee "$RUNNER_TEMP/publish.log"; [ "${PIPESTATUS[0]}" = 0 ]; then
+            exit 0
+          fi
+          grep -q E_STAGE_REQUIRED "$RUNNER_TEMP/publish.log" || exit 1
+          npm stage publish --provenance --access public 2>&1 | tee "$RUNNER_TEMP/stage.log"
+          [ "${PIPESTATUS[0]}" = 0 ] || exit 1
+          {
+            echo "### Staged, not yet published"
+            echo "Approve it on npmjs.com, or run the **npm approve** workflow with the stage id below and a 2FA code."
+            echo '```'
+            npm stage list nightshift 2>&1 || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
