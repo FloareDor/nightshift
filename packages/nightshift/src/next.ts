@@ -22,7 +22,7 @@ export interface NightshiftOptions {
   dedupeMs?: number;
   /** Hard cap on dispatches per instance per hour. Default 20. */
   maxPerHour?: number;
-  /** Report errors when NODE_ENV=development. Default false. */
+  /** Report errors when NODE_ENV=development. Default false. Env NIGHTSHIFT_DRY_RUN=1 logs events instead of sending them. */
   dev?: boolean;
   /** Override the sender (tests, or other transports). */
   send?: (event: ErrorEvent, repo: string, token: string) => Promise<void>;
@@ -59,7 +59,8 @@ export function nightshift(opts: NightshiftOptions = {}) {
 
       const repo = opts.repo ?? env.NIGHTSHIFT_REPO ?? (env.VERCEL_GIT_REPO_OWNER && env.VERCEL_GIT_REPO_SLUG ? `${env.VERCEL_GIT_REPO_OWNER}/${env.VERCEL_GIT_REPO_SLUG}` : undefined);
       const token = opts.token ?? env.NIGHTSHIFT_GITHUB_TOKEN;
-      if (!repo || !token) return;
+      const dryRun = env.NIGHTSHIFT_DRY_RUN === "1";
+      if (!dryRun && (!repo || !token)) return;
 
       const e = toError(err);
       const digest = (err as { digest?: string })?.digest;
@@ -98,7 +99,11 @@ export function nightshift(opts: NightshiftOptions = {}) {
         at: new Date(now).toISOString(),
       };
 
-      await send(event, repo, token);
+      if (dryRun) {
+        console.log(`[nightshift] would dispatch: ${JSON.stringify({ event_type: "nightshift-error", client_payload: { e: event } })}`);
+        return;
+      }
+      await send(event, repo!, token!);
     } catch {
       // never break the user's app because of us
     }

@@ -15,6 +15,9 @@ import { exec } from "./exec.js";
 
 const TEST_FILE = /(\.(test|spec)\.[cm]?[jt]sx?$)|(^|\/)(__tests__|tests?)\//;
 
+/** Paths a fix must never touch: CI config runs with repo secrets once the branch is pushed. */
+export const FORBIDDEN_PATH = /^(\.github\/|\.gitlab-ci|\.circleci\/|\.husky\/|\.npmrc$|\.yarnrc)/;
+
 const HIDING_PATTERNS: Array<[RegExp, string]> = [
   [/catch\s*(\([^)]*\))?\s*\{\s*\}/, "adds an empty catch block"],
   [/\.catch\(\s*\(\s*\w*\s*\)\s*=>\s*(\{\s*\}|null|undefined)\s*\)/, "swallows a promise rejection"],
@@ -68,6 +71,8 @@ export async function checkFix(cwd: string): Promise<GateResult> {
   if (!changed.length) reasons.push("no files changed");
   if (!tests.length) reasons.push("no regression test was added");
   if (!src.length) reasons.push("only test files changed");
+  const forbidden = changed.filter((f) => FORBIDDEN_PATH.test(f));
+  if (forbidden.length) reasons.push(`touches CI/config files it must not change: ${forbidden.join(", ")}`);
 
   const added = diff
     .split("\n")
