@@ -57,7 +57,10 @@ export function slackMessage(i: SlackInput): SlackMessage {
   const sha = f.culpritCommit && SHA.test(f.culpritCommit) ? f.culpritCommit : undefined;
   const short = sha?.slice(0, 7);
   const commitRef = sha && i.repo ? `<https://github.com/${i.repo}/commit/${sha}|${short}>` : short ? code(short) : undefined;
-  const when = new Date(e.at).toISOString().slice(11, 16) + " UTC";
+  // Slack shows a date token in each reader's own time zone; the fallback text is UTC
+  const atMs = Date.parse(e.at);
+  const utc = new Date(atMs).toISOString().slice(11, 16) + " UTC";
+  const when = Number.isNaN(atMs) ? utc : `<!date^${Math.floor(atMs / 1000)}^{time}|${utc}>`;
   const route = e.routePath ?? e.path;
 
   const lines: string[] = [];
@@ -68,7 +71,9 @@ export function slackMessage(i: SlackInput): SlackMessage {
   if (commitRef) lines.push(`*Commit* ${commitRef}${i.commitSubject ? ` ${esc(oneLine(i.commitSubject, 100))}` : ""}`);
   if (f.verdict === "fix" && i.prUrl) lines.push("*Proof* The new test fails without the fix and passes with it.");
   else if (f.verdict === "not_code") {
-    const sig = i.signals?.find((x) => !x.startsWith("(weak)"));
+    // a config change on the timeline says what to fix, so it goes before a generic "auth failed"
+    const strong = i.signals?.filter((x) => !x.startsWith("(weak)")) ?? [];
+    const sig = strong.find((x) => /^Env var \S+ was (changed|added)/.test(x)) ?? strong[0];
     if (sig) lines.push(`*Signal* ${esc(oneLine(sig, 200))}`);
     lines.push("*No PR opened.* The cause is outside the code.");
   }

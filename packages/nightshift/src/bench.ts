@@ -480,7 +480,7 @@ const PLAIN_SCHEMA = z.object({
   verdict: z.enum(["fix", "diagnosis", "not_code", "unsure"]),
   title: z.string(),
   rootCause: z.string(),
-  why: z.string(),
+  why: z.string().describe("the root cause as ONE short plain sentence (max 160 chars), without repeating the error message"),
   culpritCommit: z.string().describe("full or short sha of the commit that introduced the problem, or empty"),
   confidence: z.number(),
   patch: z.string().describe("for verdict fix: a unified diff (git format, paths relative to the repo root) that fixes the bug and adds a regression test; otherwise empty"),

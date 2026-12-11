@@ -272,6 +272,8 @@ function unesc(t: string) {
 }
 function Mrkdwn({ text }: { text: string }) {
   // enough of Slack mrkdwn for our own messages: *bold*, `code`, <url|label>
+  // <!date^unix^{time}|fallback>: Slack shows the reader's local time; the demo's reader is on the same clock as the opening (UTC)
+  text = text.replace(/<!date\^(\d+)\^\{time\}\|[^>]*>/g, (_, u) => new Date(Number(u) * 1000).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "UTC" }));
   const parts = text.split(/(\*[^*]+\*|`[^`]+`|<[^>|]+\|[^>]+>)/g).filter(Boolean);
   return (
     <>

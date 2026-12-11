@@ -13,7 +13,7 @@
       "elements": [
         {
           "type": "mrkdwn",
-          "text": "`TypeError` · `GET /checkout` · 03:12 UTC · production"
+          "text": "`TypeError` · `GET /checkout` · <!date^1796958720^{time}|03:12 UTC> · production"
         }
       ]
     },
@@ -21,7 +21,7 @@
       "type": "section",
       "text": {
         "type": "mrkdwn",
-        "text": "*Why* Mismatch between the coupon type value in data/coupons.json (\"percentage\") and the allowed union type in lib/pricing.ts (\"fixed\" | \"percent\"), which meant percent-based discounts for SAVE10 were not…\n*Commit* <https://github.com/FloareDor/nightshift-demo-shop/commit/01a3063|01a3063> marketing: add SAVE10 for the winter sale\n*Proof* The new test fails without the fix and passes with it."
+        "text": "*Why* SAVE10 coupon was misconfigured with an unsupported type so discount returned undefined and formatPrice crashed on it.\n*Commit* <https://github.com/FloareDor/nightshift-demo-shop/commit/01a3063|01a3063> marketing: add SAVE10 for the winter sale\n*Proof* The new test fails without the fix and passes with it."
       }
     },
     {

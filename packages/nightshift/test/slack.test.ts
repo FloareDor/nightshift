@@ -19,7 +19,7 @@ describe("slack message", () => {
     const s = all(m);
     expect(s).toContain("🟢 *Checkout crashes when applying SAVE10 coupon*");
     expect(s).toContain("`GET /checkout`");
-    expect(s).toContain("03:12 UTC");
+    expect(s).toContain("<!date^1796958720^{time}|03:12 UTC>");
     expect(s).toContain("<https://github.com/acme/shop/commit/01a3063aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|01a3063> marketing: add SAVE10");
     expect(s).toContain("fails without the fix and passes with it");
     expect(s).toContain("Review fix PR");
@@ -30,6 +30,14 @@ describe("slack message", () => {
     const m = slackMessage({ event, finding: { ...fix, suggestRevert: true }, repo: "acme/shop" });
     const body = (m.blocks[2] as { text: { text: string } }).text.text;
     expect(body.split("\n")[0]).toMatch(/^↩️ \*Revert <.*\|01a3063> first\.\*/);
+  });
+
+  it("not_code: the env change on the timeline beats a generic auth signal", () => {
+    const m = slackMessage({ event, finding: { ...fix, verdict: "not_code", culpritCommit: undefined }, signals: [
+      "Stripe rejected our credentials (HTTP 401): a key that is wrong, expired or rotated is config, not code.",
+      "Env var STRIPE_SECRET_KEY was changed in Vercel 50 min before the error.",
+    ] });
+    expect(all(m)).toContain("*Signal* Env var STRIPE_SECRET_KEY was changed in Vercel 50 min before the error.");
   });
 
   it("not_code: says so, no PR, no proof line", () => {

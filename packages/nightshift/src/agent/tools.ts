@@ -98,7 +98,7 @@ export function makeTools(cwd: string, state: ToolState, logs?: LogLine[]): Tool
         title: z.string().describe("one line, plain English, e.g. 'checkout crashes when a percent coupon is applied'"),
         summary: z.string().describe("2-4 sentences for a busy engineer reading Slack"),
         rootCause: z.string().describe("the root cause, with specifics (files, values). Goes in the PR and issue."),
-        why: z.string().max(160).describe("the root cause as ONE short plain sentence (max 160 chars) for a Slack glance, e.g. 'SAVE10 was added with type \"percentage\" but the pricing code only handles \"percent\".'"),
+        why: z.string().max(160).describe("the root cause as ONE short plain sentence (max 160 chars) for a Slack glance: what broke and why, in plain words, without repeating the error message, e.g. 'The cache key dropped the locale, so French users got the English page.'"),
         culpritCommit: z.string().optional().describe("sha of the commit that introduced it, if known"),
         evidence: z.array(z.string()).describe("concrete facts you checked: file:line, commit, test output"),
         confidence: z.number().min(0).max(1),
