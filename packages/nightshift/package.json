@@ -1,0 +1,32 @@
+{
+  "name": "nightshift",
+  "version": "0.0.1",
+  "description": "Open source on-call agent for Next.js. Finds the commit that broke prod and opens a fix PR. Runs in your GitHub Actions.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "nightshift": "./dist/cli.js"
+  },
+  "exports": {
+    "./next": {
+      "types": "./dist/next.d.ts",
+      "import": "./dist/next.js"
+    }
+  },
+  "files": ["dist", "templates"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@ai-sdk/anthropic": "3.0.148",
+    "@ai-sdk/openai": "3.0.148",
+    "ai": "6.0.346",
+    "zod": "4.1.12"
+  },
+  "devDependencies": {
+    "@types/node": "22.15.30",
+    "typescript": "5.9.3",
+    "vitest": "3.2.4"
+  }
+}

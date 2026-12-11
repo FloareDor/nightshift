@@ -1,0 +1,65 @@
+/**
+ * Cheap, deterministic prep work done BEFORE the agent starts, so the model spends
+ * its budget reasoning instead of rediscovering basics:
+ *   - change timeline: deploys + commits around the error, which commit was live
+ *   - what changed in the live deploy vs the one before it
+ *   - where the stack frames live in the source (works even when traces are compiled)
+ */
+import { exec } from "../exec.js";
+import type { Deployment } from "../github.js";
+import { parseFrames } from "../fingerprint.js";
+import type { ErrorEvent } from "../types.js";
+
+export interface Context {
+  timeline: string;
+  liveDiffStat: string;
+  frameLocations: string;
+  previousLiveSha?: string;
+}
+
+export async function buildContext(event: ErrorEvent, cwd: string, deployments: Deployment[]): Promise<Context> {
+  const at = Date.parse(event.at);
+
+  const prod = deployments
+    .filter((d) => /prod/i.test(d.environment))
+    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+
+  const liveSha = event.sha ?? prod.find((d) => Date.parse(d.created_at) <= at)?.sha;
+  const liveIdx = prod.findIndex((d) => d.sha === liveSha);
+  const previousLiveSha = liveIdx >= 0 ? prod.slice(liveIdx + 1).find((d) => d.sha !== liveSha)?.sha : undefined;
+
+  const log = await exec(`git log -n 20 --date=iso-strict --pretty=format:'%h|%H|%ad|%an|%s'`, { cwd });
+  const lines: string[] = [];
+  lines.push(`error first seen: ${event.at}`);
+  for (const d of prod.slice(0, 6)) {
+    const mins = Math.round((at - Date.parse(d.created_at)) / 60000);
+    const rel = mins >= 0 ? `${mins} min before the error` : `${-mins} min after the error`;
+    lines.push(`deploy ${d.sha.slice(0, 7)} to ${d.environment} at ${d.created_at} (${rel})${d.sha === liveSha ? "  <- LIVE when the error happened" : ""}`);
+  }
+  lines.push("", "recent commits (newest first):");
+  for (const l of log.out.split("\n").filter(Boolean)) {
+    const [short, full, date, author, subject] = l.split("|");
+    const tag = liveSha && full?.startsWith(liveSha.slice(0, 7)) ? "  <- LIVE" : previousLiveSha && full?.startsWith(previousLiveSha.slice(0, 7)) ? "  <- previous deploy" : "";
+    lines.push(`${short} ${date} ${author}: ${subject}${tag}`);
+  }
+
+  let liveDiffStat = "(unknown: no previous deploy found)";
+  if (liveSha && previousLiveSha) {
+    const r = await exec(`git diff --stat ${previousLiveSha} ${liveSha}`, { cwd, maxOut: 4000 });
+    liveDiffStat = r.code === 0 ? `git diff --stat ${previousLiveSha.slice(0, 7)}..${liveSha.slice(0, 7)}\n${r.out}` : "(diff unavailable)";
+  }
+
+  const fns = [...new Set(parseFrames(event.stack).map((f) => f.fn).filter((f) => /^[A-Za-z_$][\w$]{2,}$/.test(f) && !["Object", "Module", "<anon>"].includes(f)))].slice(0, 5);
+  const locs: string[] = [];
+  for (const fn of fns) {
+    const r = await exec(`rg -n --no-heading -g '!node_modules' -g '!.next' -g '!dist' -e '(function|const|let|var|async function)\\s+${fn}\\b' -e '\\b${fn}\\s*[:=]\\s*(async\\s*)?\\(' . | head -5`, { cwd, maxOut: 1500 });
+    if (r.out.trim()) locs.push(`${fn}:\n${r.out.trim()}`);
+  }
+
+  return {
+    timeline: lines.join("\n"),
+    liveDiffStat,
+    frameLocations: locs.join("\n\n") || "(no frame functions found in source; trace may be minified)",
+    previousLiveSha,
+  };
+}

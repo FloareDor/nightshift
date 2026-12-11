@@ -1,0 +1,9 @@
+{
+  "name": "nightshift-monorepo",
+  "private": true,
+  "scripts": {
+    "build": "pnpm -C packages/nightshift build",
+    "test": "pnpm -C packages/nightshift test"
+  },
+  "packageManager": "pnpm@10.28.0"
+}
