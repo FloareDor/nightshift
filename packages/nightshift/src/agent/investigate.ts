@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { exec } from "../exec.js";
 import { changedFiles, checkFix, FORBIDDEN_PATH, fullDiff, type GateResult } from "../gate.js";
 import { GitHub, type Deployment } from "../github.js";
-import { postSlack } from "../slack.js";
+import { postSlack, slackMessage } from "../slack.js";
 import type { ErrorEvent, Finding } from "../types.js";
 import { buildContext } from "./context.js";
 import { SYSTEM, userPrompt } from "./prompt.js";
@@ -199,7 +199,8 @@ export async function publish(o: PublishOptions): Promise<{ prUrl?: string; find
 
   const report = reportMarkdown(event, finding, gate, prUrl, !!o.regression);
   if (o.issueNumber) await o.github.comment(o.issueNumber, report);
-  await postSlack(o.slackWebhook, slackText(event, finding, prUrl, o.issueUrl, o.regression));
+  const commitSubject = await commitSubjectOf(o.cwd, finding.culpritCommit);
+  await postSlack(o.slackWebhook, slackMessage({ event, finding, repo: o.repo, prUrl, issueUrl: o.issueUrl, regression: o.regression, commitSubject }));
   log(report);
   return { prUrl, finding };
 }
@@ -368,16 +369,9 @@ ${issue ? `Fixes #${issue}` : ""}
 _Opened by nightshift. Please review before merging: passing tests does not guarantee the fix is right._`;
 }
 
-function slackText(e: ErrorEvent, f: Finding, prUrl?: string, issueUrl?: string, regression?: boolean) {
-  const when = new Date(e.at).toISOString().slice(11, 16) + " UTC";
-  return [
-    `${f.verdict === "fix" ? "🟢" : f.verdict === "not_code" ? "⚙️" : "🔴"} *${f.title}*${regression ? " (regression)" : ""}`,
-    `\`${e.name}\` on \`${e.method} ${e.routePath ?? e.path}\` · first seen ${when}${e.sha ? ` · live commit \`${e.sha.slice(0, 7)}\`` : ""}`,
-    f.summary,
-    f.culpritCommit ? `Caused by \`${f.culpritCommit.slice(0, 7)}\`${f.suggestRevert ? " · consider reverting it" : ""}` : "",
-    prUrl ? `✅ Fix PR (regression test fails before, passes after): ${prUrl}` : `${VERDICT_LABEL[f.verdict]} · confidence ${Math.round(f.confidence * 100)}%`,
-    issueUrl ? `Details: ${issueUrl}` : "",
-  ]
-    .filter(Boolean)
-    .join("\n");
+/** Subject of the culprit commit, for the Slack message. The sha comes from the model, so it is checked first. */
+export async function commitSubjectOf(cwd: string, sha?: string): Promise<string | undefined> {
+  if (!sha || !/^[0-9a-f]{7,40}$/.test(sha)) return undefined;
+  const r = await exec(`git log -1 --format=%s ${sha}`, { cwd, env: { ...process.env } });
+  return r.code === 0 ? r.out.trim().split("\n")[0] || undefined : undefined;
 }

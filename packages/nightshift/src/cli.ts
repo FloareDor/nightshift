@@ -5,12 +5,14 @@
  * nightshift investigate --out DIR     (Action job 2) agent + gate, no GitHub credentials
  * nightshift publish --in DIR          (Action job 3) PR + issue comment + Slack, runs no repo code
  * nightshift run --event FILE          all of the above in one process (local runs, --dry-run)
+ * nightshift slack --in DIR [--post]   preview the Slack message for a saved run, or post it
  */
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { analyze, investigate, publish, triage, type Analysis } from "./agent/investigate.js";
+import { analyze, commitSubjectOf, investigate, publish, triage, type Analysis } from "./agent/investigate.js";
+import { postSlack, slackMessage } from "./slack.js";
 import { parseDeployments, readEventFile } from "./event.js";
 import { GitHub } from "./github.js";
 import { resolveModel } from "./model.js";
@@ -23,6 +25,7 @@ Usage:
   nightshift investigate [--out DIR]
   nightshift publish [--in DIR]
   nightshift run [--event FILE] [--dry-run] [--out DIR]
+  nightshift slack [--in DIR] [--event FILE] [--post]   preview (or post) the Slack message for a saved run
 
 Common options:
   --event FILE   event JSON (default: $GITHUB_EVENT_PATH). A GitHub repository_dispatch
@@ -50,6 +53,7 @@ const { values, positionals } = parseArgs({
     "dry-run": { type: "boolean", default: false },
     "max-steps": { type: "string" },
     force: { type: "boolean", default: false },
+    post: { type: "boolean", default: false },
     help: { type: "boolean", short: "h", default: false },
   },
 });
@@ -175,9 +179,34 @@ async function main() {
         mkdirSync(dir, { recursive: true });
         writeFileSync(join(dir, "analysis.json"), JSON.stringify({ ...r.analysis, patch: undefined }, null, 2));
         writeFileSync(join(dir, "fix.patch"), r.analysis.patch);
+        const msg = slackMessage({ event: e, finding: r.finding ?? r.analysis.finding, repo, prUrl: r.prUrl, commitSubject: await commitSubjectOf(cwd, r.analysis.finding.culpritCommit) });
+        writeFileSync(join(dir, "slack.json"), JSON.stringify(msg, null, 2));
         console.log(`wrote ${dir}`);
       }
       console.log(`\n${r.skipped ? "skipped (duplicate)" : `verdict: ${r.finding?.verdict}`} · ${r.steps} steps · ${r.tokens} tokens${r.prUrl ? ` · ${r.prUrl}` : ""}`);
+      return;
+    }
+
+    case "slack": {
+      // Preview the message for a saved run (analysis.json from --out), or send it to NIGHTSHIFT_SLACK_WEBHOOK with --post.
+      const e = event();
+      const dir = resultDir(values.in);
+      const analysis = JSON.parse(readFileSync(join(dir, "analysis.json"), "utf8")) as Analysis;
+      const msg = slackMessage({
+        event: e,
+        finding: analysis.finding,
+        repo: env.GITHUB_REPOSITORY,
+        prUrl: env.NIGHTSHIFT_PR_URL,
+        issueUrl: env.NIGHTSHIFT_ISSUE_URL,
+        commitSubject: await commitSubjectOf(cwd, analysis.finding.culpritCommit),
+      });
+      console.log(JSON.stringify(msg, null, 2));
+      console.log(`\nsee it rendered: https://app.slack.com/block-kit-builder/#${encodeURIComponent(JSON.stringify({ blocks: msg.blocks }))}`);
+      if (values.post) {
+        if (!env.NIGHTSHIFT_SLACK_WEBHOOK) throw new Error("--post needs NIGHTSHIFT_SLACK_WEBHOOK");
+        await postSlack(env.NIGHTSHIFT_SLACK_WEBHOOK, msg);
+        console.log("posted");
+      }
       return;
     }
 

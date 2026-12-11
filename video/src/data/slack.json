@@ -1,0 +1,43 @@
+{
+  "text": "Fix PR ready: Checkout crashes when applying SAVE10 coupon",
+  "blocks": [
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "🟢 *Checkout crashes when applying SAVE10 coupon*"
+      }
+    },
+    {
+      "type": "context",
+      "elements": [
+        {
+          "type": "mrkdwn",
+          "text": "`TypeError` · `GET /checkout` · 03:12 UTC · production"
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*Why* Mismatch between the coupon type value in data/coupons.json (\"percentage\") and the allowed union type in lib/pricing.ts (\"fixed\" | \"percent\"), which meant percent-based discounts for SAVE10 were not…\n*Commit* <https://github.com/FloareDor/nightshift-demo-shop/commit/01a3063|01a3063> marketing: add SAVE10 for the winter sale\n*Proof* The new test fails without the fix and passes with it."
+      }
+    },
+    {
+      "type": "actions",
+      "elements": [
+        {
+          "type": "button",
+          "text": {
+            "type": "plain_text",
+            "text": "Review fix PR"
+          },
+          "url": "https://github.com/FloareDor/nightshift-demo-shop/pull/1",
+          "style": "primary"
+        }
+      ]
+    }
+  ],
+  "unfurl_links": false
+}

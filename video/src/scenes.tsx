@@ -9,6 +9,7 @@ import React from "react";
 import { AbsoluteFill, interpolate, useCurrentFrame } from "remotion";
 import analysis from "./data/analysis.json";
 import event from "./data/demo-event.json";
+import slack from "./data/slack.json";
 import { CUT, local, BEAT } from "./beats";
 import { Card, Caret, Line, MONO, Note, Owl, Push, SANS, T, typed, useAt, useEyes, useRise, Wordmark } from "./ui";
 
@@ -289,6 +290,79 @@ export function OpensPR() {
         </div>
       </Card>
       <div style={{ fontFamily: SANS, fontSize: 26, color: T.dim, ...sub }}>Root cause, culprit commit and proof in the description.</div>
+    </AbsoluteFill>
+  );
+}
+
+/* 7b ─ The Slack message, rendered from slack.json (output of nightshift's slackMessage() for the real run) */
+function unesc(t: string) {
+  return t.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+}
+function Mrkdwn({ text }: { text: string }) {
+  // enough of Slack mrkdwn for our own messages: *bold*, `code`, <url|label>
+  const parts = text.split(/(\*[^*]+\*|`[^`]+`|<[^>|]+\|[^>]+>)/g).filter(Boolean);
+  return (
+    <>
+      {parts.map((p, i) =>
+        p.startsWith("*") ? (
+          <b key={i} style={{ fontWeight: 600, color: T.paper }}>{unesc(p.slice(1, -1))}</b>
+        ) : p.startsWith("`") ? (
+          <span key={i} style={{ fontFamily: MONO, fontSize: "0.86em", color: T.paper, background: T.ink, border: `1px solid ${T.line}`, borderRadius: 6, padding: "1px 7px" }}>{unesc(p.slice(1, -1))}</span>
+        ) : p.startsWith("<") ? (
+          <span key={i} style={{ fontFamily: MONO, fontSize: "0.9em", color: T.amber }}>{unesc(p.slice(p.indexOf("|") + 1, -1))}</span>
+        ) : (
+          <span key={i}>{unesc(p)}</span>
+        ),
+      )}
+    </>
+  );
+}
+type Block = { type: string; text?: { text: string }; elements?: Array<{ text: string | { text: string } }> };
+export function Slack() {
+  const blocks = slack.blocks as Block[];
+  const head = blocks.find((b) => b.type === "section")!.text!.text;
+  const ctx = blocks.find((b) => b.type === "context")!.elements!.map((e) => e.text as string).join(" ");
+  const body = blocks.filter((b) => b.type === "section")[1].text!.text.split("\n");
+  const buttons = (blocks.find((b) => b.type === "actions")?.elements ?? []).map((e) => (e.text as { text: string }).text);
+  const card = useRise(local(CUT.slack, 67));
+  return (
+    <AbsoluteFill style={{ ...center, gap: 56 }}>
+      <Line size={72}>Then it tells you in Slack.</Line>
+      <Card label="#oncall" style={{ width: 1240, ...card }}>
+        <div style={{ display: "flex", gap: 22, padding: "26px 30px 30px" }}>
+          <div style={{ width: 56, height: 56, borderRadius: 12, background: T.ink, border: `1px solid ${T.line}`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+            <Owl size={44} />
+          </div>
+          <div style={{ fontFamily: SANS, fontSize: 25, lineHeight: 1.5, color: T.dim, flex: 1 }}>
+            <div style={{ marginBottom: 6 }}>
+              <b style={{ fontWeight: 600, color: T.paper }}>nightshift</b>
+              <span style={{ fontSize: 19, color: T.faint, marginLeft: 12 }}>3:16 AM</span>
+            </div>
+            <div style={{ fontSize: 28, color: T.paper }}><Mrkdwn text={head} /></div>
+            <div style={{ fontSize: 19, marginTop: 6 }}><Mrkdwn text={ctx} /></div>
+            {body.map((l, i) => (
+              <div key={i} style={{ marginTop: 12, ...useRise(local(CUT.slack, 68) + i * 6) }}><Mrkdwn text={l} /></div>
+            ))}
+            <div style={{ display: "flex", gap: 12, marginTop: 22, ...useRise(local(CUT.slack, 70)) }}>
+              {buttons.map((b, i) => (
+                <div key={b} style={{ fontFamily: SANS, fontWeight: 600, fontSize: 21, padding: "9px 20px", borderRadius: 8, color: i === 0 ? T.ink : T.paper, background: i === 0 ? T.green : "transparent", border: `1px solid ${i === 0 ? T.green : T.line}` }}>{b}</div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </Card>
+    </AbsoluteFill>
+  );
+}
+
+/* 7c ─ what it's for */
+export function Customers() {
+  return (
+    <AbsoluteFill style={{ ...center, gap: 22 }}>
+      <Line size={72}>A tested fix is waiting</Line>
+      <Line size={72} delay={local(CUT.customers, 76) - 4} color={T.dim}>
+        before your customers notice.
+      </Line>
     </AbsoluteFill>
   );
 }

@@ -28,6 +28,8 @@ export interface Finding {
   title: string;
   summary: string;
   rootCause: string;
+  /** One short sentence for Slack. Optional so older saved runs still load. */
+  why?: string;
   culpritCommit?: string;
   evidence: string[];
   confidence: number;

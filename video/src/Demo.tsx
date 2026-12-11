@@ -3,8 +3,8 @@ import { Audio, interpolate, staticFile } from "remotion";
 import { linearTiming, TransitionSeries } from "@remotion/transitions";
 import { fade } from "@remotion/transitions/fade";
 import { Stage } from "./ui";
-import { at, CUT, sceneStart } from "./beats";
-import { Awake, Clock, Cta, Down, NotCode, NotWhere, OpensPR, Proves, Reads, Yours } from "./scenes";
+import { at, CUT, HOLD, sceneStart } from "./beats";
+import { Awake, Clock, Cta, Down, NotCode, NotWhere, OpensPR, Proves, Reads, Yours, Slack, Customers } from "./scenes";
 
 const XFADE = 10;
 // [scene, beat its cut lands on]
@@ -16,11 +16,13 @@ const SCENES: Array<[React.FC, number]> = [
   [NotWhere, CUT.notWhere],
   [Proves, CUT.proves],
   [OpensPR, CUT.opensPR],
+  [Slack, CUT.slack],
+  [Customers, CUT.customers],
   [NotCode, CUT.notCode],
   [Yours, CUT.yours],
   [Cta, CUT.cta],
 ];
-export const TOTAL = at(CUT.end);
+export const TOTAL = at(CUT.end) + HOLD;
 
 // TransitionSeries overlaps each transition, so a scene's duration is the gap to the next start plus the fade.
 const durations = SCENES.map(([, b], i) => {

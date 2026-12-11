@@ -98,6 +98,7 @@ const finish = (verdict: string, confidence = 0.9) => ({
     title: "checkout crashes when a percent coupon is applied",
     summary: "discounted() has no return for percent coupons, so formatPrice gets undefined.",
     rootCause: "missing return in the percent branch of discounted()",
+    why: "discounted() forgets to return in the percent branch.",
     evidence: ["src/price.mjs:4"],
     confidence,
   },
