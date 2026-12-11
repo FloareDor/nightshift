@@ -5,6 +5,7 @@
 #   2. marketing: add SAVE10 for the winter sale  <- culprit: "type": "percentage" (code expects "percent")
 #   3. checkout: friendlier heading             <- live HEAD, unrelated
 #
+# Env NIGHTSHIFT_DEP=github:FloareDor/nightshift#release makes a repo you can push and run in Actions.
 # Then:  cd <dir> && ANTHROPIC_API_KEY=... npx nightshift run --event <this dir>/demo-event.json --dry-run
 set -euo pipefail
 
@@ -19,15 +20,18 @@ mkdir -p "$target"
 (cd "$here" && tar --exclude=node_modules --exclude=.next --exclude=scripts --exclude=next-env.d.ts -cf - .) | (cd "$target" && tar xf -)
 cd "$target"
 
-# outside the monorepo "workspace:*" means nothing: point at the local package
-PKG="$pkg" node -e '
+# outside the monorepo "workspace:*" means nothing: point at the local package, or at
+# NIGHTSHIFT_DEP (e.g. github:FloareDor/nightshift#release) for a repo you will push to GitHub
+DEP="${NIGHTSHIFT_DEP:-file:$pkg}" node -e '
   const fs = require("fs");
   const p = JSON.parse(fs.readFileSync("package.json", "utf8"));
-  p.dependencies.nightshift = "file:" + process.env.PKG;
+  p.dependencies.nightshift = process.env.DEP;
   fs.writeFileSync("package.json", JSON.stringify(p, null, 2) + "\n");
 '
 
 commit() { git -c user.name="$1" -c user.email="$2" commit -q -m "$3" --date "$4"; }
+
+mkdir -p .github/workflows && cp "$pkg/templates/nightshift.yml" .github/workflows/nightshift.yml
 
 git init -q -b main
 cp data/coupons.json /tmp/nightshift-coupons.$$
