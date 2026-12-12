@@ -1,6 +1,6 @@
 {
   "name": "nightshift-oncall",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "Open source on-call agent for Next.js. Finds the commit that broke prod and opens a fix PR. Runs in your GitHub Actions.",
   "license": "MIT",
   "type": "module",
