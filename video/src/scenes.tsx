@@ -116,7 +116,7 @@ export function Awake() {
           <OwlSketch size={230} open={eyes} look={look} seed={25} />
         </div>
         <div style={{ opacity: tag, ...word }}>
-          nightshift wakes up.
+          nightshift takes a look.
         </div>
       </div>
     </AbsoluteFill>
@@ -232,17 +232,13 @@ export function Reads() {
 export function NotWhere() {
   const a = useRise(local(CUT.notWhere, 1));
   const b = useRise(local(CUT.notWhere, 2));
-  const label = useAt(local(CUT.notWhere, 4), 10);
   return (
     <AbsoluteFill style={{ ...center, gap: 90, paddingBottom: 140 }}>
-      <Line size={72}>
-        The bug isn't where it crashed.
-      </Line>
+      <Line size={64}>It traces the crash back to the commit that caused it.</Line>
       <div style={{ position: "relative", display: "flex", gap: 60, alignItems: "stretch" }}>
         <Sketch w={1380} h={10} style={{ position: "absolute", left: 0, top: "100%" }}>
           <Arrow pts={[[250, 18], [470, 130], [800, 128], [1010, 24]]} at={local(CUT.notWhere, 3)} dur={12} />
         </Sketch>
-        <div style={{ position: "absolute", left: 540, top: "calc(100% + 140px)", fontFamily: HAND, fontWeight: 600, fontSize: 46, color: T.amber, opacity: label, transform: "rotate(-2deg)" }}>not here… the real cause is here</div>
         <Card label="crashed in" tilt={-1.2} style={{ width: 520, ...a }}>
           <div style={{ padding: "26px 30px", fontFamily: MONO, fontSize: 26, color: T.dim }}>
             lib/money.ts
@@ -283,7 +279,7 @@ export function Proves() {
   const nod = f > n0 ? Math.sin((f - n0) / 3) * 9 * Math.exp(-(f - n0) / 14) : 0;
   return (
     <AbsoluteFill style={{ ...center, gap: 64 }}>
-      <Line size={72}>A failing test first. Then the fix.</Line>
+      <Line size={60}>It writes a test that fails, then a fix that makes it pass.</Line>
       <div style={{ display: "flex", gap: 28 }}>
         <Card label="without the fix" tone={T.red} tilt={-0.8} style={{ width: 640, ...a }}>
           <ProofBody lines={proof("without")} head="FAIL" color={T.red} mark={<Tick cross color={T.red} size={64} at={local(CUT.proves, 2)} />} />
@@ -293,7 +289,7 @@ export function Proves() {
         </Card>
       </div>
       <div style={{ fontFamily: HAND, fontWeight: 600, fontSize: 46, color: CHALK, ...c }}>
-        nightshift runs both itself.
+        nightshift runs the test both ways before opening a PR.
       </div>
       <div style={{ position: "absolute", left: 110, bottom: 40, transform: `rotate(${nod}deg)`, transformOrigin: "50% 90%", opacity: owl }}>
         <OwlSketch size={120} look={0.6} seed={29} />
@@ -419,7 +415,7 @@ export function Ships() {
   const blink = f > b1 && f < b1 + 5 ? 0.1 : f > b1 + 30 && f < b1 + 35 ? 0.1 : 1;
   return (
     <AbsoluteFill style={{ ...center, gap: 36, paddingBottom: 60 }}>
-      <Line size={64}>Opens a PR. Tells you in Slack.</Line>
+      <Line size={64}>Then it opens a PR and posts in Slack.</Line>
       <div style={{ position: "relative", width: 1640, height: 760 }}>
         <div style={{ position: "absolute", top: 0, left: 0, right: 0, display: "flex", justifyContent: "center", ...pr }}>
           <Card tilt={-0.5} style={{ width: 1280, opacity: 1 - back * 0.6, transform: `scale(${1 - back * 0.12})`, transformOrigin: "top center" }}>
@@ -466,8 +462,8 @@ export function NotCode() {
         <div style={{ transform: `translateY(${bob}px)`, marginRight: 18 }}>
           <OwlSketch size={110} arms={arms} look={0.4} seed={35} />
         </div>
-        <Line size={68}>Not a code bug?</Line>
-        <Line size={68} delay={10} color={T.dim}>It says so. No PR.</Line>
+        <Line size={56}>If it isn't a code bug,</Line>
+        <Line size={56} delay={10} color={T.dim}>it says so and doesn't open a PR.</Line>
       </div>
       <SlackCard msg={notCode} scale={1.6} start={local(CUT.notCode, 1)} width={1640} time="3:14 AM" tilt={-0.4} hi={{ text: "50 min before the error", at: local(CUT.notCode, 7) }} />
       <Note>{REAL}</Note>
@@ -488,7 +484,7 @@ export function Yours() {
   const tuck = useAt(local(CUT.yours, 4), 12);
   return (
     <AbsoluteFill style={{ ...center, gap: 50 }}>
-      <Line size={72}>A simple agent. Five tools.</Line>
+      <Line size={68}>It's a small agent: one loop and five tools.</Line>
       <div style={{ position: "relative", ...card }}>
       <div style={{ position: "absolute", right: -56, top: -78, zIndex: 0, transform: `rotate(16deg) translateY(${(1 - tuck) * 70}px)` }}>
         <OwlSketch size={120} look={-0.7} lookY={0.5} seed={37} />
@@ -528,7 +524,7 @@ export function Cta() {
         <OwlSketch size={130} draw={outline} fill={fill} open={open} seed={39} />
         <Wordmark size={110} />
       </div>
-      <div style={{ fontFamily: HAND, fontWeight: 600, fontSize: 48, color: T.dim, marginTop: 22, ...r1 }}>An open-source on-call agent for Next.js.</div>
+      <div style={{ fontFamily: HAND, fontWeight: 600, fontSize: 48, color: T.dim, marginTop: 22, ...r1 }}>A small open-source tool for Next.js. It's early, and feedback is welcome.</div>
       <div style={{ marginTop: 52, fontFamily: MONO, fontSize: 38, color: T.paper, border: `1px solid ${T.line}`, background: T.surface, borderRadius: 12, padding: "20px 34px", minWidth: 500, ...r2 }}>
         <span style={{ color: T.faint }}>$ </span>
         {typed("npx nightshift-oncall init", f, 14, 1)}
