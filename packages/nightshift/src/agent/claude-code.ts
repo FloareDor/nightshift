@@ -223,8 +223,9 @@ export async function runClaudeCode(o: RunClaudeCodeOptions): Promise<StreamSumm
   if (buf.trim()) reader.line(buf);
   const s = reader.summary();
   if (timedOut) s.error = `Claude Code timed out${s.error ? `; ${s.error}` : ""}`;
-  else if (code !== 0 && !s.finding) s.error = `${s.error ?? "Claude Code failed"} (exit ${code}): ${stderr.trim().slice(-500)}`;
+  else if (code !== 0 && !s.finding) s.error = `${s.error ?? "Claude Code failed"} (exit ${code})${stderr.trim() ? `: ${stderr.trim().slice(-500)}` : ""}`;
   if (s.error && /bubblewrap|socat|sandbox/i.test(s.error)) s.error += ". Install bubblewrap and socat (the nightshift workflow does this for you).";
+  if (s.error && /credit balance/i.test(s.error)) s.error += ". The token is billed as API usage with no credits left. If you meant to use your Claude plan, run `claude setup-token` while logged in with your Pro or Max account (not an Anthropic Console account), or add credits to the API account.";
   if (s.error && !s.finding && !hasCredential && /auth|log ?in|api key|credential|401/i.test(s.error)) s.error += ". Set CLAUDE_CODE_OAUTH_TOKEN (from `claude setup-token`) or ANTHROPIC_API_KEY.";
   if (s.error) log(`claude-code: ${s.error}`);
   return s;

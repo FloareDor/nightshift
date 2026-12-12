@@ -10,7 +10,7 @@ import { delimiter, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { analyze } from "../src/agent/investigate.js";
 import { CC_DENY, claudeArgs, claudeEnv, findingSchema, StreamReader } from "../src/agent/claude-code.js";
-import { defaultSpec, resolveEngine, resolveModel } from "../src/model.js";
+import { defaultSpec, missingKey, resolveEngine, resolveModel } from "../src/model.js";
 import { providerForKey } from "../src/init.js";
 import { parseEvent } from "../src/event.js";
 
@@ -216,5 +216,16 @@ describe("picking the engine", () => {
   it("init recognizes a setup-token token", () => {
     expect(providerForKey("sk-ant-oat01-" + "x".repeat(20))).toBe("claude-code");
     expect(providerForKey("sk-ant-api03-" + "x".repeat(20))).toBe("anthropic");
+  });
+});
+
+describe("missing model key", () => {
+  it("names the secret to add, or the Claude plan option", () => {
+    expect(missingKey({})).toMatch(/No model key is set.*CLAUDE_CODE_OAUTH_TOKEN/);
+    expect(missingKey({ NIGHTSHIFT_MODEL: "openai:gpt-5.1" })).toMatch(/OPENAI_API_KEY/);
+    expect(missingKey({ NIGHTSHIFT_MODEL: "openai:gpt-5.1", ANTHROPIC_API_KEY: "k" })).toMatch(/"openai:gpt-5.1" but OPENAI_API_KEY is not set/);
+    expect(missingKey({ ANTHROPIC_API_KEY: "k" })).toBeUndefined();
+    expect(missingKey({ CLAUDE_CODE_OAUTH_TOKEN: "t" })).toBeUndefined();
+    expect(missingKey({ AI_GATEWAY_API_KEY: "k" })).toBeUndefined();
   });
 });
