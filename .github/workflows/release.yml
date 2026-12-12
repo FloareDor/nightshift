@@ -22,6 +22,9 @@ jobs:
           registry-url: https://registry.npmjs.org
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
+      # build before publishing: npm checks the bin file exists before running prepack, and drops the CLI if it doesn't
+      - run: pnpm --filter nightshift-oncall build
+      - run: test -f packages/nightshift/dist/cli.js
       - name: Version matches the tag
         run: test "v$(node -p 'require("./packages/nightshift/package.json").version')" = "$GITHUB_REF_NAME"
       # npm 12 has `npm stage`: a token limited to staging can't publish a new package directly
