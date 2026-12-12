@@ -12,7 +12,7 @@ export const { fontFamily: MONO } = loadMono("normal", { weights: ["400", "500"]
 
 import { T } from "./theme";
 export { T };
-import { CHALK, HAND, Paper, Tape } from "./sketch";
+import { CHALK, HAND, Paper } from "./sketch";
 
 
 const out = Easing.bezier(0.16, 1, 0.3, 1);
@@ -82,13 +82,11 @@ export function Wordmark({ size = 96 }: { size?: number }) {
 }
 
 /** A plain product surface. No traffic lights, no glow. */
-export function Card({ label, children, style, tone, tilt = 0, tape = true }: { label?: string; children: React.ReactNode; style?: React.CSSProperties; tone?: string; tilt?: number; tape?: boolean }) {
-  // real output, taped into the sketchbook: crisp inside, a slight tilt, tape on two corners
+export function Card({ label, children, style, tone }: { label?: string; children: React.ReactNode; style?: React.CSSProperties; tone?: string }) {
+  // real output, shown straight and crisp
   const { transform, ...rest } = style ?? {};
   return (
-    <div style={{ position: "relative", transform: `${transform ?? ""} rotate(${tilt}deg)`, ...rest }}>
-      {tape ? <Tape w={130} rot={-14} style={{ left: -34, top: -12 }} /> : null}
-      {tape ? <Tape w={130} rot={12} style={{ right: -34, top: -10 }} /> : null}
+    <div style={{ position: "relative", transform: transform ?? undefined, ...rest }}>
       <Inner label={label} tone={tone}>{children}</Inner>
     </div>
   );

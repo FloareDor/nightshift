@@ -74,7 +74,7 @@ export function Down() {
         <OwlSketch size={150} open={0} seed={23} />
         <div style={{ position: "absolute", left: 120, top: -70 }}><Zzz size={24} /></div>
       </div>
-      <Card tilt={-0.6 + shake} style={{ width: 1180, marginTop: 64, ...card }}>
+      <Card style={{ width: 1180, marginTop: 64, ...card, transform: `${card.transform ?? ""} translateX(${shake * 4}px)` }}>
         <div style={{ padding: "18px 22px", borderBottom: `1px solid ${T.line}`, fontFamily: MONO, fontSize: 22, color: T.paper }}>
           <span style={{ color: T.faint }}>https://</span>
           {typed(url, f, 18, 2.2)}
@@ -175,7 +175,7 @@ export function Reads() {
         <div style={{ position: "absolute", right: 70, top: -82, zIndex: 0, transform: `translateY(${(1 - peek) * 70}px)`, opacity: peek }}>
           <OwlSketch size={120} look={Math.sin(f / 7) * 0.9} lookY={0.8} seed={27} />
         </div>
-        <Card label="nightshift" tilt={-0.4} style={{ flex: 1, zIndex: 1 }}>
+        <Card label="nightshift" style={{ flex: 1, zIndex: 1 }}>
           <div style={{ padding: "18px 26px" }}>
             <div style={{ height: H * visible, overflow: "hidden" }}>
               <div style={{ transform: `translateY(${-scroll}px)` }}>
@@ -196,7 +196,7 @@ export function Reads() {
           </div>
         </Card>
         </div>
-        <Card label="git log" tilt={0.7} style={{ flex: 1, alignSelf: "flex-start", ...b }}>
+        <Card label="git log" style={{ flex: 1, alignSelf: "flex-start", ...b }}>
           <div style={{ padding: "14px 18px" }}>
             {[
               ["6f42c3a", "checkout: friendlier heading", "live"],
@@ -239,13 +239,13 @@ export function NotWhere() {
         <Sketch w={1380} h={10} style={{ position: "absolute", left: 0, top: "100%" }}>
           <Arrow pts={[[250, 18], [470, 130], [800, 128], [1010, 24]]} at={local(CUT.notWhere, 3)} dur={12} />
         </Sketch>
-        <Card label="crashed in" tilt={-1.2} style={{ width: 520, ...a }}>
+        <Card label="crashed in" style={{ width: 520, ...a }}>
           <div style={{ padding: "26px 30px", fontFamily: MONO, fontSize: 26, color: T.dim }}>
             lib/money.ts
             <div style={{ color: T.paper, marginTop: 10 }}>amount.toFixed(2)</div>
           </div>
         </Card>
-        <Card label="caused by 01a3063" tone={T.amber} tilt={0.8} style={{ width: 800, ...b }}>
+        <Card label="caused by 01a3063" tone={T.amber} style={{ width: 800, ...b }}>
           <div style={{ padding: "26px 30px", fontFamily: MONO, fontSize: 26, color: T.dim }}>
             data/coupons.json
             <div style={{ color: T.paper, marginTop: 10 }}>
@@ -281,10 +281,10 @@ export function Proves() {
     <AbsoluteFill style={{ ...center, gap: 64 }}>
       <Line size={60}>It reproduces the bug in a failing test, then writes the fix.</Line>
       <div style={{ display: "flex", gap: 28 }}>
-        <Card label="without the fix" tone={T.red} tilt={-0.8} style={{ width: 640, ...a }}>
+        <Card label="without the fix" tone={T.red} style={{ width: 640, ...a }}>
           <ProofBody lines={proof("without")} head="FAIL" color={T.red} mark={<Tick cross color={T.red} size={64} at={local(CUT.proves, 2)} />} />
         </Card>
-        <Card label="with the fix" tone={T.green} tilt={0.6} style={{ width: 640, ...b }}>
+        <Card label="with the fix" tone={T.green} style={{ width: 640, ...b }}>
           <ProofBody lines={proof("with")} head="PASS" color={T.green} mark={<Tick color={T.green} size={70} at={local(CUT.proves, 4)} />} />
         </Card>
       </div>
@@ -363,7 +363,7 @@ type Block = { type: string; text?: { text: string }; elements?: Array<{ text: s
 type Msg = { blocks: unknown[] };
 
 /** A Slack message as Slack would show it, sized by `scale` (1 = 20px body). Lines rise from `start`. */
-function SlackCard({ msg, scale, start, width, time, hi, tilt = 0 }: { msg: Msg; scale: number; start: number; width: number; time: string; hi?: Hi; tilt?: number }) {
+function SlackCard({ msg, scale, start, width, time, hi }: { msg: Msg; scale: number; start: number; width: number; time: string; hi?: Hi }) {
   const blocks = msg.blocks as Block[];
   const sections = blocks.filter((b) => b.type === "section");
   const head = sections[0].text!.text;
@@ -373,7 +373,7 @@ function SlackCard({ msg, scale, start, width, time, hi, tilt = 0 }: { msg: Msg;
   const card = useRise(start);
   const px = (n: number) => n * scale;
   return (
-    <Card label="#oncall" tilt={tilt} style={{ width, ...card }}>
+    <Card label="#oncall" style={{ width, ...card }}>
       <div style={{ display: "flex", gap: px(18), padding: `${px(20)}px ${px(24)}px ${px(26)}px` }}>
         <div style={{ width: px(48), height: px(48), borderRadius: px(10), background: T.ink, border: `1px solid ${T.line}`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
           <Owl size={px(38)} />
@@ -418,7 +418,7 @@ export function Ships() {
       <Line size={64}>Then it opens a PR and posts in Slack.</Line>
       <div style={{ position: "relative", width: 1640, height: 760 }}>
         <div style={{ position: "absolute", top: 0, left: 0, right: 0, display: "flex", justifyContent: "center", ...pr }}>
-          <Card tilt={-0.5} style={{ width: 1280, opacity: 1 - back * 0.6, transform: `scale(${1 - back * 0.12})`, transformOrigin: "top center" }}>
+          <Card style={{ width: 1280, opacity: 1 - back * 0.6, transform: `scale(${1 - back * 0.12})`, transformOrigin: "top center" }}>
             <div style={{ padding: "24px 32px", borderBottom: `1px solid ${T.line}`, display: "flex", alignItems: "center", gap: 16 }}>
               <span style={{ width: 16, height: 16, borderRadius: 8, background: T.green, flexShrink: 0 }} />
               <span style={{ fontFamily: SANS, fontWeight: 600, fontSize: 34, color: T.paper, whiteSpace: "nowrap" }}>fix: {analysis.finding.title}</span>
@@ -442,7 +442,7 @@ export function Ships() {
           <div style={{ position: "absolute", right: 150, top: -84, zIndex: -1, transform: `translateY(${(1 - peek) * 80}px)` }}>
             <OwlSketch size={120} open={blink} look={-0.5} lookY={0.6} seed={33} />
           </div>
-          <SlackCard msg={slack} scale={1.5} start={slackIn} width={1640} time="3:16 AM" tilt={0.4} />
+          <SlackCard msg={slack} scale={1.5} start={slackIn} width={1640} time="3:16 AM" />
         </div>
       </div>
       <Note>{REAL}</Note>
@@ -465,7 +465,7 @@ export function NotCode() {
         <Line size={56}>If it isn't a code bug,</Line>
         <Line size={56} delay={10} color={T.dim}>it says so and doesn't open a PR.</Line>
       </div>
-      <SlackCard msg={notCode} scale={1.6} start={local(CUT.notCode, 1)} width={1640} time="3:14 AM" tilt={-0.4} hi={{ text: "50 min before the error", at: local(CUT.notCode, 7) }} />
+      <SlackCard msg={notCode} scale={1.6} start={local(CUT.notCode, 1)} width={1640} time="3:14 AM" hi={{ text: "50 min before the error", at: local(CUT.notCode, 7) }} />
       <Note>{REAL}</Note>
     </AbsoluteFill>
   );
@@ -489,7 +489,7 @@ export function Yours() {
       <div style={{ position: "absolute", right: -56, top: -78, zIndex: 0, transform: `rotate(16deg) translateY(${(1 - tuck) * 70}px)` }}>
         <OwlSketch size={120} look={-0.7} lookY={0.5} seed={37} />
       </div>
-      <Card label="nightshift/src/agent/tools.ts" tilt={0.5} style={{ width: 1200, zIndex: 1 }}>
+      <Card label="nightshift/src/agent/tools.ts" style={{ width: 1200, zIndex: 1 }}>
         <div style={{ padding: "14px 30px 20px" }}>
           {TOOLS.map(([name, what], i) => (
             <div key={name} style={{ display: "flex", fontFamily: MONO, fontSize: 26, lineHeight: "52px", ...useRise(local(CUT.yours, 1.5 + i * 0.6)) }}>
