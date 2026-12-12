@@ -279,7 +279,7 @@ export function Proves() {
   const nod = f > n0 ? Math.sin((f - n0) / 3) * 9 * Math.exp(-(f - n0) / 14) : 0;
   return (
     <AbsoluteFill style={{ ...center, gap: 64 }}>
-      <Line size={60}>It writes a test that fails, then a fix that makes it pass.</Line>
+      <Line size={60}>It reproduces the bug in a failing test, then writes the fix.</Line>
       <div style={{ display: "flex", gap: 28 }}>
         <Card label="without the fix" tone={T.red} tilt={-0.8} style={{ width: 640, ...a }}>
           <ProofBody lines={proof("without")} head="FAIL" color={T.red} mark={<Tick cross color={T.red} size={64} at={local(CUT.proves, 2)} />} />
@@ -484,7 +484,7 @@ export function Yours() {
   const tuck = useAt(local(CUT.yours, 4), 12);
   return (
     <AbsoluteFill style={{ ...center, gap: 50 }}>
-      <Line size={68}>It's a small agent: one loop and five tools.</Line>
+      <Line size={68}>A small, extendable agent: one loop and five tools.</Line>
       <div style={{ position: "relative", ...card }}>
       <div style={{ position: "absolute", right: -56, top: -78, zIndex: 0, transform: `rotate(16deg) translateY(${(1 - tuck) * 70}px)` }}>
         <OwlSketch size={120} look={-0.7} lookY={0.5} seed={37} />
@@ -524,7 +524,7 @@ export function Cta() {
         <OwlSketch size={130} draw={outline} fill={fill} open={open} seed={39} />
         <Wordmark size={110} />
       </div>
-      <div style={{ fontFamily: HAND, fontWeight: 600, fontSize: 48, color: T.dim, marginTop: 22, ...r1 }}>A small open-source tool for Next.js. It's early, and feedback is welcome.</div>
+      <div style={{ fontFamily: HAND, fontWeight: 600, fontSize: 48, color: T.dim, marginTop: 22, ...r1 }}>An open-source on-call agent for Next.js.</div>
       <div style={{ marginTop: 52, fontFamily: MONO, fontSize: 38, color: T.paper, border: `1px solid ${T.line}`, background: T.surface, borderRadius: 12, padding: "20px 34px", minWidth: 500, ...r2 }}>
         <span style={{ color: T.faint }}>$ </span>
         {typed("npx nightshift-oncall init", f, 14, 1)}
