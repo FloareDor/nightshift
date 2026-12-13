@@ -2,8 +2,7 @@ import type { ErrorEvent, Finding } from "./types.js";
 import { shouldSuggestRevert, type RevertInfo } from "./revert.js";
 
 /**
- * The Slack message is the part most people see, so it reads in one glance:
- * what broke, why, which commit, and the PR (or why there isn't one).
+ * The Slack message: what broke, why, which commit, and the PR (or why there isn't one).
  */
 export interface SlackInput {
   event: ErrorEvent;
