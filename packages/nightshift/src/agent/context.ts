@@ -15,6 +15,8 @@ import { asDeployments, type VercelContext } from "../vercel.js";
 import { detectTestCommand } from "../gate.js";
 
 export interface Context {
+  /** Lessons from .nightshift/lessons.md that match this error's route or files (prompt text). */
+  lessons?: string;
   /** Set when this error was fixed before and came back: the issue number. */
   regressionOf?: number;
   timeline: string;

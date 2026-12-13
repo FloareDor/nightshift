@@ -15,6 +15,7 @@ import type { VercelContext } from "../vercel.js";
 import { checkRevert, shouldSuggestRevert, type RevertInfo } from "../revert.js";
 import { makeTools, type ToolState } from "./tools.js";
 import { adaptSystem, isClaudeCode, runClaudeCode, type ClaudeCodeEngine } from "./claude-code.js";
+import { loadLessons } from "../learn.js";
 
 export interface TriageResult {
   /** Set when an open issue already covers this error group. */
@@ -97,6 +98,8 @@ export async function analyze(o: AnalyzeOptions): Promise<Analysis> {
   // Prep work: timeline, live diff, where the frames live.
   const ctx = await buildContext(event, cwd, o.deployments ?? [], { sourceMaps: o.sourceMaps ?? process.env.NIGHTSHIFT_SOURCEMAPS !== "0", vercel: o.vercel });
   ctx.regressionOf = o.regressionOf;
+  ctx.lessons = loadLessons(cwd, event.routePath ?? event.path, `${event.stack}\n${ctx.mappedTrace}\n${ctx.frameLocations}`);
+  if (ctx.lessons) log(`lessons: ${ctx.lessons.split("\n- ").length} matching`);
   for (const n of ctx.notes) log(n);
   const base = (await exec("git rev-parse HEAD", { cwd })).out.trim();
 

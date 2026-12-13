@@ -147,7 +147,7 @@ export class StreamReader {
 }
 
 /** `claude` from PATH, else the npm package. */
-function claudeCommand(env: NodeJS.ProcessEnv): [string, string[]] {
+export function claudeCommand(env: NodeJS.ProcessEnv): [string, string[]] {
   const onPath = (env.PATH ?? "").split(delimiter).some((d) => d && existsSync(join(d, "claude")));
   return onPath ? ["claude", []] : ["npx", ["--yes", "@anthropic-ai/claude-code@2"]];
 }

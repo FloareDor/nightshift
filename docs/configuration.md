@@ -38,6 +38,7 @@ nightshift init [--yes] [--app DIR]           set up this repo
 nightshift run --event FILE [--dry-run]       run everything locally
 nightshift triage | investigate | publish     the three workflow jobs
 nightshift slack --in DIR [--post]            preview the Slack message for a saved run
+nightshift learn [--pr N | --issue N]         draft a lesson from a closed nightshift PR or issue
 nightshift bench capture | run | report       the incident benchmark (examples/shop/bench)
 ```
 

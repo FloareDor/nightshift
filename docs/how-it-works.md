@@ -38,6 +38,20 @@ Before the agent starts, nightshift collects hints that the cause is outside the
 
 If one of these explains the error, the verdict is `not_code`. The Slack message names the service or setting, and no PR is opened.
 
+## Lessons
+
+nightshift learns from the incidents in your repo, and keeps what it learns in the repo.
+
+When a nightshift fix PR or issue is closed, the `learn` job checks whether there's something to learn:
+
+- the fix was closed without merging
+- someone edited the fix before merging it
+- someone with write access commented on the PR or issue
+
+If none of these happened (e.g. the fix was merged as is), it does nothing. Otherwise one model call, with no tools, turns the incident into a lesson of a few sentences, e.g. "On /checkout, crashes in `formatPrice` come from bad coupon data in `data/coupons.json`; fix the data, don't guard the formatter." A second job adds it to `.nightshift/lessons.md` through a standing PR. Merging that PR approves the lessons; edit or delete them first if they're wrong.
+
+Investigations read only the lessons that match the new error's route or a file in its stack, at most 5. Comments from people without write access are ignored, since they would end up in the prompt.
+
 ## Other details
 
 - **Source maps.** Production traces point into minified chunks. The investigate job rebuilds the live commit with source maps and maps the frames back to your files. `NIGHTSHIFT_SOURCEMAPS=0` turns this off.
