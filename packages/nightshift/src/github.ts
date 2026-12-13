@@ -35,11 +35,6 @@ export class GitHub {
     return (res.status === 204 ? undefined : await res.json()) as T;
   }
 
-  /** GET a path under /repos/{repo}. */
-  get<T>(path: string): Promise<T> {
-    return this.req<T>("GET", `/repos/${this.repo}${path}`);
-  }
-
   static marker(fp: string) {
     return `<!-- nightshift:fp=${fp} -->`;
   }

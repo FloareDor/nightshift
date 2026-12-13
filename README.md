@@ -25,7 +25,7 @@ It adds a hook and a workflow to your repo and walks you through the keys. To us
 ## How it works
 
 1. A Next.js hook catches server errors, strips secrets and sends them to your GitHub Actions.
-2. An agent reads the code, git history and how its earlier PRs were reviewed, then writes a test that reproduces the bug and a fix.
+2. An agent reads the code and git history, writes a test that reproduces the bug, then a fix.
 3. nightshift runs the test without and with the fix. Only if it fails, then passes, does it open a PR.
 4. Otherwise it posts what it found on a GitHub issue. Either way, it can post to Slack.
 
