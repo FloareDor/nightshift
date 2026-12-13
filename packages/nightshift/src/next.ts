@@ -47,6 +47,13 @@ export type OnRequestError = (err: unknown, request: NextRequestInfo, context?: 
 
 export function nightshift(opts: NightshiftOptions = {}): OnRequestError {
   const seen = new Map<string, number>();
+  // a missing token or a refused dispatch would otherwise fail silently, so say so once per server
+  const warned = new Set<string>();
+  const warnOnce = (key: string, msg: string) => {
+    if (warned.has(key)) return;
+    warned.add(key);
+    console.warn(`[nightshift] ${msg}`);
+  };
   let windowStart = Date.now();
   let sentThisWindow = 0;
 
@@ -62,7 +69,10 @@ export function nightshift(opts: NightshiftOptions = {}): OnRequestError {
       const repo = opts.repo ?? env.NIGHTSHIFT_REPO ?? (env.VERCEL_GIT_REPO_OWNER && env.VERCEL_GIT_REPO_SLUG ? `${env.VERCEL_GIT_REPO_OWNER}/${env.VERCEL_GIT_REPO_SLUG}` : undefined);
       const token = opts.token ?? env.NIGHTSHIFT_GITHUB_TOKEN;
       const dryRun = env.NIGHTSHIFT_DRY_RUN === "1";
-      if (!dryRun && (!repo || !token)) return;
+      if (!dryRun && (!repo || !token)) {
+        warnOnce("config", `not sending errors: ${!repo ? "NIGHTSHIFT_REPO" : "NIGHTSHIFT_GITHUB_TOKEN"} is not set in this environment. See \`npx nightshift-oncall init\`.`);
+        return;
+      }
 
       const e = toError(err);
       const digest = (err as { digest?: string })?.digest;
@@ -106,7 +116,7 @@ export function nightshift(opts: NightshiftOptions = {}): OnRequestError {
         console.log(`[nightshift] would dispatch: ${JSON.stringify({ event_type: "nightshift-error", client_payload: { e: event } })}`);
         return;
       }
-      await send(event, repo!, token!);
+      await send(event, repo!, token!).catch((err: unknown) => warnOnce("send", `could not wake the workflow: ${err instanceof Error ? err.message : "request failed"}`));
     } catch {
       // never break the user's app because of us
     }
@@ -148,7 +158,7 @@ function toError(err: unknown): { name: string; message: string; stack: string }
 }
 
 export async function sendDispatch(event: ErrorEvent, repo: string, token: string): Promise<void> {
-  await fetch(`https://api.github.com/repos/${repo}/dispatches`, {
+  const res = await fetch(`https://api.github.com/repos/${repo}/dispatches`, {
     method: "POST",
     headers: {
       authorization: `Bearer ${token}`,
@@ -159,4 +169,5 @@ export async function sendDispatch(event: ErrorEvent, repo: string, token: strin
     body: JSON.stringify({ event_type: "nightshift-error", client_payload: { e: event } }),
     signal: AbortSignal.timeout(3000),
   });
+  if (!res.ok) throw new Error(`GitHub answered ${res.status} for ${repo}. Check that NIGHTSHIFT_GITHUB_TOKEN is a token for this repo with Contents: read and write.`);
 }

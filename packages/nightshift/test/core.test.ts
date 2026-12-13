@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { fingerprint, normalizeMessage, parseFrames } from "../src/fingerprint.js";
 import { redact, redactPath } from "../src/redact.js";
 import { nightshift } from "../src/next.js";
@@ -85,5 +85,27 @@ describe("onRequestError hook", () => {
   it("never throws even if sending fails", async () => {
     const hook = nightshift({ repo: "o/r", token: "t", send: async () => { throw new Error("network down"); } });
     await expect(hook(new Error("boom"), req, ctx)).resolves.toBeUndefined();
+  });
+
+  it("warns once when it can't send, instead of failing silently", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const saved = process.env.NIGHTSHIFT_GITHUB_TOKEN;
+    delete process.env.NIGHTSHIFT_GITHUB_TOKEN;
+    try {
+      const noToken = nightshift({ repo: "o/r" });
+      await noToken(new Error("a"), req, ctx);
+      await noToken(new Error("b"), req, ctx);
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(String(warn.mock.calls[0][0])).toContain("NIGHTSHIFT_GITHUB_TOKEN is not set");
+
+      const refused = nightshift({ repo: "o/r", token: "t", send: async () => { throw new Error("GitHub answered 401 for o/r."); } });
+      await refused(new Error("c"), req, ctx);
+      await refused(new Error("d"), req, ctx);
+      expect(warn).toHaveBeenCalledTimes(2);
+      expect(String(warn.mock.calls[1][0])).toContain("401");
+    } finally {
+      if (saved !== undefined) process.env.NIGHTSHIFT_GITHUB_TOKEN = saved;
+      warn.mockRestore();
+    }
   });
 });
