@@ -13,19 +13,32 @@
  * Commit dates and authors are fixed, so the same incident always has the same shas.
  * Each incident also has a hidden test the agent never sees: it decides whether a fix is actually right.
  */
-import { generateObject, type LanguageModel } from "ai";
-import { isClaudeCode, type ClaudeCodeEngine } from "./agent/claude-code.js";
-import { spawn, type ChildProcess } from "node:child_process";
-import { appendFileSync, cpSync, existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+
+import { type ChildProcess, spawn } from "node:child_process";
+import {
+  appendFileSync,
+  cpSync,
+  existsSync,
+  linkSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
+import { generateObject, type LanguageModel } from "ai";
 import { z } from "zod";
-import { analyze, type Analysis } from "./agent/investigate.js";
-import { exec, scrubbedEnv } from "./exec.js";
+import { type ClaudeCodeEngine, isClaudeCode } from "./agent/claude-code.js";
+import { type Analysis, analyze } from "./agent/investigate.js";
 import { parseEvent } from "./event.js";
+import { exec, scrubbedEnv } from "./exec.js";
 import { redact } from "./redact.js";
 import type { ErrorEvent, Finding } from "./types.js";
-import { asDeployments, parseVercelContext, type LogLine, type VercelContext } from "./vercel.js";
+import { asDeployments, type LogLine, parseVercelContext, type VercelContext } from "./vercel.js";
 
 export const ERROR_AT = "2026-12-11T03:12:00.000Z";
 
@@ -74,7 +87,13 @@ interface Loaded extends Incident {
   dir: string;
 }
 
-const AUTHORS: Record<string, string> = { Dana: "dana@example.com", Sam: "sam@example.com", Priya: "priya@example.com", Leo: "leo@example.com", Ari: "ari@example.com" };
+const AUTHORS: Record<string, string> = {
+  Dana: "dana@example.com",
+  Sam: "sam@example.com",
+  Priya: "priya@example.com",
+  Leo: "leo@example.com",
+  Ari: "ari@example.com",
+};
 
 const BASE_ENV: Record<string, string> = {
   STRIPE_SECRET_KEY: "bench-not-a-real-stripe-key-a9Xk",
@@ -82,7 +101,14 @@ const BASE_ENV: Record<string, string> = {
   MAIL_FROM: "shop@example.com",
   SUPPORT_EMAIL: "support@example.com",
 };
-const BASE_VERCEL_KEYS = ["STRIPE_SECRET_KEY", "SHIPPING_API_URL", "DATABASE_URL", "RESEND_API_KEY", "MAIL_FROM", "SUPPORT_EMAIL"];
+const BASE_VERCEL_KEYS = [
+  "STRIPE_SECRET_KEY",
+  "SHIPPING_API_URL",
+  "DATABASE_URL",
+  "RESEND_API_KEY",
+  "MAIL_FROM",
+  "SUPPORT_EMAIL",
+];
 
 export function offsetMs(s: string): number {
   const m = /^([+-]?\d+(?:\.\d+)?)(d|h|m|s)$/.exec(s.trim());
@@ -95,7 +121,10 @@ export function loadIncidents(dir: string, only?: string): Loaded[] {
   return readdirSync(dir)
     .filter((d) => existsSync(join(dir, d, "incident.json")) && (!only || only.split(",").some((o) => d.startsWith(o))))
     .sort()
-    .map((d) => ({ ...(JSON.parse(readFileSync(join(dir, d, "incident.json"), "utf8")) as Incident), dir: join(dir, d) }));
+    .map((d) => ({
+      ...(JSON.parse(readFileSync(join(dir, d, "incident.json"), "utf8")) as Incident),
+      dir: join(dir, d),
+    }));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -118,7 +147,11 @@ async function baseModules(p: BenchPaths): Promise<string> {
   const pkg = JSON.parse(readFileSync(join(p.shop, "package.json"), "utf8"));
   delete pkg.dependencies["nightshift-oncall"];
   writeFileSync(join(dir, "package.json"), JSON.stringify(pkg, null, 2));
-  const r = await exec("npm install --no-audit --no-fund --silent", { cwd: dir, timeoutMs: 600_000, env: { ...process.env } });
+  const r = await exec("npm install --no-audit --no-fund --silent", {
+    cwd: dir,
+    timeoutMs: 600_000,
+    env: { ...process.env },
+  });
   if (r.code !== 0) throw new Error(`npm install failed: ${r.out.slice(-500)}`);
   const ns = join(dir, "node_modules", "nightshift-oncall");
   mkdirSync(ns, { recursive: true });
@@ -131,7 +164,8 @@ async function baseModules(p: BenchPaths): Promise<string> {
 function linkTree(src: string, dst: string) {
   mkdirSync(dst, { recursive: true });
   for (const e of readdirSync(src, { withFileTypes: true })) {
-    const s = join(src, e.name), d = join(dst, e.name);
+    const s = join(src, e.name),
+      d = join(dst, e.name);
     if (e.isDirectory()) linkTree(s, d);
     else if (e.isSymbolicLink()) cpSync(s, d, { verbatimSymlinks: true });
     else
@@ -149,7 +183,14 @@ function git(dir: string, args: string, env: Record<string, string> = {}) {
 
 async function commit(dir: string, message: string, author: string, when: string) {
   const email = AUTHORS[author] ?? `${author.toLowerCase()}@example.com`;
-  const env = { GIT_AUTHOR_NAME: author, GIT_AUTHOR_EMAIL: email, GIT_AUTHOR_DATE: when, GIT_COMMITTER_NAME: author, GIT_COMMITTER_EMAIL: email, GIT_COMMITTER_DATE: when };
+  const env = {
+    GIT_AUTHOR_NAME: author,
+    GIT_AUTHOR_EMAIL: email,
+    GIT_AUTHOR_DATE: when,
+    GIT_COMMITTER_NAME: author,
+    GIT_COMMITTER_EMAIL: email,
+    GIT_COMMITTER_DATE: when,
+  };
   await git(dir, "add -A", env);
   const r = await git(dir, `commit -q --allow-empty -m ${JSON.stringify(message)}`, env);
   if (r.code !== 0) throw new Error(`commit failed: ${r.out}`);
@@ -160,16 +201,29 @@ async function commit(dir: string, message: string, author: string, when: string
 export async function buildIncidentRepo(inc: Loaded, p: BenchPaths, target: string): Promise<Record<string, string>> {
   rmSync(target, { recursive: true, force: true });
   mkdirSync(target, { recursive: true });
-  const skip = new Set(["node_modules", ".next", "bench", "demo-run", "scripts", "next-env.d.ts", "tsconfig.tsbuildinfo"]);
+  const skip = new Set([
+    "node_modules",
+    ".next",
+    "bench",
+    "demo-run",
+    "scripts",
+    "next-env.d.ts",
+    "tsconfig.tsbuildinfo",
+  ]);
   for (const e of readdirSync(p.shop)) if (!skip.has(e)) cpSync(join(p.shop, e), join(target, e), { recursive: true });
   // base state is healthy: no planted coupon bug
-  const coupons = JSON.parse(readFileSync(join(target, "data/coupons.json"), "utf8")).filter((c: { code: string }) => c.code !== "SAVE10");
-  writeFileSync(join(target, "data/coupons.json"), `[\n${coupons.map((c: object) => "  " + JSON.stringify(c).replace(/^\{/, "{ ").replace(/\}$/, " }").replace(/":/g, '": ').replace(/,"/g, ', "')).join(",\n")}\n]\n`);
+  const coupons = JSON.parse(readFileSync(join(target, "data/coupons.json"), "utf8")).filter(
+    (c: { code: string }) => c.code !== "SAVE10",
+  );
+  writeFileSync(
+    join(target, "data/coupons.json"),
+    `[\n${coupons.map((c: object) => `  ${JSON.stringify(c).replace(/^\{/, "{ ").replace(/\}$/, " }").replace(/":/g, '": ').replace(/,"/g, ', "')}`).join(",\n")}\n]\n`,
+  );
   const pkg = JSON.parse(readFileSync(join(target, "package.json"), "utf8"));
   delete pkg.dependencies.nightshift;
   pkg.dependencies["nightshift-oncall"] = "^0.1.3"; // the shop uses workspace:*, which only works inside this repo
   pkg.name = "owl-shop";
-  writeFileSync(join(target, "package.json"), JSON.stringify(pkg, null, 2) + "\n");
+  writeFileSync(join(target, "package.json"), `${JSON.stringify(pkg, null, 2)}\n`);
   writeFileSync(join(target, ".gitignore"), "node_modules\n.next\nnext-env.d.ts\n*.tsbuildinfo\n");
 
   await git(target, "init -q -b main");
@@ -180,12 +234,16 @@ export async function buildIncidentRepo(inc: Loaded, p: BenchPaths, target: stri
     for (const [file, content] of Object.entries(c.files ?? {})) {
       const abs = join(target, file);
       mkdirSync(dirname(abs), { recursive: true });
-      writeFileSync(abs, content.startsWith("@") ? readFileSync(join(inc.dir, "files", content.slice(1)), "utf8") : content);
+      writeFileSync(
+        abs,
+        content.startsWith("@") ? readFileSync(join(inc.dir, "files", content.slice(1)), "utf8") : content,
+      );
     }
     for (const e of c.edits ?? []) {
       const abs = join(target, e.file);
       const src = readFileSync(abs, "utf8");
-      if (!src.includes(e.find)) throw new Error(`${inc.id}/${c.label}: "${e.find.slice(0, 60)}" not found in ${e.file}`);
+      if (!src.includes(e.find))
+        throw new Error(`${inc.id}/${c.label}: "${e.find.slice(0, 60)}" not found in ${e.file}`);
       writeFileSync(abs, src.replace(e.find, e.replace));
     }
     for (const f of c.delete ?? []) rmSync(join(target, f), { force: true });
@@ -197,15 +255,29 @@ export async function buildIncidentRepo(inc: Loaded, p: BenchPaths, target: stri
 }
 
 function deploys(inc: Incident, shas: Record<string, string>) {
-  const list = [{ label: "base", at: at("-12d") }, ...inc.commits.filter((c) => c.deploy !== false).map((c) => ({ label: c.label, at: c.at }))];
+  const list = [
+    { label: "base", at: at("-12d") },
+    ...inc.commits.filter((c) => c.deploy !== false).map((c) => ({ label: c.label, at: c.at })),
+  ];
   // a deploy goes live a few minutes after its commit
-  return list.map((d) => ({ label: d.label, sha: shas[d.label], created_at: new Date(Date.parse(d.at.startsWith("-") || d.at.startsWith("+") ? at(d.at) : d.at) + 4 * 60_000).toISOString() }));
+  return list.map((d) => ({
+    label: d.label,
+    sha: shas[d.label],
+    created_at: new Date(
+      Date.parse(d.at.startsWith("-") || d.at.startsWith("+") ? at(d.at) : d.at) + 4 * 60_000,
+    ).toISOString(),
+  }));
 }
 
 // ---------------------------------------------------------------------------------------------
 // capture
 
-function startProc(cmd: string, args: string[], cwd: string, env: NodeJS.ProcessEnv): { proc: ChildProcess; out: () => string } {
+function startProc(
+  cmd: string,
+  args: string[],
+  cwd: string,
+  env: NodeJS.ProcessEnv,
+): { proc: ChildProcess; out: () => string } {
   let buf = "";
   const proc = spawn(cmd, args, { cwd, env, stdio: ["ignore", "pipe", "pipe"], detached: true });
   proc.stdout!.on("data", (d) => (buf += d));
@@ -228,17 +300,30 @@ async function waitFor(fn: () => Promise<boolean>, ms: number) {
   return false;
 }
 
-export async function captureIncident(inc: Loaded, p: BenchPaths, log: (m: string) => void = console.log): Promise<void> {
+export async function captureIncident(
+  inc: Loaded,
+  p: BenchPaths,
+  log: (m: string) => void = console.log,
+): Promise<void> {
   const dir = join(p.work, "repos", inc.id);
   const shas = await buildIncidentRepo(inc, p, dir);
-  const live = shas[inc.commits.length ? inc.commits.filter((c) => c.deploy !== false).pop()?.label ?? "base" : "base"];
+  const live =
+    shas[inc.commits.length ? (inc.commits.filter((c) => c.deploy !== false).pop()?.label ?? "base") : "base"];
 
-  const build = await exec("node_modules/.bin/next build", { cwd: dir, timeoutMs: 300_000, env: { ...scrubbedEnv(), NEXT_TELEMETRY_DISABLED: "1" } });
+  const build = await exec("node_modules/.bin/next build", {
+    cwd: dir,
+    timeoutMs: 300_000,
+    env: { ...scrubbedEnv(), NEXT_TELEMETRY_DISABLED: "1" },
+  });
   if (build.code !== 0) throw new Error(`${inc.id}: build failed\n${build.out.slice(-1500)}`);
 
   const mockPort = 4100 + Math.floor(Math.random() * 800);
   const appPort = mockPort + 1000;
-  const mock = startProc("node", [join(p.shop, "bench", "mock-services.mjs")], dir, { ...process.env, MOCK: JSON.stringify(inc.mock ?? {}), MOCK_PORT: String(mockPort) });
+  const mock = startProc("node", [join(p.shop, "bench", "mock-services.mjs")], dir, {
+    ...process.env,
+    MOCK: JSON.stringify(inc.mock ?? {}),
+    MOCK_PORT: String(mockPort),
+  });
   const m = `http://127.0.0.1:${mockPort}`;
   const env: NodeJS.ProcessEnv = {
     ...scrubbedEnv(),
@@ -273,20 +358,33 @@ export async function captureIncident(inc: Loaded, p: BenchPaths, log: (m: strin
     for (const n of inc.noise ?? []) await send(n);
     const status = await send(inc.request);
     await new Promise((r) => setTimeout(r, 1500));
-    const events = [...app.out().matchAll(/\[nightshift\] would dispatch: (\{.*\})/g)].map((x) => JSON.parse(x[1]).client_payload.e as ErrorEvent);
+    const events = [...app.out().matchAll(/\[nightshift\] would dispatch: (\{.*\})/g)].map(
+      (x) => JSON.parse(x[1]).client_payload.e as ErrorEvent,
+    );
     const pathOnly = inc.request.path.split("?")[0];
     const ev = [...events].reverse().find((e) => e.path.split("?")[0] === pathOnly);
-    if (!ev) throw new Error(`${inc.id}: request returned ${status} but no nightshift event for ${pathOnly}\n${app.out().slice(-1500)}`);
+    if (!ev)
+      throw new Error(
+        `${inc.id}: request returned ${status} but no nightshift event for ${pathOnly}\n${app.out().slice(-1500)}`,
+      );
 
-    const event = parseEvent({ ...ev, at: ERROR_AT, sha: live, deploymentId: `dpl_${live.slice(0, 12)}`, stack: ev.stack.replaceAll(dir + "/", "/var/task/") });
+    const event = parseEvent({
+      ...ev,
+      at: ERROR_AT,
+      sha: live,
+      deploymentId: `dpl_${live.slice(0, 12)}`,
+      stack: ev.stack.replaceAll(`${dir}/`, "/var/task/"),
+    });
     const logs = toLogs(app.out(), dir, inc.request.path);
     const vercel = vercelFixture(inc, shas, logs);
     const out = join(inc.dir, "capture");
     mkdirSync(out, { recursive: true });
-    writeFileSync(join(out, "event.json"), JSON.stringify(event, null, 2) + "\n");
-    writeFileSync(join(out, "vercel.json"), JSON.stringify(vercel, null, 2) + "\n");
-    writeFileSync(join(out, "shas.json"), JSON.stringify(shas, null, 2) + "\n");
-    log(`${inc.id}: HTTP ${status}, ${event.name}: ${event.message.slice(0, 90)}${event.cause ? ` [cause: ${event.cause.split("\n")[0].slice(0, 60)}]` : ""}`);
+    writeFileSync(join(out, "event.json"), `${JSON.stringify(event, null, 2)}\n`);
+    writeFileSync(join(out, "vercel.json"), `${JSON.stringify(vercel, null, 2)}\n`);
+    writeFileSync(join(out, "shas.json"), `${JSON.stringify(shas, null, 2)}\n`);
+    log(
+      `${inc.id}: HTTP ${status}, ${event.name}: ${event.message.slice(0, 90)}${event.cause ? ` [cause: ${event.cause.split("\n")[0].slice(0, 60)}]` : ""}`,
+    );
   } finally {
     kill(app.proc);
     kill(mock.proc);
@@ -298,8 +396,13 @@ export async function captureIncident(inc: Loaded, p: BenchPaths, log: (m: strin
 function toLogs(out: string, dir: string, path: string): LogLine[] {
   const lines = out
     .split("\n")
-    .filter((l) => l.trim() && !l.includes("[nightshift] would dispatch") && !/^\s*(▲|✓|-\s+(Local|Network)|Starting|Ready in)/.test(l))
-    .map((l) => l.replaceAll(dir + "/", "/var/task/"))
+    .filter(
+      (l) =>
+        l.trim() &&
+        !l.includes("[nightshift] would dispatch") &&
+        !/^\s*(▲|✓|-\s+(Local|Network)|Starting|Ready in)/.test(l),
+    )
+    .map((l) => l.replaceAll(`${dir}/`, "/var/task/"))
     .slice(-120);
   const t0 = Date.parse(ERROR_AT) - 60_000;
   return lines.map((l, i) => ({
@@ -313,15 +416,34 @@ function toLogs(out: string, dir: string, path: string): LogLine[] {
 
 function vercelFixture(inc: Incident, shas: Record<string, string>, logs: LogLine[]): VercelContext {
   const created = at("-60d");
-  const env = new Map(BASE_VERCEL_KEYS.map((k) => [k, { key: k, target: ["production", "preview"], createdAt: created, updatedAt: created }]));
+  const env = new Map(
+    BASE_VERCEL_KEYS.map((k) => [
+      k,
+      { key: k, target: ["production", "preview"], createdAt: created, updatedAt: created },
+    ]),
+  );
   for (const c of inc.vercelEnv ?? []) {
     if (c.removed) env.delete(c.key);
-    else env.set(c.key, { key: c.key, target: ["production", "preview"], createdAt: c.added ? at(c.at) : env.get(c.key)?.createdAt ?? created, updatedAt: at(c.at) });
+    else
+      env.set(c.key, {
+        key: c.key,
+        target: ["production", "preview"],
+        createdAt: c.added ? at(c.at) : (env.get(c.key)?.createdAt ?? created),
+        updatedAt: at(c.at),
+      });
   }
   return {
     project: "prj_owlshop",
     fetchedAt: at("+2m"),
-    deployments: deploys(inc, shas).reverse().map((d) => ({ id: `dpl_${d.sha.slice(0, 12)}`, url: `owl-shop-${d.sha.slice(0, 7)}.vercel.app`, sha: d.sha, created_at: d.created_at, state: "READY" })),
+    deployments: deploys(inc, shas)
+      .reverse()
+      .map((d) => ({
+        id: `dpl_${d.sha.slice(0, 12)}`,
+        url: `owl-shop-${d.sha.slice(0, 7)}.vercel.app`,
+        sha: d.sha,
+        created_at: d.created_at,
+        state: "READY",
+      })),
     env: [...env.values()],
     logs,
     problems: [],
@@ -372,7 +494,10 @@ const PRICES: Record<string, [number, number, number]> = {
 
 export function cost(model: string, input: number, output: number, cached = 0): number {
   const env = process.env.NIGHTSHIFT_PRICE?.split(",").map(Number);
-  const p = env && env.length >= 2 ? ([env[0], env[1], env[2] ?? env[0]] as [number, number, number]) : PRICES[model.replace(/^[a-z]+:/, "")];
+  const p =
+    env && env.length >= 2
+      ? ([env[0], env[1], env[2] ?? env[0]] as [number, number, number])
+      : PRICES[model.replace(/^[a-z]+:/, "")];
   if (!p) return NaN;
   return ((input - cached) * p[0] + cached * p[2] + output * p[1]) / 1e6;
 }
@@ -388,16 +513,28 @@ async function runTests(dir: string, file?: string): Promise<boolean> {
   return r.code === 0;
 }
 
-export async function runIncident(inc: Loaded, p: BenchPaths, setup: Setup, model: LanguageModel | ClaudeCodeEngine, outDir: string, log: (m: string) => void): Promise<BenchResult> {
+export async function runIncident(
+  inc: Loaded,
+  p: BenchPaths,
+  setup: Setup,
+  model: LanguageModel | ClaudeCodeEngine,
+  outDir: string,
+  log: (m: string) => void,
+): Promise<BenchResult> {
   const capDir = join(inc.dir, "capture");
   if (!existsSync(join(capDir, "event.json"))) throw new Error(`${inc.id}: not captured yet (run bench capture)`);
   const dir = join(p.work, "repos", `${inc.id}-${setup}`);
   const shas = await buildIncidentRepo(inc, p, dir);
   const want = JSON.parse(readFileSync(join(capDir, "shas.json"), "utf8")) as Record<string, string>;
-  if (JSON.stringify(want) !== JSON.stringify(shas)) log(`  warning: ${inc.id} shas differ from capture (incident or shop changed since capture)`);
+  if (JSON.stringify(want) !== JSON.stringify(shas))
+    log(`  warning: ${inc.id} shas differ from capture (incident or shop changed since capture)`);
   const event = parseEvent(JSON.parse(readFileSync(join(capDir, "event.json"), "utf8")));
   const vercel = parseVercelContext(readFileSync(join(capDir, "vercel.json"), "utf8"));
-  const modelId = isClaudeCode(model) ? `claude-code${model.model ? `:${model.model}` : ""}` : typeof model === "string" ? model : model.modelId;
+  const modelId = isClaudeCode(model)
+    ? `claude-code${model.model ? `:${model.model}` : ""}`
+    : typeof model === "string"
+      ? model
+      : model.modelId;
 
   const started = Date.now();
   let finding: Finding;
@@ -415,12 +552,23 @@ export async function runIncident(inc: Loaded, p: BenchPaths, setup: Setup, mode
       gateOk = r.applied;
       if (!r.applied && finding.verdict === "fix") gateReasons = ["patch did not apply"];
     } else {
-      analysis = await analyze({ event, cwd: dir, model, deployments: asDeployments(vercel), vercel, gate: setup === "full", log: (m) => appendFileSync(join(outDir, `${inc.id}-${setup}.log`), m + "\n") });
+      analysis = await analyze({
+        event,
+        cwd: dir,
+        model,
+        deployments: asDeployments(vercel),
+        vercel,
+        gate: setup === "full",
+        log: (m) => appendFileSync(join(outDir, `${inc.id}-${setup}.log`), `${m}\n`),
+      });
       finding = analysis.finding;
       usage = analysis.usage ?? usage;
       gateOk = !!analysis.gate?.ok;
       gateReasons = analysis.gate?.reasons;
-      writeFileSync(join(outDir, `${inc.id}-${setup}.analysis.json`), JSON.stringify({ ...analysis, patch: undefined }, null, 2));
+      writeFileSync(
+        join(outDir, `${inc.id}-${setup}.analysis.json`),
+        JSON.stringify({ ...analysis, patch: undefined }, null, 2),
+      );
       writeFileSync(join(outDir, `${inc.id}-${setup}.patch`), analysis.patch);
     }
   } catch (e) {
@@ -443,8 +591,16 @@ export async function runIncident(inc: Loaded, p: BenchPaths, setup: Setup, mode
   const verdictOk = expected === "not_code" ? finding.verdict === "not_code" : isCodeVerdict;
   const culpritSha = inc.expect.culprit ? shas[inc.expect.culprit] : undefined;
   const claimed = (finding.culpritCommit ?? "").toLowerCase();
-  const culpritOk = expected === "not_code" ? finding.verdict === "not_code" : !!culpritSha && claimed.length >= 7 && culpritSha.startsWith(claimed.slice(0, 40));
-  const rootCauseOk = verdictOk && keywordsMatch(`${finding.title}\n${finding.why ?? ""}\n${finding.rootCause}\n${finding.summary}`, inc.expect.keywords);
+  const culpritOk =
+    expected === "not_code"
+      ? finding.verdict === "not_code"
+      : !!culpritSha && claimed.length >= 7 && culpritSha.startsWith(claimed.slice(0, 40));
+  const rootCauseOk =
+    verdictOk &&
+    keywordsMatch(
+      `${finding.title}\n${finding.why ?? ""}\n${finding.rootCause}\n${finding.summary}`,
+      inc.expect.keywords,
+    );
   const correctPR = prOpened && testsPass && hiddenPass;
   const wrongPR = prOpened && !correctPR;
   const correct = expected === "code" ? correctPR : finding.verdict === "not_code" && !prOpened;
@@ -483,16 +639,26 @@ const PLAIN_SCHEMA = z.object({
   verdict: z.enum(["fix", "diagnosis", "not_code", "unsure"]),
   title: z.string(),
   rootCause: z.string(),
-  why: z.string().describe("the root cause as ONE short plain sentence (max 160 chars), without repeating the error message"),
+  why: z
+    .string()
+    .describe("the root cause as ONE short plain sentence (max 160 chars), without repeating the error message"),
   culpritCommit: z.string().describe("full or short sha of the commit that introduced the problem, or empty"),
   confidence: z.number(),
-  patch: z.string().describe("for verdict fix: a unified diff (git format, paths relative to the repo root) that fixes the bug and adds a regression test; otherwise empty"),
+  patch: z
+    .string()
+    .describe(
+      "for verdict fix: a unified diff (git format, paths relative to the repo root) that fixes the bug and adds a regression test; otherwise empty",
+    ),
 });
 
 async function plainRun(dir: string, event: ErrorEvent, vercel: VercelContext | undefined, model: LanguageModel) {
-  const files = (await git(dir, "ls-files")).out.split("\n").filter((f) => f && !/package-lock|pnpm-lock|yarn.lock|\.(png|ico|svg)$/.test(f));
+  const files = (await git(dir, "ls-files")).out
+    .split("\n")
+    .filter((f) => f && !/package-lock|pnpm-lock|yarn.lock|\.(png|ico|svg)$/.test(f));
   const dump = files.map((f) => `--- ${f}\n${readFileSync(join(dir, f), "utf8")}`).join("\n\n");
-  const history = (await git(dir, "log -p -n 12 --date=iso-strict --format='commit %H%nAuthor: %an%nDate: %ad%n%n    %s%n'")).out;
+  const history = (
+    await git(dir, "log -p -n 12 --date=iso-strict --format='commit %H%nAuthor: %an%nDate: %ad%n%n    %s%n'")
+  ).out;
   const prompt = `A production error happened in this Next.js app. Find the root cause. If it is a bug in the code, fix it and add a regression test (vitest, in tests/). If the cause is outside the code (config, env vars, an outside service, infrastructure), say verdict "not_code" and do not change code.
 
 # Error
@@ -510,12 +676,31 @@ ${dump}`;
   let applied = false;
   if (object.verdict === "fix" && object.patch.trim()) {
     const f = join(mkdtempSync(join(tmpdir(), "ns-plain-")), "fix.patch");
-    writeFileSync(f, object.patch.endsWith("\n") ? object.patch : object.patch + "\n");
-    const r = await exec(`git apply --recount --whitespace=nowarn ${f} || patch -p1 --forward --fuzz=3 < ${f}`, { cwd: dir });
+    writeFileSync(f, object.patch.endsWith("\n") ? object.patch : `${object.patch}\n`);
+    const r = await exec(`git apply --recount --whitespace=nowarn ${f} || patch -p1 --forward --fuzz=3 < ${f}`, {
+      cwd: dir,
+    });
     applied = r.code === 0;
   }
-  const finding: Finding = { verdict: object.verdict, title: object.title, summary: object.why, rootCause: object.rootCause, why: object.why, culpritCommit: object.culpritCommit || undefined, evidence: [], confidence: object.confidence };
-  return { finding, applied, usage: { input: usage.inputTokens ?? 0, output: usage.outputTokens ?? 0, cachedInput: usage.cachedInputTokens ?? 0 } };
+  const finding: Finding = {
+    verdict: object.verdict,
+    title: object.title,
+    summary: object.why,
+    rootCause: object.rootCause,
+    why: object.why,
+    culpritCommit: object.culpritCommit || undefined,
+    evidence: [],
+    confidence: object.confidence,
+  };
+  return {
+    finding,
+    applied,
+    usage: {
+      input: usage.inputTokens ?? 0,
+      output: usage.outputTokens ?? 0,
+      cachedInput: usage.cachedInputTokens ?? 0,
+    },
+  };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -523,29 +708,75 @@ ${dump}`;
 
 export function report(results: BenchResult[]): string {
   const setups: Setup[] = ["plain", "nogate", "full"];
-  const names: Record<Setup, string> = { plain: "Plain model, everything pasted in", nogate: "Nightshift without the gate", full: "Nightshift (agent + gate)" };
+  const names: Record<Setup, string> = {
+    plain: "Plain model, everything pasted in",
+    nogate: "Nightshift without the gate",
+    full: "Nightshift (agent + gate)",
+  };
   const rows: string[] = [];
   const pct = (n: number, d: number) => (d ? `${n}/${d} (${Math.round((100 * n) / d)}%)` : "-");
-  rows.push("| | " + setups.filter((s) => results.some((r) => r.setup === s)).map((s) => names[s]).join(" | ") + " |");
-  rows.push("|---|" + setups.filter((s) => results.some((r) => r.setup === s)).map(() => "---").join("|") + "|");
+  rows.push(
+    "| | " +
+      setups
+        .filter((s) => results.some((r) => r.setup === s))
+        .map((s) => names[s])
+        .join(" | ") +
+      " |",
+  );
+  rows.push(
+    "|---|" +
+      setups
+        .filter((s) => results.some((r) => r.setup === s))
+        .map(() => "---")
+        .join("|") +
+      "|",
+  );
   const metric = (label: string, fn: (rs: BenchResult[]) => string) => {
-    rows.push(`| ${label} | ` + setups.filter((s) => results.some((r) => r.setup === s)).map((s) => fn(results.filter((r) => r.setup === s))).join(" | ") + " |");
+    rows.push(
+      `| ${label} | ` +
+        setups
+          .filter((s) => results.some((r) => r.setup === s))
+          .map((s) => fn(results.filter((r) => r.setup === s)))
+          .join(" | ") +
+        " |",
+    );
   };
   const code = (rs: BenchResult[]) => rs.filter((r) => r.expected === "code");
   metric("Right call: code bug vs not a code bug", (rs) => pct(rs.filter((r) => r.verdictOk).length, rs.length));
   metric("Root cause right on the first try", (rs) => pct(rs.filter((r) => r.rootCauseOk).length, rs.length));
   metric("Right commit (or correctly 'not a code bug')", (rs) => pct(rs.filter((r) => r.culpritOk).length, rs.length));
   metric("PRs opened (code bugs)", (rs) => pct(code(rs).filter((r) => r.prOpened).length, code(rs).length));
-  metric("...that pass the tests", (rs) => pct(code(rs).filter((r) => r.prOpened && r.testsPass).length, code(rs).filter((r) => r.prOpened).length));
-  metric("...that are actually correct (hidden test)", (rs) => pct(code(rs).filter((r) => r.correctPR).length, code(rs).filter((r) => r.prOpened).length));
+  metric("...that pass the tests", (rs) =>
+    pct(code(rs).filter((r) => r.prOpened && r.testsPass).length, code(rs).filter((r) => r.prOpened).length),
+  );
+  metric("...that are actually correct (hidden test)", (rs) =>
+    pct(code(rs).filter((r) => r.correctPR).length, code(rs).filter((r) => r.prOpened).length),
+  );
   metric("Wrong PRs opened (all incidents)", (rs) => String(rs.filter((r) => r.wrongPR).length));
-  metric("PRs opened on not-code incidents", (rs) => String(rs.filter((r) => r.expected === "not_code" && r.prOpened).length));
-  metric("Cost per incident (avg)", (rs) => `$${(rs.reduce((n, r) => n + (r.costUsd || 0), 0) / Math.max(1, rs.length)).toFixed(3)}`);
-  metric("Time per incident (avg)", (rs) => `${Math.round(rs.reduce((n, r) => n + r.durationMs, 0) / Math.max(1, rs.length) / 1000)}s`);
+  metric("PRs opened on not-code incidents", (rs) =>
+    String(rs.filter((r) => r.expected === "not_code" && r.prOpened).length),
+  );
+  metric(
+    "Cost per incident (avg)",
+    (rs) => `$${(rs.reduce((n, r) => n + (r.costUsd || 0), 0) / Math.max(1, rs.length)).toFixed(3)}`,
+  );
+  metric(
+    "Time per incident (avg)",
+    (rs) => `${Math.round(rs.reduce((n, r) => n + r.durationMs, 0) / Math.max(1, rs.length) / 1000)}s`,
+  );
 
   const byId = new Map<string, BenchResult[]>();
   for (const r of results) byId.set(r.id, [...(byId.get(r.id) ?? []), r]);
-  const detail = ["", "| Incident | Expected | " + setups.filter((s) => results.some((r) => r.setup === s)).join(" | ") + " |", "|---|---|" + setups.filter((s) => results.some((r) => r.setup === s)).map(() => "---").join("|") + "|"];
+  const detail = [
+    "",
+    `| Incident | Expected | ${setups.filter((s) => results.some((r) => r.setup === s)).join(" | ")} |`,
+    "|---|---|" +
+      setups
+        .filter((s) => results.some((r) => r.setup === s))
+        .map(() => "---")
+        .join("|") +
+      "|",
+  ];
   for (const [id, rs] of [...byId].sort()) {
     const cell = (s: Setup) => {
       const r = rs.find((x) => x.setup === s);
@@ -553,9 +784,21 @@ export function report(results: BenchResult[]): string {
       const mark = r.correct ? "✅" : r.wrongPR ? "❌ wrong PR" : r.verdictOk ? "🟡" : "❌";
       return `${mark} ${r.verdict}${r.culpritOk && r.expected === "code" ? ", commit ✓" : ""}`;
     };
-    detail.push(`| ${id} | ${rs[0].expected} | ` + setups.filter((s) => results.some((r) => r.setup === s)).map(cell).join(" | ") + " |");
+    detail.push(
+      `| ${id} | ${rs[0].expected} | ` +
+        setups
+          .filter((s) => results.some((r) => r.setup === s))
+          .map(cell)
+          .join(" | ") +
+        " |",
+    );
   }
-  return rows.join("\n") + "\n" + detail.join("\n") + "\n\n✅ correct (right PR, or correctly no PR) · 🟡 right call, no correct PR · ❌ wrong call\n";
+  return (
+    rows.join("\n") +
+    "\n" +
+    detail.join("\n") +
+    "\n\n✅ correct (right PR, or correctly no PR) · 🟡 right call, no correct PR · ❌ wrong call\n"
+  );
 }
 
 export function readResults(files: string[]): BenchResult[] {

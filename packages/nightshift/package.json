@@ -14,6 +14,9 @@
       "import": "./dist/next.js"
     }
   },
+  "engines": {
+    "node": ">=20"
+  },
   "files": [
     "dist",
     "templates",
@@ -22,6 +25,7 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.test.json",
     "test": "vitest run",
     "prepack": "tsc -p tsconfig.json && cp ../../README.md ../../LICENSE ."
   },
@@ -41,9 +45,6 @@
     "type": "git",
     "url": "git+https://github.com/FloareDor/nightshift.git",
     "directory": "packages/nightshift"
-  },
-  "engines": {
-    "node": ">=20"
   },
   "keywords": [
     "nextjs",

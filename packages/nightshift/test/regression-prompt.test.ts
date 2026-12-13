@@ -1,9 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { userPrompt } from "../src/agent/prompt.js";
 import type { Context } from "../src/agent/context.js";
+import { userPrompt } from "../src/agent/prompt.js";
 import type { ErrorEvent } from "../src/types.js";
 
-const event = { v: 1, fingerprint: "1a2b3c4d", name: "TypeError", message: "x", stack: "", path: "/checkout", method: "GET", at: "2026-12-01T00:00:00Z" } as ErrorEvent;
+const event = {
+  v: 1,
+  fingerprint: "1a2b3c4d",
+  name: "TypeError",
+  message: "x",
+  stack: "",
+  path: "/checkout",
+  method: "GET",
+  at: "2026-12-01T00:00:00Z",
+} as ErrorEvent;
 const ctx = { timeline: "", liveDiffStat: "", tests: "", frameLocations: "", notes: [] } as unknown as Context;
 
 describe("regression note", () => {

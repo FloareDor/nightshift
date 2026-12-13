@@ -2,13 +2,29 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { prText } from "../src/agent/investigate.js";
-import { loadPrTemplate, renderPr } from "../src/prtemplate.js";
-import type { ErrorEvent, Finding } from "../src/types.js";
 import type { GateResult } from "../src/gate.js";
+import { loadPrTemplate, renderPr } from "../src/prtemplate.js";
+import { prText } from "../src/report.js";
+import type { ErrorEvent, Finding } from "../src/types.js";
 
-const e = { name: "TypeError", message: "x is undefined", method: "POST", path: "/checkout", at: "2026-12-13T03:12:00Z", fingerprint: "abc12345", stack: "" } as ErrorEvent;
-const f: Finding = { verdict: "fix", title: "SAVE10 crashes checkout", summary: "Coupon type typo.", rootCause: "percentage vs percent", culpritCommit: "dfc801d", evidence: ["a", "b"], confidence: 0.9 };
+const e = {
+  name: "TypeError",
+  message: "x is undefined",
+  method: "POST",
+  path: "/checkout",
+  at: "2026-12-13T03:12:00Z",
+  fingerprint: "abc12345",
+  stack: "",
+} as ErrorEvent;
+const f: Finding = {
+  verdict: "fix",
+  title: "SAVE10 crashes checkout",
+  summary: "Coupon type typo.",
+  rootCause: "percentage vs percent",
+  culpritCommit: "dfc801d",
+  evidence: ["a", "b"],
+  confidence: 0.9,
+};
 const gate = { ok: true, reasons: [], changed: [], diff: "", proof: "FAIL then PASS" } as GateResult;
 
 describe("PR template", () => {

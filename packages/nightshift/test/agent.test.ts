@@ -3,11 +3,11 @@
  * model. No network: MockLanguageModelV3 replays tool calls step by step.
  */
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { MockLanguageModelV3 } from "ai/test";
 import type { LanguageModelV3GenerateResult } from "@ai-sdk/provider";
+import { MockLanguageModelV3 } from "ai/test";
 import { afterEach, describe, expect, it } from "vitest";
 import { analyze } from "../src/agent/investigate.js";
 import { parseEvent } from "../src/event.js";
@@ -130,7 +130,10 @@ describe("analyze + gate", () => {
 
   it("downgrades a fix whose test does not reproduce the bug", async () => {
     const cwd = makeRepo();
-    const weakTest = { tool: "write_file", input: { path: "test/coupon.test.mjs", content: EXISTING_TEST.replace("fixed coupon", "fixed again") } };
+    const weakTest = {
+      tool: "write_file",
+      input: { path: "test/coupon.test.mjs", content: EXISTING_TEST.replace("fixed coupon", "fixed again") },
+    };
     const a = await analyze({ event, cwd, model: scripted([weakTest, writeFix, finish("fix")]), log: quiet });
 
     expect(a.finding.verdict).toBe("diagnosis");
@@ -147,7 +150,13 @@ describe("analyze + gate", () => {
 
   it("rejects error hiding", async () => {
     const cwd = makeRepo();
-    const hiding = { tool: "write_file", input: { path: "src/price.mjs", content: BUGGY.replace(`return "$" + n.toFixed(2);`, `try { return "$" + n.toFixed(2); } catch {}`) } };
+    const hiding = {
+      tool: "write_file",
+      input: {
+        path: "src/price.mjs",
+        content: BUGGY.replace(`return "$" + n.toFixed(2);`, `try { return "$" + n.toFixed(2); } catch {}`),
+      },
+    };
     const a = await analyze({ event, cwd, model: scripted([writeTest, hiding, finish("fix")]), log: quiet });
     expect(a.finding.verdict).toBe("diagnosis");
     expect(a.gate?.reasons.join()).toMatch(/empty catch/);
@@ -170,7 +179,10 @@ describe("analyze + gate", () => {
 
   it("still sees the fix if the agent committed it", async () => {
     const cwd = makeRepo();
-    const commit = { tool: "bash", input: { command: "git add -A && git -c user.name=a -c user.email=a@a commit -qm fix" } };
+    const commit = {
+      tool: "bash",
+      input: { command: "git add -A && git -c user.name=a -c user.email=a@a commit -qm fix" },
+    };
     const a = await analyze({ event, cwd, model: scripted([writeTest, writeFix, commit, finish("fix")]), log: quiet });
     expect(a.gate?.ok).toBe(true);
     expect(git(cwd, "log", "--oneline").trim().split("\n")).toHaveLength(1);
@@ -201,7 +213,16 @@ describe("analyze + gate", () => {
 });
 
 describe("parseEvent", () => {
-  const base = { v: 1, fingerprint: "1a2b3c4d", name: "Error", message: "x", stack: "", path: "/", method: "GET", at: "2026-12-01T00:00:00Z" };
+  const base = {
+    v: 1,
+    fingerprint: "1a2b3c4d",
+    name: "Error",
+    message: "x",
+    stack: "",
+    path: "/",
+    method: "GET",
+    at: "2026-12-01T00:00:00Z",
+  };
 
   it("rejects fingerprints that could break out of a branch name or shell", () => {
     expect(() => parseEvent({ ...base, fingerprint: "1a2b; rm -rf /" })).toThrow(/fingerprint/);
@@ -227,7 +248,13 @@ describe("rate limit retries", () => {
     const flaky = new MockLanguageModelV3({
       doGenerate: async (opts) => {
         if (calls++ === 0) {
-          throw new APICallError({ message: "Rate limit exceeded. Retry after 60s.", url: "x", requestBodyValues: {}, statusCode: 429, isRetryable: true });
+          throw new APICallError({
+            message: "Rate limit exceeded. Retry after 60s.",
+            url: "x",
+            requestBodyValues: {},
+            statusCode: 429,
+            isRetryable: true,
+          });
         }
         return ok.doGenerate(opts);
       },

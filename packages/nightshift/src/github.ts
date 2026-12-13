@@ -47,7 +47,10 @@ export class GitHub {
   /** Finds the issue for an error group, open or closed (closed + seen again = regression). */
   async findIssue(fp: string): Promise<Issue | undefined> {
     for (const state of ["open", "closed"] as const) {
-      const issues = await this.req<Issue[]>("GET", `/repos/${this.repo}/issues?labels=nightshift&state=${state}&per_page=100`);
+      const issues = await this.req<Issue[]>(
+        "GET",
+        `/repos/${this.repo}/issues?labels=nightshift&state=${state}&per_page=100`,
+      );
       const hit = issues.find((i) => i.body?.includes(GitHub.marker(fp)));
       if (hit) return hit;
     }
@@ -81,6 +84,12 @@ export class GitHub {
   }
 
   createPull(head: string, base: string, title: string, body: string) {
-    return this.req<{ number: number; html_url: string }>("POST", `/repos/${this.repo}/pulls`, { head, base, title, body, draft: false });
+    return this.req<{ number: number; html_url: string }>("POST", `/repos/${this.repo}/pulls`, {
+      head,
+      base,
+      title,
+      body,
+      draft: false,
+    });
   }
 }

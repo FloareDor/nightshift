@@ -1,6 +1,6 @@
-import { gateway, type LanguageModel } from "ai";
 import { anthropic } from "@ai-sdk/anthropic";
 import { openai } from "@ai-sdk/openai";
+import { gateway, type LanguageModel } from "ai";
 import type { ClaudeCodeEngine } from "./agent/claude-code.js";
 
 export const DEFAULT_MODEL = "anthropic:claude-sonnet-5-5";
@@ -26,7 +26,10 @@ export function resolveEngine(spec = process.env.NIGHTSHIFT_MODEL || defaultSpec
 /** AI SDK models only (the benchmark compares setups of nightshift's own loop). */
 export function resolveModel(spec?: string): LanguageModel {
   const m = resolveEngine(spec);
-  if (typeof m === "object" && "engine" in m) throw new Error("the claude-code engine can't be used here; set NIGHTSHIFT_MODEL to an anthropic:, openai: or gateway: model");
+  if (typeof m === "object" && "engine" in m)
+    throw new Error(
+      "the claude-code engine can't be used here; set NIGHTSHIFT_MODEL to an anthropic:, openai: or gateway: model",
+    );
   return m;
 }
 
@@ -52,9 +55,13 @@ export function missingKey(env: NodeJS.ProcessEnv = process.env): string | undef
   };
   const names = need[provider];
   if (!names || names.some((n) => env[n])) return undefined;
-  const nothing = !["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "AI_GATEWAY_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN"].some((n) => env[n]);
+  const nothing = !["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "AI_GATEWAY_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN"].some(
+    (n) => env[n],
+  );
   return (
-    (nothing ? "No model key is set, so nothing was investigated." : `NIGHTSHIFT_MODEL is "${spec}" but ${names[0]} is not set.`) +
+    (nothing
+      ? "No model key is set, so nothing was investigated."
+      : `NIGHTSHIFT_MODEL is "${spec}" but ${names[0]} is not set.`) +
     " Add a repository secret (Settings > Secrets and variables > Actions): ANTHROPIC_API_KEY, OPENAI_API_KEY or AI_GATEWAY_API_KEY," +
     " or use your Claude plan: run `claude setup-token` and save the token as CLAUDE_CODE_OAUTH_TOKEN."
   );

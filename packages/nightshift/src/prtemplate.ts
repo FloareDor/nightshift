@@ -16,7 +16,12 @@ export function loadPrTemplate(cwd: string): string | undefined {
  * Unknown names are left as they are, so a typo shows up in the PR instead of vanishing.
  * If the PR is for an issue and the template doesn't close it, `Fixes #N` is added at the end.
  */
-export function renderPr(template: string, vars: Record<string, string>, defaultTitle: string, issue?: number): { title: string; body: string } {
+export function renderPr(
+  template: string,
+  vars: Record<string, string>,
+  defaultTitle: string,
+  issue?: number,
+): { title: string; body: string } {
   const fill = (s: string) => s.replace(/\{\{\s*([a-z_]+)\s*\}\}/g, (m, k: string) => (k in vars ? vars[k] : m));
   let title = defaultTitle;
   let rest = template;
@@ -26,6 +31,7 @@ export function renderPr(template: string, vars: Record<string, string>, default
     rest = template.slice(first[0].length);
   }
   let body = fill(rest).trim();
-  if (issue && !new RegExp(`(fix(es|ed)?|close[sd]?|resolve[sd]?)\\s+#${issue}\\b`, "i").test(body)) body += `\n\nFixes #${issue}`;
+  if (issue && !new RegExp(`(fix(es|ed)?|close[sd]?|resolve[sd]?)\\s+#${issue}\\b`, "i").test(body))
+    body += `\n\nFixes #${issue}`;
   return { title, body };
 }

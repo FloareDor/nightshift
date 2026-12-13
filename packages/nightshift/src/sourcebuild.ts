@@ -3,7 +3,16 @@
  * Runs in the investigate job (no secrets but the model key; it runs repo code anyway for tests).
  * Never fails the investigation: any problem just means "no mapped trace".
  */
-import { existsSync, readFileSync, readdirSync, renameSync, rmSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { join, relative } from "node:path";
 import { exec, scrubbedEnv } from "./exec.js";
 import { describeMapped, findNextDirs, mapStack } from "./sourcemap.js";
@@ -80,7 +89,12 @@ export interface MappedTrace {
  * (installed node_modules stay put; Turbopack will not follow a symlinked node_modules elsewhere).
  * Must run on a clean working tree, before the agent touches anything.
  */
-export async function mapProductionStack(stack: string, cwd: string, sha?: string, timeoutMs = 8 * 60_000): Promise<MappedTrace> {
+export async function mapProductionStack(
+  stack: string,
+  cwd: string,
+  sha?: string,
+  timeoutMs = 8 * 60_000,
+): Promise<MappedTrace> {
   if (!hasMinifiedFrames(stack)) return { text: "", note: "trace is not minified" };
 
   // a build that is already there (local runs) is used as is
@@ -94,8 +108,10 @@ export async function mapProductionStack(stack: string, cwd: string, sha?: strin
   const branch = (await exec("git symbolic-ref -q --short HEAD", { cwd })).out.trim();
   let switched = false;
   if (sha && /^[0-9a-f]{7,40}$/.test(sha) && !head.startsWith(sha)) {
-    if ((await exec("git status --porcelain --untracked-files=no", { cwd })).out.trim()) return { text: "", note: "working tree not clean" };
-    if ((await exec(`git cat-file -e ${sha}^{commit}`, { cwd })).code !== 0) return { text: "", note: `live commit ${sha} not in history` };
+    if ((await exec("git status --porcelain --untracked-files=no", { cwd })).out.trim())
+      return { text: "", note: "working tree not clean" };
+    if ((await exec(`git cat-file -e ${sha}^{commit}`, { cwd })).code !== 0)
+      return { text: "", note: `live commit ${sha} not in history` };
     const r = await exec(`git checkout -q --detach ${sha}`, { cwd });
     if (r.code !== 0) return { text: "", note: `checkout failed: ${r.out.slice(0, 200)}` };
     switched = true;
@@ -107,8 +123,15 @@ export async function mapProductionStack(stack: string, cwd: string, sha?: strin
       const appDir = join(cwd, app);
       const undo = overlayConfig(appDir);
       try {
-        const bin = existsSync(join(appDir, "node_modules", ".bin", "next")) ? "node_modules/.bin/next" : "npx --no-install next";
-        const r = await exec(`${bin} build`, { cwd: appDir, timeoutMs, maxOut: 3000, env: { ...scrubbedEnv(), NEXT_TELEMETRY_DISABLED: "1", NODE_ENV: "production" } });
+        const bin = existsSync(join(appDir, "node_modules", ".bin", "next"))
+          ? "node_modules/.bin/next"
+          : "npx --no-install next";
+        const r = await exec(`${bin} build`, {
+          cwd: appDir,
+          timeoutMs,
+          maxOut: 3000,
+          env: { ...scrubbedEnv(), NEXT_TELEMETRY_DISABLED: "1", NODE_ENV: "production" },
+        });
         notes.push(`${app}: build exit ${r.code}${r.timedOut ? " (timed out)" : ""}`);
       } finally {
         undo();

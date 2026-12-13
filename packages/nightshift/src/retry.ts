@@ -3,8 +3,9 @@
  * which is not enough for per-minute limits (free tiers, new accounts, busy orgs), so a
  * long investigation would die halfway. This waits as long as the provider asks.
  */
-import { wrapLanguageModel, type LanguageModel } from "ai";
+
 import type { LanguageModelV3 } from "@ai-sdk/provider";
+import { type LanguageModel, wrapLanguageModel } from "ai";
 
 export interface RetryOptions {
   attempts?: number;
@@ -18,7 +19,8 @@ export interface RetryOptions {
 export function retryDelayMs(err: unknown, attempt: number): number | undefined {
   const e = err as { statusCode?: number; responseHeaders?: Record<string, string>; message?: string; cause?: unknown };
   const msg = String(e?.message ?? "");
-  const limited = e?.statusCode === 429 || e?.statusCode === 529 || /rate limit|too many requests|overloaded/i.test(msg);
+  const limited =
+    e?.statusCode === 429 || e?.statusCode === 529 || /rate limit|too many requests|overloaded/i.test(msg);
   if (!limited) return undefined;
   const header = e?.responseHeaders?.["retry-after"] ?? e?.responseHeaders?.["Retry-After"];
   const fromHeader = header && /^\d+(\.\d+)?$/.test(header) ? Number(header) * 1000 : undefined;

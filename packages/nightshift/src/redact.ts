@@ -4,7 +4,8 @@
  * We would rather over-redact than leak.
  */
 
-const SENSITIVE_PARAMS = /^(token|access_token|refresh_token|id_token|key|api_key|apikey|secret|password|pass|pwd|auth|authorization|session|sessionid|code|signature|sig|email)$/i;
+const SENSITIVE_PARAMS =
+  /^(token|access_token|refresh_token|id_token|key|api_key|apikey|secret|password|pass|pwd|auth|authorization|session|sessionid|code|signature|sig|email)$/i;
 
 const PATTERNS: Array<[RegExp, string]> = [
   [/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g, "<jwt>"],
@@ -43,7 +44,7 @@ export function redact(text: string): string {
     return luhn(digits) ? "<card>" : m;
   });
   // long random-looking strings (generic secrets)
-  out = out.replace(/\b[A-Za-z0-9_\-]{40,}\b/g, (m) => (/[a-z]/.test(m) && /[A-Z0-9]/.test(m) ? "<secret>" : m));
+  out = out.replace(/\b[A-Za-z0-9_-]{40,}\b/g, (m) => (/[a-z]/.test(m) && /[A-Z0-9]/.test(m) ? "<secret>" : m));
   return out;
 }
 

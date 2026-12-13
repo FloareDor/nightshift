@@ -1,5 +1,5 @@
+import { type RevertInfo, shouldSuggestRevert } from "./revert.js";
 import type { ErrorEvent, Finding } from "./types.js";
-import { shouldSuggestRevert, type RevertInfo } from "./revert.js";
 
 /**
  * The Slack message: what broke, why, which commit, and the PR (or why there isn't one).
@@ -33,14 +33,14 @@ export function esc(s: string): string {
 }
 
 function code(s: string): string {
-  return "`" + esc(s).replace(/`/g, "'") + "`";
+  return `\`${esc(s).replace(/`/g, "'")}\``;
 }
 
 function oneLine(s: string, max = 280): string {
   const t = s.replace(/\s+/g, " ").trim();
   if (t.length <= max) return t;
   const cut = t.slice(0, max - 1);
-  return cut.slice(0, cut.lastIndexOf(" ") > max * 0.6 ? cut.lastIndexOf(" ") : cut.length) + "…";
+  return `${cut.slice(0, cut.lastIndexOf(" ") > max * 0.6 ? cut.lastIndexOf(" ") : cut.length)}…`;
 }
 
 const HEAD: Record<Finding["verdict"], (title: string) => string> = {
@@ -55,17 +55,23 @@ export function slackMessage(i: SlackInput): SlackMessage {
   const title = esc(oneLine(f.title, 150));
   const sha = f.culpritCommit && SHA.test(f.culpritCommit) ? f.culpritCommit : undefined;
   const short = sha?.slice(0, 7);
-  const commitRef = sha && i.repo ? `<https://github.com/${i.repo}/commit/${sha}|${short}>` : short ? code(short) : undefined;
+  const commitRef =
+    sha && i.repo ? `<https://github.com/${i.repo}/commit/${sha}|${short}>` : short ? code(short) : undefined;
   // Slack shows a date token in each reader's own time zone; the fallback text is UTC
   const atMs = Date.parse(e.at);
-  const utc = new Date(atMs).toISOString().slice(11, 16) + " UTC";
+  const utc = `${new Date(atMs).toISOString().slice(11, 16)} UTC`;
   const when = Number.isNaN(atMs) ? utc : `<!date^${Math.floor(atMs / 1000)}^{time}|${utc}>`;
   const route = e.routePath ?? e.path;
 
   const lines: string[] = [];
   // without a checked revert (older saved runs) fall back to the model's word
-  const revertFirst = i.revert ? shouldSuggestRevert(i.revert, f.suggestRevert) && f.verdict !== "not_code" : f.suggestRevert;
-  if (revertFirst && commitRef) lines.push(`↩️ *Revert ${commitRef} first.* ${i.revert ? "It shipped in the live deploy and reverts cleanly." : "It looks like the deploy that started this."}`);
+  const revertFirst = i.revert
+    ? shouldSuggestRevert(i.revert, f.suggestRevert) && f.verdict !== "not_code"
+    : f.suggestRevert;
+  if (revertFirst && commitRef)
+    lines.push(
+      `↩️ *Revert ${commitRef} first.* ${i.revert ? "It shipped in the live deploy and reverts cleanly." : "It looks like the deploy that started this."}`,
+    );
   lines.push(`*Why* ${esc(oneLine(f.why || f.rootCause || f.summary, 200))}`);
   if (commitRef) lines.push(`*Commit* ${commitRef}${i.commitSubject ? ` ${esc(oneLine(i.commitSubject, 100))}` : ""}`);
   if (f.verdict === "fix" && i.prUrl) lines.push("*Proof* The new test fails without the fix and passes with it.");
@@ -75,13 +81,26 @@ export function slackMessage(i: SlackInput): SlackMessage {
     const sig = strong.find((x) => /^Env var \S+ was (changed|added)/.test(x)) ?? strong[0];
     if (sig) lines.push(`*Signal* ${esc(oneLine(sig, 200))}`);
     lines.push("*No PR opened.* The cause is outside the code.");
-  }
-  else lines.push(`*No PR opened.* Confidence ${Math.round(f.confidence * 100)}%.`);
+  } else lines.push(`*No PR opened.* Confidence ${Math.round(f.confidence * 100)}%.`);
 
-  const context = [code(e.name), code(`${e.method} ${route}`), when, e.env ? esc(e.env) : "", i.regression ? "regression" : ""].filter(Boolean).join(" · ");
+  const context = [
+    code(e.name),
+    code(`${e.method} ${route}`),
+    when,
+    e.env ? esc(e.env) : "",
+    i.regression ? "regression" : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   const buttons: unknown[] = [];
-  if (i.prUrl) buttons.push({ type: "button", text: { type: "plain_text", text: "Review fix PR" }, url: i.prUrl, style: "primary" });
+  if (i.prUrl)
+    buttons.push({
+      type: "button",
+      text: { type: "plain_text", text: "Review fix PR" },
+      url: i.prUrl,
+      style: "primary",
+    });
   if (i.issueUrl) buttons.push({ type: "button", text: { type: "plain_text", text: "Details" }, url: i.issueUrl });
 
   const blocks: unknown[] = [
@@ -92,7 +111,12 @@ export function slackMessage(i: SlackInput): SlackMessage {
   if (buttons.length) blocks.push({ type: "actions", elements: buttons });
 
   // Notification / fallback text: plain, no markup.
-  const plain = f.verdict === "fix" && i.prUrl ? `Fix PR ready: ${oneLine(f.title, 150)}` : f.verdict === "not_code" ? `Not a code bug: ${oneLine(f.title, 150)}` : oneLine(f.title, 150);
+  const plain =
+    f.verdict === "fix" && i.prUrl
+      ? `Fix PR ready: ${oneLine(f.title, 150)}`
+      : f.verdict === "not_code"
+        ? `Not a code bug: ${oneLine(f.title, 150)}`
+        : oneLine(f.title, 150);
   return { text: esc(plain), blocks, unfurl_links: false };
 }
 
