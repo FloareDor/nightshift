@@ -47,13 +47,15 @@ nightshift keeps no database: GitHub issues and PRs are its memory. Before each 
 - review and issue comments from the repo's owners, members and collaborators (comments from anyone else are ignored, since they go into the prompt)
 - whether the current error was fixed before, so the agent looks at why that fix didn't hold
 
+The most similar incidents come first: the same error, then the same error type on the same route.
+
 So a review comment like "validate coupons when they're loaded, not at checkout" shapes the next fix. For rules that should always apply, write a playbook (below).
 
 ## Other details
 
 - **Source maps.** Production traces point into minified chunks. The investigate job rebuilds the live commit with source maps and maps the frames back to your files. `NIGHTSHIFT_SOURCEMAPS=0` turns this off.
 - **Revert first.** If the culprit commit shipped in the live deploy and `git revert` applies cleanly, the Slack message suggests reverting it first.
-- **Playbooks.** Markdown files in `.nightshift/playbooks/` are added to the agent's prompt, e.g. "never edit `db/migrations`".
+- **Playbooks.** Markdown files in `.nightshift/playbooks/` are added to the agent's prompt, e.g. "never edit `db/migrations`". So are `AGENTS.md`, `CLAUDE.md` and `.cursorrules` if the repo has them.
 
 ## Use your Claude plan
 

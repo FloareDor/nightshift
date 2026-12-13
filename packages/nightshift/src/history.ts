@@ -90,11 +90,28 @@ function trustedText(comments: ApiComment[]): string[] {
     .map((c) => redact(c.body!.trim().replace(/\s+/g, " ")).slice(0, 300));
 }
 
-/** Prompt section. Empty when there is nothing to learn from. */
-export function historyText(h: History | undefined, currentFingerprint?: string): string {
+export interface Current {
+  fingerprint?: string;
+  name?: string;
+  route?: string;
+}
+
+/** Same error first, then the same error type on the same route, then either. Ties keep the most recent first. */
+function similarity(i: PastIncident, c: Current): number {
+  // issue titles look like "TypeError on /checkout: message"
+  const [, name, route] = i.title.match(/^(\S+) on (\S+?):/) ?? [];
+  return (c.fingerprint && i.fingerprint === c.fingerprint ? 100 : 0) + (c.name && name === c.name ? 10 : 0) + (c.route && route === c.route ? 10 : 0);
+}
+
+/** Prompt section, most similar incidents first. Empty when there is nothing to learn from. */
+export function historyText(h: History | undefined, current: Current = {}): string {
+  const currentFingerprint = current.fingerprint;
   const useful = (h?.incidents ?? []).filter((i) => i.outcome !== "no PR" || i.feedback.length);
   if (!useful.length) return "";
   return useful
+    .map((i, n) => ({ i, n, s: similarity(i, current) }))
+    .sort((a, b) => b.s - a.s || a.n - b.n)
+    .map(({ i }) => i)
     .slice(0, 15)
     .map((i) => {
       const same = i.fingerprint === currentFingerprint ? (i.outcome.startsWith("merged") ? " (same error as now: this fix did not hold)" : " (same error as now)") : "";
