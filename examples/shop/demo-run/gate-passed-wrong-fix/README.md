@@ -15,6 +15,5 @@ The gate said ok: the new test failed without the patch and passed with it. The 
 The correct fix (see `../fix.patch`) changes `"percentage"` to `"percent"` in `data/coupons.json`
 and tests that SAVE10 takes $9 off.
 
-What the gate can't see today: a test that fails for the wrong reason (the crash) and then passes
-without checking the result. Ideas: require the test to assert on a value, compare behavior on
-unrelated inputs before and after, flag new "drop invalid input" branches as error hiding.
+The gate now catches this: a new test has to check a value (`toBe`, `toEqual`, `assert.equal`, ...),
+and this one only checks `toBeTruthy()`. See `checksAValue` in `packages/nightshift/src/gate.ts`.

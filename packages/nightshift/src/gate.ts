@@ -1,7 +1,8 @@
 /**
  * The fix gate. Checks run before anything becomes a PR:
  *   1. a regression test was added and real source code changed
- *   2. no error-hiding patterns were added (empty catch, ts-ignore, ...)
+ *   2. no error-hiding patterns were added (empty catch, ts-ignore, ...), and the new test
+ *      checks a value (a test that only checks "it renders" passes once the error is hidden)
  *   3. the new test FAILS without the fix (it really reproduces the bug)
  *   4. the whole suite PASSES with the fix
  * Anything failing here downgrades the result to a diagnosis.
@@ -22,6 +23,31 @@ const HIDING_PATTERNS: Array<[RegExp, string]> = [
   [/@ts-(ignore|nocheck|expect-error)/, "silences the type checker"],
   [/eslint-disable/, "disables lint rules"],
 ];
+
+// Matchers that check a value. toBeTruthy, toBeDefined, not.toThrow and snapshots don't count:
+// they also pass when a fix hides the bug instead of fixing it.
+const VALUE_ASSERTION = new RegExp(
+  [
+    String.raw`(?<!\.not)\.(toBe|toEqual|toStrictEqual|toBeCloseTo|toMatch|toMatchObject|toContain|toContainEqual|toHaveLength|toHaveProperty|toBeGreaterThan|toBeGreaterThanOrEqual|toBeLessThan|toBeLessThanOrEqual|toHaveBeenCalledWith|toBeNaN)\(`,
+    String.raw`(?<!\.not)\.(toThrow|toThrowError)\(\s*[^)\s]`,
+    String.raw`\bassert(\.strict)?\.(equal|strictEqual|deepEqual|deepStrictEqual|match|throws|rejects|notEqual|notStrictEqual)\(`,
+  ].join("|"),
+);
+
+/** Lines the diff adds to test files. */
+export function addedTestLines(diff: string): string {
+  const out: string[] = [];
+  let inTest = false;
+  for (const l of diff.split("\n")) {
+    if (l.startsWith("+++ ")) inTest = TEST_FILE.test(l.slice(4).replace(/^b\//, ""));
+    else if (inTest && l.startsWith("+")) out.push(l.slice(1));
+  }
+  return out.join("\n");
+}
+
+export function checksAValue(testCode: string): boolean {
+  return VALUE_ASSERTION.test(testCode);
+}
 
 export interface GateResult {
   ok: boolean;
@@ -78,6 +104,8 @@ export async function checkFix(cwd: string): Promise<GateResult> {
     .map((l) => l.slice(1))
     .join("\n");
   for (const [re, why] of HIDING_PATTERNS) if (re.test(added)) reasons.push(`fix ${why}`);
+  if (tests.length && !checksAValue(addedTestLines(diff)))
+    reasons.push("the new test doesn't check a value (only that it runs, renders or is truthy), so it would also pass if the error were hidden");
 
   const testCmd = detectTestCommand(cwd);
   if (!testCmd) reasons.push("no test command found (set NIGHTSHIFT_TEST_CMD)");
