@@ -30,6 +30,8 @@ It adds a hook and a workflow to your repo and walks you through the keys. To us
 4. Otherwise it posts what it found on a GitHub issue. Either way, it can post to Slack.
 5. When you reject or edit its fix, or comment on the issue, it writes a short lesson for next time. Lessons go into `.nightshift/lessons.md` through a PR you merge.
 
+To change how it works, edit markdown files in `.nightshift/`: rules for the agent, the PR text, and its lessons.
+
 It never merges. More detail: [how it works](https://github.com/FloareDor/nightshift/blob/main/docs/how-it-works.md), [configuration](https://github.com/FloareDor/nightshift/blob/main/docs/configuration.md).
 
 ## Status

@@ -12,7 +12,8 @@ export const { fontFamily: MONO } = loadMono("normal", { weights: ["400", "500"]
 
 import { T } from "./theme";
 export { T };
-import { CHALK, HAND, Paper } from "./sketch";
+import { CHALK, Paper } from "./sketch";
+import { hand } from "./style";
 
 
 const out = Easing.bezier(0.16, 1, 0.3, 1);
@@ -49,7 +50,7 @@ export function Stage({ children }: { children: React.ReactNode }) {
 export function Line({ children, delay = 0, size = 76, color = T.paper, style }: { children: React.ReactNode; delay?: number; size?: number; color?: string; style?: React.CSSProperties }) {
   const r = useRise(delay);
   return (
-    <div style={{ fontFamily: HAND, fontWeight: 700, fontSize: size * 1.3, letterSpacing: 0, lineHeight: 1.05, color: color === T.paper ? CHALK : color, ...r, ...style }}>
+    <div style={{ ...hand(size * 1.3), lineHeight: 1.1, color: color === T.paper ? CHALK : color, ...r, ...style }}>
       {children}
     </div>
   );

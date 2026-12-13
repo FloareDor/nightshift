@@ -6,10 +6,9 @@
 import React from "react";
 import rough from "roughjs";
 import { interpolate, useCurrentFrame } from "remotion";
-import { loadFont as loadCaveat } from "@remotion/google-fonts/Caveat";
 import { T } from "./theme";
+import { CLEAN, hand } from "./style";
 
-export const { fontFamily: HAND } = loadCaveat("normal", { weights: ["500", "600", "700"], subsets: ["latin"] });
 
 /** Chalk on charcoal paper. */
 export const CHALK = "#ece6d8";
@@ -21,10 +20,11 @@ type Drawable = ReturnType<typeof gen.path>;
 /** Seed that changes every `every` frames: the "boil" that makes a drawing feel alive. */
 export function useBoil(base: number, every = 4) {
   const f = useCurrentFrame();
-  return base * 7 + (Math.floor(f / every) % 3) + 1;
+  return CLEAN ? base * 7 + 1 : base * 7 + (Math.floor(f / every) % 3) + 1;
 }
 
 function opts(o: Opts, seed: number) {
+  if (CLEAN) return { stroke: o.stroke ?? CHALK, strokeWidth: o.strokeWidth ?? 3, roughness: 0, bowing: 0, seed, disableMultiStroke: true, preserveVertices: true };
   return { stroke: o.stroke ?? CHALK, strokeWidth: o.strokeWidth ?? 3, roughness: o.roughness ?? 1.4, bowing: o.bowing ?? 1.2, seed, disableMultiStroke: false };
 }
 
@@ -176,7 +176,7 @@ export function Padlock({ size = 80, seed = 12, at = 0 }: { size?: number; seed?
 export function Zzz({ size = 40 }: { size?: number }) {
   const f = useCurrentFrame();
   return (
-    <div style={{ position: "relative", width: size * 3, height: size * 3, fontFamily: HAND, fontWeight: 600, color: CHALK }}>
+    <div style={{ position: "relative", width: size * 3, height: size * 3, ...hand(size, 600), fontSize: undefined, color: CHALK }}>
       {[0, 1, 2].map((i) => {
         const t = ((f + i * 18) % 54) / 54;
         return (
