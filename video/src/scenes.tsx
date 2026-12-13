@@ -2,7 +2,7 @@
  * Script (one line of copy per screen):
  *   3:12 AM.  ·  Checkout is down.  ·  You're asleep. nightshift isn't.
  *   It reads the code and the history.  ·  The bug isn't where it crashed.
- *   It proves the fix.  ·  Then it opens a PR.  ·  Not a code bug? It says so.  ·  CTA
+ *   It proves the fix.  ·  Then it opens a PR.  ·  Not a code bug? It says so.  ·  It learns from your reviews.  ·  CTA
  * Everything shown in the product shots comes from examples/shop/demo-run (a real run).
  */
 import React from "react";
@@ -465,13 +465,35 @@ export function NotCode() {
         <Line size={56}>If it isn't a code bug,</Line>
         <Line size={56} delay={10} color={T.dim}>it says so and doesn't open a PR.</Line>
       </div>
-      <SlackCard msg={notCode} scale={1.6} start={local(CUT.notCode, 1)} width={1640} time="3:14 AM" hi={{ text: "50 min before the error", at: local(CUT.notCode, 7) }} />
+      <SlackCard msg={notCode} scale={1.6} start={local(CUT.notCode, 1)} width={1640} time="3:14 AM" hi={{ text: "50 min before the error", at: local(CUT.notCode, 4) }} />
       <Note>{REAL}</Note>
     </AbsoluteFill>
   );
 }
 
-/* 9 ─ A simple agent you can build on: the real five tools */
+/* 9 ─ It learns from the team's reviews (learn.ts). The lesson is a short paraphrase of a real draft for the coupon bug. */
+export function Learns() {
+  const card = useRise(local(CUT.learns, 2));
+  const owl = useAt(local(CUT.learns, 3), 12);
+  return (
+    <AbsoluteFill style={{ ...center, gap: 56 }}>
+      <Line size={64}>It learns from the fixes you reject or edit.</Line>
+      <div style={{ position: "relative", ...card }}>
+        <Card label=".nightshift/lessons.md" style={{ width: 1000 }}>
+          <div style={{ padding: "22px 34px 28px", fontFamily: MONO, fontSize: 28, lineHeight: "48px" }}>
+            <div style={{ color: T.amber }}>## TypeError on /checkout</div>
+            <div style={{ color: T.paper }}>Fix the coupon data, not the price formatter.</div>
+          </div>
+        </Card>
+        <div style={{ position: "absolute", right: -50, top: -78, opacity: owl, transform: `translateY(${(1 - owl) * 40}px)` }}>
+          <OwlSketch size={110} look={-0.6} lookY={0.6} seed={36} />
+        </div>
+      </div>
+    </AbsoluteFill>
+  );
+}
+
+/* 10 ─ A simple agent you can build on: the real five tools */
 const TOOLS: Array<[string, string]> = [
   ["bash", "run git, tests, anything (no credentials)"],
   ["read_file", "read the code"],
@@ -504,7 +526,7 @@ export function Yours() {
   );
 }
 
-/* 10 ─ CTA (short: the logo holds about 3.5s) */
+/* 11 ─ CTA (the logo holds about 4s) */
 export function Cta() {
   const f = useCurrentFrame();
   const outline = useDraw(0, 16);

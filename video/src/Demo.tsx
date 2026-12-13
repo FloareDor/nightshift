@@ -4,7 +4,7 @@ import { linearTiming, TransitionSeries } from "@remotion/transitions";
 import { fade } from "@remotion/transitions/fade";
 import { Stage } from "./ui";
 import { at, CUT, FADE, HOLD, MUSIC_TRIM, sceneStart } from "./beats";
-import { Awake, Clock, Cta, Down, NotCode, NotWhere, Proves, Reads, Yours, Ships } from "./scenes";
+import { Awake, Clock, Cta, Down, Learns, NotCode, NotWhere, Proves, Reads, Yours, Ships } from "./scenes";
 
 const XFADE = 10;
 // [scene, beat its cut lands on]
@@ -17,6 +17,7 @@ const SCENES: Array<[React.FC, number]> = [
   [Proves, CUT.proves],
   [Ships, CUT.ships],
   [NotCode, CUT.notCode],
+  [Learns, CUT.learns],
   [Yours, CUT.yours],
   [Cta, CUT.cta],
 ];
@@ -36,7 +37,7 @@ export function Demo() {
         trimBefore={MUSIC_TRIM}
         volume={(f) => {
           // full under the story, a dip under "Not a code bug?", then an eased fade over the track's last bar so it ends with its phrase
-          const v = interpolate(f, [0, 20, at(CUT.notCode) - 8, at(CUT.notCode) + 4, at(CUT.yours) - 8, at(CUT.yours) + 4], [0, 0.85, 0.85, 0.6, 0.6, 0.85], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+          const v = interpolate(f, [0, 20, at(CUT.notCode) - 8, at(CUT.notCode) + 4, at(CUT.learns) - 8, at(CUT.learns) + 4], [0, 0.85, 0.85, 0.6, 0.6, 0.85], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
           const fade = interpolate(f, [at(FADE), at(CUT.end)], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.quad) }); // volume follows (1 - t)^2: a soft tail
           return v * fade;
         }}
