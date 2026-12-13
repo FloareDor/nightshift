@@ -96,23 +96,28 @@ export interface Current {
   route?: string;
 }
 
-/** Same error first, then the same error type on the same route, then either. Ties keep the most recent first. */
-function similarity(i: PastIncident, c: Current): number {
+/**
+ * 0 means unrelated. Related: the same error (100), or the same route (10, +5 for the same
+ * error type). Unrelated incidents are left out: they cost tokens and can mislead.
+ */
+function relevance(i: PastIncident, c: Current): number {
   // issue titles look like "TypeError on /checkout: message"
   const [, name, route] = i.title.match(/^(\S+) on (\S+?):/) ?? [];
-  return (c.fingerprint && i.fingerprint === c.fingerprint ? 100 : 0) + (c.name && name === c.name ? 10 : 0) + (c.route && route === c.route ? 10 : 0);
+  if (c.fingerprint && i.fingerprint === c.fingerprint) return 100;
+  if (!c.route || route !== c.route) return 0;
+  return 10 + (c.name && name === c.name ? 5 : 0);
 }
 
-/** Prompt section, most similar incidents first. Empty when there is nothing to learn from. */
+/** Prompt section: only earlier incidents related to this error, most related first. Usually empty. */
 export function historyText(h: History | undefined, current: Current = {}): string {
   const currentFingerprint = current.fingerprint;
-  const useful = (h?.incidents ?? []).filter((i) => i.outcome !== "no PR" || i.feedback.length);
-  if (!useful.length) return "";
-  return useful
-    .map((i, n) => ({ i, n, s: similarity(i, current) }))
+  return (h?.incidents ?? [])
+    .filter((i) => i.outcome !== "no PR" || i.feedback.length)
+    .map((i, n) => ({ i, n, s: relevance(i, current) }))
+    .filter((x) => x.s > 0)
     .sort((a, b) => b.s - a.s || a.n - b.n)
     .map(({ i }) => i)
-    .slice(0, 15)
+    .slice(0, 5)
     .map((i) => {
       const same = i.fingerprint === currentFingerprint ? (i.outcome.startsWith("merged") ? " (same error as now: this fix did not hold)" : " (same error as now)") : "";
       const lines = [`- #${i.issue} ${i.title}${same}\n  outcome: ${i.outcome}${i.pr ? ` (PR #${i.pr})` : ""}`];

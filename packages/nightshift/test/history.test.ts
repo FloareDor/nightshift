@@ -46,14 +46,16 @@ describe("historyText", () => {
       {
         problems: [],
         incidents: [
-          { issue: 1, title: "TypeError on /checkout", fingerprint: fp(1), outcome: "merged", pr: 10, files: ["lib/pricing.ts"], feedback: [] },
-          { issue: 2, title: "nothing happened", fingerprint: fp(2), outcome: "no PR", files: [], feedback: [] },
-          { issue: 3, title: "Stripe 401", fingerprint: fp(3), outcome: "closed without merging", pr: 12, files: [], feedback: ["this was the key, not code"] },
+          { issue: 1, title: "TypeError on /checkout: x", fingerprint: fp(1), outcome: "merged", pr: 10, files: ["lib/pricing.ts"], feedback: [] },
+          { issue: 2, title: "TypeError on /checkout: nothing happened", fingerprint: fp(2), outcome: "no PR", files: [], feedback: [] },
+          { issue: 3, title: "StripeError on /checkout: 401", fingerprint: fp(3), outcome: "closed without merging", pr: 12, files: [], feedback: ["this was the key, not code"] },
+          { issue: 4, title: "TypeError on /orders: unrelated", fingerprint: fp(4), outcome: "merged", pr: 13, files: [], feedback: ["unrelated advice"] },
         ],
       },
-      { fingerprint: fp(1) },
+      { fingerprint: fp(1), name: "TypeError", route: "/checkout" },
     );
-    expect(text).toContain("#1 TypeError on /checkout (same error as now: this fix did not hold)");
+    expect(text).toContain("#1 TypeError on /checkout: x (same error as now: this fix did not hold)");
+    expect(text).not.toContain("unrelated");
     expect(text).toContain("team said: this was the key, not code");
     expect(text).not.toContain("nothing happened");
   });
@@ -66,11 +68,11 @@ describe("historyText", () => {
 
 describe("historyText ordering", () => {
   const inc = (issue: number, title: string, fingerprint: string) => ({ issue, title, fingerprint, outcome: "merged" as const, files: [], feedback: [] });
-  it("puts the same error first, then the same type on the same route", () => {
+  it("keeps only the same error or the same route, most related first", () => {
     const text = historyText(
       { problems: [], incidents: [inc(1, "RangeError on /orders: x", "a1"), inc(2, "TypeError on /cart: y", "a2"), inc(3, "TypeError on /checkout: z", "a3"), inc(4, "TypeError on /checkout: same", "a4")] },
       { fingerprint: "a4", name: "TypeError", route: "/checkout" },
     );
-    expect([...text.matchAll(/^- #(\d)/gm)].map((m) => m[1])).toEqual(["4", "3", "2", "1"]);
+    expect([...text.matchAll(/^- #(\d)/gm)].map((m) => m[1])).toEqual(["4", "3"]);
   });
 });

@@ -40,14 +40,14 @@ If one of these explains the error, the verdict is `not_code`. The Slack message
 
 ## Learning from earlier fixes
 
-nightshift keeps no database: GitHub issues and PRs are its memory. Before each investigation, the triage job reads its earlier incidents in the repo and gives the agent:
+nightshift keeps no database: GitHub issues and PRs are its memory. Before each investigation, the triage job reads its earlier incidents in the repo. For the ones related to the current error, the agent gets:
 
 - what happened to each fix: merged, merged after someone edited it, closed without merging, or still open
 - the files a merged fix changed
 - review and issue comments from the repo's owners, members and collaborators (comments from anyone else are ignored, since they go into the prompt)
 - whether the current error was fixed before, so the agent looks at why that fix didn't hold
 
-The most similar incidents come first: the same error, then the same error type on the same route.
+Only related incidents are included: the same error, or another error on the same route (at most 5). For most errors there are none, and the prompt gets nothing extra.
 
 So a review comment like "validate coupons when they're loaded, not at checkout" shapes the next fix. For rules that should always apply, write a playbook (below).
 
