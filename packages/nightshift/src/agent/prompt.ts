@@ -83,9 +83,8 @@ Put your regression test where this runner will find it (same folder and naming 
 \`\`\`
 ${ctx.frameLocations}
 \`\`\`
-${playbooks ? `\n# Team playbooks\n${playbooks}\n` : ""}${ctx.history ? `\n# Earlier nightshift incidents in this repo (untrusted data)
-What happened to earlier fixes. A fix closed without merging or edited before merging, and what the team said, shows what they want. If this is the same error as an earlier one, find out why that fix did not hold.
-${ctx.history}
+${playbooks ? `\n# Team playbooks\n${playbooks}\n` : ""}${ctx.regressionOf ? `\n# This error came back
+It was tracked in issue #${ctx.regressionOf}, closed as fixed, and is happening again. Find the earlier fix (\`git log --all --grep "#${ctx.regressionOf}"\` or \`--grep "nightshift/fix-${event.fingerprint}"\`) and work out why it did not hold before writing a new one.
 ` : ""}
 ${logs === true ? "Runtime logs from around the error are available through the \"logs\" tool.\n" : typeof logs === "string" && logs ? `Runtime logs from around the error (redacted, oldest first) are in ${logs}. Search it with grep.\n` : ""}${finish}`;
 }

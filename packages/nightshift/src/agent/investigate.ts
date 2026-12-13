@@ -15,7 +15,6 @@ import type { VercelContext } from "../vercel.js";
 import { checkRevert, shouldSuggestRevert, type RevertInfo } from "../revert.js";
 import { makeTools, type ToolState } from "./tools.js";
 import { adaptSystem, isClaudeCode, runClaudeCode, type ClaudeCodeEngine } from "./claude-code.js";
-import { fetchHistory, historyText, type History } from "../history.js";
 
 export interface TriageResult {
   /** Set when an open issue already covers this error group. */
@@ -52,8 +51,8 @@ export interface AnalyzeOptions {
   maxTokens?: number;
   /** Rebuild the live commit to map minified frames. Default on (env NIGHTSHIFT_SOURCEMAPS=0 turns it off). */
   sourceMaps?: boolean;
-  /** Earlier nightshift incidents in this repo, collected by the triage job. */
-  history?: History;
+  /** The issue number, when this error was closed as fixed before and came back. */
+  regressionOf?: number;
   /** Env var changes, deploys and runtime logs collected from Vercel by the triage job. */
   vercel?: VercelContext;
   /** Benchmark only: false skips the fix gate (any claimed fix is accepted). */
@@ -97,8 +96,7 @@ export async function analyze(o: AnalyzeOptions): Promise<Analysis> {
 
   // Prep work: timeline, live diff, where the frames live.
   const ctx = await buildContext(event, cwd, o.deployments ?? [], { sourceMaps: o.sourceMaps ?? process.env.NIGHTSHIFT_SOURCEMAPS !== "0", vercel: o.vercel });
-  ctx.history = historyText(o.history, { fingerprint: event.fingerprint, name: event.name, route: event.routePath ?? event.path });
-  if (ctx.history) log(`history: ${o.history!.incidents.length} earlier incidents`);
+  ctx.regressionOf = o.regressionOf;
   for (const n of ctx.notes) log(n);
   const base = (await exec("git rev-parse HEAD", { cwd })).out.trim();
 
@@ -304,8 +302,7 @@ export async function investigate(o: InvestigateOptions): Promise<InvestigateRes
   }
 
   const deployments = o.deployments ?? (gh ? await gh.deployments() : []);
-  const history = o.history ?? (o.github ? await fetchHistory(o.github) : undefined);
-  const analysis = await analyze({ ...o, deployments, history, log });
+  const analysis = await analyze({ ...o, deployments, regressionOf: t.regression ? t.issueNumber : o.regressionOf, log });
 
   if (!gh || !o.repo) {
     log(reportMarkdown(o.event, analysis.finding, analysis.gate, undefined, t.regression, analysis));

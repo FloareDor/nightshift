@@ -18,7 +18,6 @@ import { GitHub } from "./github.js";
 import { missingKey, resolveEngine } from "./model.js";
 import { init, terminalIO } from "./init.js";
 import { fetchVercelContext, parseVercelContext, type VercelContext } from "./vercel.js";
-import { fetchHistory, parseHistory } from "./history.js";
 
 const HELP = `nightshift: on-call agent for Next.js
 
@@ -107,10 +106,6 @@ function event() {
   return readEventFile(path);
 }
 
-function readHistory(file: string) {
-  return existsSync(file) ? parseHistory(readFileSync(file, "utf8")) : undefined;
-}
-
 /** Step outputs for the workflow (no-op outside GitHub Actions). */
 function output(key: string, value: string) {
   if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, `${key}=${value.replace(/\r?\n/g, " ")}\n`);
@@ -138,14 +133,13 @@ async function main() {
       output("regression", String(t.regression));
       output("deployments", JSON.stringify(deployments));
       if (!t.skip) {
-        const dir = contextDir(values.context);
-        mkdirSync(dir, { recursive: true });
         const v = await vercelContext(e);
-        if (v) writeFileSync(join(dir, "vercel.json"), JSON.stringify(v, null, 2));
-        const h = await fetchHistory(gh);
-        console.log(`history: ${h.incidents.length} earlier incidents${h.problems.length ? ` (${h.problems.join("; ")})` : ""}`);
-        writeFileSync(join(dir, "history.json"), JSON.stringify(h, null, 2));
-        output("has_context", "true");
+        if (v) {
+          const dir = contextDir(values.context);
+          mkdirSync(dir, { recursive: true });
+          writeFileSync(join(dir, "vercel.json"), JSON.stringify(v, null, 2));
+          output("has_context", "true");
+        }
       }
       console.log(t.skip ? `skipping: already tracked in ${t.issueUrl}` : `tracking in ${t.issueUrl}${t.regression ? " (regression)" : ""}`);
       return;
@@ -171,7 +165,7 @@ async function main() {
         model: resolveEngine(),
         deployments: parseDeployments(env.NIGHTSHIFT_DEPLOYMENTS),
         vercel: await vercelContext(e, join(contextDir(values.context), "vercel.json")),
-        history: readHistory(join(contextDir(values.context), "history.json")),
+        regressionOf: env.NIGHTSHIFT_REGRESSION === "true" && Number(env.NIGHTSHIFT_ISSUE) > 0 ? Number(env.NIGHTSHIFT_ISSUE) : undefined,
         maxSteps: values["max-steps"] ? Number(values["max-steps"]) : undefined,
       });
       const dir = resultDir(values.out);
@@ -231,8 +225,6 @@ async function main() {
         dryRun,
         repo,
         github: !dryRun && repo ? new GitHub(repo, env.GITHUB_TOKEN!) : undefined,
-        // a dry run with a token still reads (but never writes) the repo's earlier incidents
-        history: dryRun && repo && env.GITHUB_TOKEN ? await fetchHistory(new GitHub(repo, env.GITHUB_TOKEN)) : undefined,
         pushToken: env.NIGHTSHIFT_PR_TOKEN || env.GITHUB_TOKEN,
         slackWebhook: env.NIGHTSHIFT_SLACK_WEBHOOK,
         vercel: await vercelContext(e, values.vercel ? resolve(values.vercel) : undefined),
