@@ -1,7 +1,5 @@
 /**
- * The fix gate. "The agent says it fixed it" is not enough. Google's repair agent
- * study found ~73% of patches passed tests but only ~43% were actually correct, so
- * we check what we cheaply can before anything becomes a PR:
+ * The fix gate. Checks run before anything becomes a PR:
  *   1. a regression test was added and real source code changed
  *   2. no error-hiding patterns were added (empty catch, ts-ignore, ...)
  *   3. the new test FAILS without the fix (it really reproduces the bug)

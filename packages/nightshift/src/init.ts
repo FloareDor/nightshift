@@ -1,5 +1,5 @@
 /**
- * `npx nightshift-oncall init`: zero to installed in about two minutes.
+ * `npx nightshift-oncall init`: sets up nightshift in a Next.js repo.
  *
  *   1. finds the Next.js app (root or monorepo package), checks it is Next 15+
  *   2. installs nightshift with the repo's package manager

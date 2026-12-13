@@ -32,7 +32,7 @@ export function isClaudeCode(m: unknown): m is ClaudeCodeEngine {
 
 /** Built-in Claude Code tools the investigation may use. No web, no subagents, no MCP. */
 export const CC_TOOLS = ["Bash", "Read", "Edit", "Write", "Glob", "Grep"];
-/** Belt and braces: the checkout has no push credentials anyway. */
+/** The checkout has no push credentials anyway; this blocks push attempts too. */
 export const CC_DENY = ["Bash(git push *)", "Bash(git remote *)", "Bash(curl *)", "Bash(wget *)"];
 
 export function claudeArgs(o: { system: string; schema: string; model?: string; addDir?: string }): string[] {

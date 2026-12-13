@@ -97,7 +97,7 @@ export async function analyze(o: AnalyzeOptions): Promise<Analysis> {
   for (const n of ctx.notes) log(n);
   const base = (await exec("git rev-parse HEAD", { cwd })).out.trim();
 
-  // The agent: free to look, free to reason. Budget-capped.
+  // The agent, with a step and token budget.
   const started = Date.now();
   const playbooks = loadPlaybooks(cwd);
   const engine = o.model;
@@ -126,7 +126,7 @@ export async function analyze(o: AnalyzeOptions): Promise<Analysis> {
     confidence: 0,
   };
 
-  // The gate. A "fix" has to prove itself or it becomes a diagnosis.
+  // The gate: a fix that fails it becomes a diagnosis.
   let gate: GateResult | undefined;
   if (finding.verdict === "fix" && o.gate === false) {
     // benchmark only: "nightshift without the gate" takes the model's word for it
@@ -378,7 +378,7 @@ function issueBody(e: ErrorEvent) {
 ${e.stack}
 \`\`\`
 
-Nightshift is investigating. Close this issue when it's fixed; if the error comes back it will be reopened as a regression.`;
+nightshift is looking into this. Close the issue once it's fixed. If the error comes back, it will be reopened.`;
 }
 
 const VERDICT_LABEL: Record<Finding["verdict"], string> = {
@@ -414,7 +414,7 @@ function prBody(e: ErrorEvent, f: Finding, gate: GateResult, issue?: number) {
 ${f.culpritCommit ? `**Introduced in:** ${f.culpritCommit}\n` : ""}**Error:** \`${e.name}: ${e.message}\` on \`${e.method} ${e.routePath ?? e.path}\`, first seen ${e.at}
 **Confidence:** ${Math.round(f.confidence * 100)}%
 
-**Proof** (checked by nightshift, not just claimed by the model)
+**Test run** (by nightshift, without and with the fix)
 \`\`\`
 ${gate.proof}
 \`\`\`
@@ -424,7 +424,7 @@ ${f.evidence.map((x) => `- ${x}`).join("\n")}
 
 ${issue ? `Fixes #${issue}` : ""}
 
-_Opened by nightshift. Please review before merging: passing tests does not guarantee the fix is right._`;
+_Opened by nightshift. Review before merging: passing tests don't mean the fix is right._`;
 }
 
 /** Subject of the culprit commit, for the Slack message. The sha comes from the model, so it is checked first. */
