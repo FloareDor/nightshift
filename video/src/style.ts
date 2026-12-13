@@ -6,8 +6,8 @@ import type React from "react";
 import { loadFont as loadCaveat } from "@remotion/google-fonts/Caveat";
 import { loadFont as loadInter } from "@remotion/google-fonts/Inter";
 
-export const STYLE: "clean" | "sketch" = "sketch";
-export const CLEAN = STYLE === "sketch";
+export const STYLE = "sketch" as "clean" | "sketch";
+export const CLEAN = STYLE === "clean";
 
 const { fontFamily: CAVEAT } = loadCaveat("normal", { weights: ["500", "600", "700"], subsets: ["latin"] });
 const { fontFamily: INTER } = loadInter("normal", { weights: ["400", "500", "600", "700"], subsets: ["latin"] });
