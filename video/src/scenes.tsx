@@ -476,7 +476,7 @@ export function Learns() {
   const card = useRise(local(CUT.learns, 2));
   const owl = useAt(local(CUT.learns, 3), 12);
   return (
-    <AbsoluteFill style={{ ...center, gap: 56 }}>
+    <AbsoluteFill style={{ ...center, gap: 100 }}>
       <Line size={64}>It learns from the fixes you reject or edit.</Line>
       <div style={{ position: "relative", ...card }}>
         <Card label=".nightshift/lessons.md" style={{ width: 1000 }}>
@@ -505,7 +505,7 @@ export function Yours() {
   const card = useRise(local(CUT.yours, 1));
   const tuck = useAt(local(CUT.yours, 4), 12);
   return (
-    <AbsoluteFill style={{ ...center, gap: 50 }}>
+    <AbsoluteFill style={{ ...center, gap: 100 }}>
       <Line size={68}>A small, extendable agent: one loop and five tools.</Line>
       <div style={{ position: "relative", ...card }}>
       <div style={{ position: "absolute", right: -56, top: -78, zIndex: 0, transform: `rotate(16deg) translateY(${(1 - tuck) * 70}px)` }}>
