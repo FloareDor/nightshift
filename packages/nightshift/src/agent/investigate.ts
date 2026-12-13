@@ -16,6 +16,7 @@ import { checkRevert, shouldSuggestRevert, type RevertInfo } from "../revert.js"
 import { makeTools, type ToolState } from "./tools.js";
 import { adaptSystem, isClaudeCode, runClaudeCode, type ClaudeCodeEngine } from "./claude-code.js";
 import { loadLessons } from "../learn.js";
+import { loadPrTemplate, renderPr } from "../prtemplate.js";
 
 export interface TriageResult {
   /** Set when an open issue already covers this error group. */
@@ -237,6 +238,8 @@ export async function publish(o: PublishOptions): Promise<{ prUrl?: string; find
   let prUrl: string | undefined;
   if (finding.verdict === "fix" && gate?.ok && o.pushToken) {
     const branch = `nightshift/fix-${event.fingerprint}`;
+    // read before the patch is applied, so a fix can't change its own PR text
+    const pr = prText(loadPrTemplate(o.cwd), event, finding, gate, branch, o.issueNumber);
     const applied = await applyPatch(o.cwd, analysis.patch);
     const base = await o.github.defaultBranch();
     const commit = applied.ok
@@ -246,8 +249,7 @@ export async function publish(o: PublishOptions): Promise<{ prUrl?: string; find
         )
       : applied;
     if (commit.code === 0) {
-      const pr = await (o.prGithub ?? o.github).createPull(branch, base, `fix: ${finding.title}`, prBody(event, finding, gate, o.issueNumber));
-      prUrl = pr.html_url;
+      prUrl = (await (o.prGithub ?? o.github).createPull(branch, base, pr.title, pr.body)).html_url;
     } else {
       log(`push failed: ${commit.out.replaceAll(o.pushToken, "***").slice(0, 500)}`);
       finding = { ...finding, verdict: "diagnosis" };
@@ -418,6 +420,31 @@ function reportMarkdown(e: ErrorEvent, f: Finding, gate: GateResult | undefined,
     gate && !gate.ok && gate.diff ? `\n<details><summary>Suggested patch (not verified)</summary>\n\n\`\`\`diff\n${gate.diff.slice(0, 15000)}\n\`\`\`\n</details>` : "",
   ];
   return parts.filter(Boolean).join("\n");
+}
+
+/** The PR title and body: the repo's .nightshift/pr.md if it has one, else nightshift's default. */
+export function prText(template: string | undefined, e: ErrorEvent, f: Finding, gate: GateResult, branch: string, issue?: number) {
+  const title = `fix: ${f.title}`;
+  if (!template) return { title, body: prBody(e, f, gate, issue) };
+  return renderPr(
+    template,
+    {
+      title: f.title,
+      summary: f.summary,
+      root_cause: f.rootCause,
+      culprit: f.culpritCommit ?? "",
+      error: `${e.name}: ${e.message}`,
+      route: `${e.method} ${e.routePath ?? e.path}`,
+      first_seen: e.at,
+      confidence: `${Math.round(f.confidence * 100)}%`,
+      test_run: gate.proof,
+      evidence: f.evidence.map((x) => `- ${x}`).join("\n"),
+      issue: issue ? `#${issue}` : "",
+      branch,
+    },
+    title,
+    issue,
+  );
 }
 
 function prBody(e: ErrorEvent, f: Finding, gate: GateResult, issue?: number) {

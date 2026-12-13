@@ -58,6 +58,17 @@ Investigations read only the lessons that match the new error's route or a file 
 - **Revert first.** If the culprit commit shipped in the live deploy and `git revert` applies cleanly, the Slack message suggests reverting it first.
 - **Regressions.** If an error that was closed as fixed comes back, the issue is reopened and the agent is told to find the earlier fix and work out why it didn't hold.
 - **Playbooks.** Markdown files in `.nightshift/playbooks/` are added to the agent's prompt, e.g. "never edit `db/migrations`". So are `AGENTS.md`, `CLAUDE.md` and `.cursorrules` if the repo has them.
+- **PR text.** Put your own template in `.nightshift/pr.md` and nightshift fills it in. An optional first line `title: ...` sets the title. Placeholders: `{{title}}`, `{{summary}}`, `{{root_cause}}`, `{{culprit}}`, `{{error}}`, `{{route}}`, `{{first_seen}}`, `{{confidence}}`, `{{test_run}}`, `{{evidence}}`, `{{issue}}`, `{{branch}}`. `Fixes #N` is added if the template doesn't close the issue itself.
+
+  ````md
+  title: [nightshift] {{title}}
+  {{summary}}
+
+  ## Test run
+  ```
+  {{test_run}}
+  ```
+  ````
 
 ## Use your Claude plan
 
