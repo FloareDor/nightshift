@@ -28,6 +28,7 @@ It adds a hook and a workflow to your repo and walks you through the keys. To us
 2. An agent reads the code and git history, writes a test that reproduces the bug, then a fix.
 3. nightshift runs the test without and with the fix. Only if it fails, then passes, does it open a PR.
 4. Otherwise it posts what it found on a GitHub issue. Either way, it can post to Slack.
+5. When you reject or edit its fix, or comment on the issue, it writes a short lesson for next time. Lessons go into `.nightshift/lessons.md` through a PR you merge.
 
 It never merges. More detail: [how it works](https://github.com/FloareDor/nightshift/blob/main/docs/how-it-works.md), [configuration](https://github.com/FloareDor/nightshift/blob/main/docs/configuration.md).
 

@@ -6,15 +6,23 @@
 #   triage      issues: write    dedupe / regression check. Runs no repo code.
 #   investigate contents: read   the agent + fix gate. Only the model key (or Claude plan token).
 #   publish     contents: write  applies the patch, pushes, opens the PR. Runs no repo code.
+# When a nightshift PR or issue is closed, two more jobs draft a lesson (if there is one) and
+# add it to .nightshift/lessons.md through a PR you approve by merging:
+#   learn         read only        one model call, no tools.
+#   learn-publish contents: write  writes the lesson. No model, no repo code.
 name: nightshift
 
 on:
   repository_dispatch:
     types: [nightshift-error]
+  pull_request:
+    types: [closed]
+  issues:
+    types: [closed]
 
-# One investigation per error group at a time; queue, don't cancel.
+# One investigation per error group at a time, and one lesson at a time; queue, don't cancel.
 concurrency:
-  group: nightshift-${{ github.event.client_payload.e.fingerprint }}
+  group: nightshift-${{ github.event.client_payload.e.fingerprint || 'lessons' }}
   cancel-in-progress: false
 
 permissions: {}
@@ -25,6 +33,7 @@ env:
 
 jobs:
   triage:
+    if: github.event_name == 'repository_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -149,3 +158,51 @@ jobs:
           NIGHTSHIFT_ISSUE: ${{ needs.triage.outputs.issue }}
           NIGHTSHIFT_ISSUE_URL: ${{ needs.triage.outputs.issue_url }}
           NIGHTSHIFT_REGRESSION: ${{ needs.triage.outputs.regression }}
+
+  learn:
+    # a nightshift fix PR (from this repo, not a fork) or a nightshift issue was closed
+    if: >-
+      (github.event_name == 'pull_request' && startsWith(github.event.pull_request.head.ref, 'nightshift/fix-') && github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'issues' && contains(github.event.issue.labels.*.name, 'nightshift'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      issues: read
+      pull-requests: read
+    outputs:
+      lesson: ${{ steps.learn.outputs.lesson }}
+    env:
+      USES_CLAUDE_CODE: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' || startsWith(vars.NIGHTSHIFT_MODEL, 'claude-code') }}
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - if: env.USES_CLAUDE_CODE == 'true'
+        run: npm install -g @anthropic-ai/claude-code@2
+      - id: learn
+        run: npx --yes "$NIGHTSHIFT" learn
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          NIGHTSHIFT_MODEL: ${{ vars.NIGHTSHIFT_MODEL }}
+
+  learn-publish:
+    needs: learn
+    if: needs.learn.outputs.lesson != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npx --yes "$NIGHTSHIFT" learn-publish
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NIGHTSHIFT_PR_TOKEN: ${{ secrets.NIGHTSHIFT_PR_TOKEN }}
+          NIGHTSHIFT_LESSON: ${{ needs.learn.outputs.lesson }}

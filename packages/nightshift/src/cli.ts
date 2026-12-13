@@ -18,6 +18,7 @@ import { GitHub } from "./github.js";
 import { missingKey, resolveEngine } from "./model.js";
 import { init, terminalIO } from "./init.js";
 import { fetchVercelContext, parseVercelContext, type VercelContext } from "./vercel.js";
+import { draftLesson, lessonMarkdown, outcomeFromIssue, outcomeFromPull, publishLesson, type Lesson, type Outcome } from "./learn.js";
 
 const HELP = `nightshift: on-call agent for Next.js
 
@@ -28,6 +29,8 @@ Usage:
   nightshift publish [--in DIR]
   nightshift run [--event FILE] [--dry-run] [--out DIR] [--vercel FILE]
   nightshift slack [--in DIR] [--event FILE] [--post]   preview (or post) the Slack message for a saved run
+  nightshift learn [--pr N | --issue N]                 draft a lesson from a closed nightshift PR or issue
+  nightshift learn-publish                              add the lesson in NIGHTSHIFT_LESSON to .nightshift/lessons.md (via a PR)
   nightshift bench capture|run|report [--incidents DIR] [--only IDS] [--setup full,nogate,plain] [--out DIR]
 
 Common options:
@@ -72,6 +75,8 @@ const { values, positionals } = parseArgs({
     setup: { type: "string" },
     work: { type: "string" },
     vercel: { type: "string" },
+    pr: { type: "string" },
+    issue: { type: "string" },
     help: { type: "boolean", short: "h", default: false },
   },
 });
@@ -240,6 +245,43 @@ async function main() {
         console.log(`wrote ${dir}`);
       }
       console.log(`\n${r.skipped ? "skipped (duplicate)" : `verdict: ${r.finding?.verdict}`} · ${r.steps} steps · ${r.tokens} tokens${r.prUrl ? ` · ${r.prUrl}` : ""}`);
+      return;
+    }
+
+    case "learn": {
+      // a nightshift fix PR or issue was closed (GITHUB_EVENT_PATH), or --pr N / --issue N for a local look
+      const repo = need("GITHUB_REPOSITORY");
+      const gh = new GitHub(repo, need("GITHUB_TOKEN"));
+      let outcome: Outcome | undefined;
+      const raw = !values.pr && !values.issue && env.GITHUB_EVENT_PATH ? JSON.parse(readFileSync(values.event ?? env.GITHUB_EVENT_PATH, "utf8")) : {};
+      const prNumber = values.pr ? Number(values.pr) : raw.pull_request?.number;
+      const issueNumber = values.issue ? Number(values.issue) : raw.issue?.number;
+      if (prNumber) {
+        const pr = raw.pull_request ?? (await gh.call<{ number: number; merged: boolean; body: string | null; head: { ref: string } }>("GET", `/pulls/${prNumber}`));
+        if (!String(pr.head?.ref ?? "").startsWith("nightshift/fix-")) return console.log("not a nightshift fix PR");
+        outcome = await outcomeFromPull(gh, { number: pr.number, merged: !!pr.merged, body: pr.body });
+      } else if (issueNumber) {
+        const issue = raw.issue ?? (await gh.call<{ number: number; title: string; body: string | null }>("GET", `/issues/${issueNumber}`));
+        outcome = await outcomeFromIssue(gh, repo, issue);
+      } else throw new Error("learn needs a pull_request or issues event, or --pr N / --issue N");
+      if (!outcome) return console.log("nothing to learn: no rejection, no edits and no comments from the team");
+      const noKey = missingKey();
+      if (noKey && env.GITHUB_ACTIONS === "true") return console.log(`skipping: ${noKey}`);
+      const lesson = await draftLesson(resolveEngine(), outcome);
+      if (!lesson) return console.log("nothing reusable in this incident");
+      console.log(lessonMarkdown(lesson));
+      output("lesson", JSON.stringify(lesson));
+      return;
+    }
+
+    case "learn-publish": {
+      // the lesson comes from the learn job, which ran the model; this job only writes it
+      const repo = need("GITHUB_REPOSITORY");
+      const l = JSON.parse(need("NIGHTSHIFT_LESSON")) as Lesson;
+      if (!Number.isInteger(l.issue) || typeof l.text !== "string" || typeof l.heading !== "string" || !Array.isArray(l.files)) throw new Error("NIGHTSHIFT_LESSON is not a lesson");
+      const lesson: Lesson = { issue: l.issue, pr: Number.isInteger(l.pr) ? l.pr : undefined, heading: l.heading.replace(/\s+/g, " ").slice(0, 200), files: l.files.map(String).filter((f) => /^[\w./@-]+$/.test(f)).slice(0, 8), text: l.text.replace(/\s+/g, " ").slice(0, 800) };
+      const url = await publishLesson(new GitHub(repo, env.NIGHTSHIFT_PR_TOKEN || need("GITHUB_TOKEN")), repo, lesson);
+      console.log(url ? `lesson added: ${url}` : "lesson was already there");
       return;
     }
 

@@ -35,6 +35,11 @@ export class GitHub {
     return (res.status === 204 ? undefined : await res.json()) as T;
   }
 
+  /** Any call under /repos/{repo}. */
+  call<T>(method: string, path: string, body?: unknown): Promise<T> {
+    return this.req<T>(method, `/repos/${this.repo}${path}`, body);
+  }
+
   static marker(fp: string) {
     return `<!-- nightshift:fp=${fp} -->`;
   }
