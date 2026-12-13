@@ -7,15 +7,16 @@
  *   4. the whole suite PASSES with the fix
  * Anything failing here downgrades the result to a diagnosis.
  */
+
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { execFileSync } from "node:child_process";
 import { exec } from "./exec.js";
 
 const TEST_FILE = /(\.(test|spec)\.[cm]?[jt]sx?$)|(^|\/)(__tests__|tests?)\//;
 
-/** Paths a fix must never touch: CI config runs with repo secrets once the branch is pushed. */
-export const FORBIDDEN_PATH = /^(\.github\/|\.gitlab-ci|\.circleci\/|\.husky\/|\.npmrc$|\.yarnrc)/;
+/** Paths a fix must never touch: CI config runs with repo secrets once the branch is pushed, and .nightshift/ is what the agent is told next time (it changes only through PRs a person writes or the lessons PR). */
+export const FORBIDDEN_PATH = /^(\.github\/|\.nightshift\/|\.gitlab-ci|\.circleci\/|\.husky\/|\.npmrc$|\.yarnrc)/;
 
 const HIDING_PATTERNS: Array<[RegExp, string]> = [
   [/catch\s*(\([^)]*\))?\s*\{\s*\}/, "adds an empty catch block"],
@@ -105,7 +106,9 @@ export async function checkFix(cwd: string): Promise<GateResult> {
     .join("\n");
   for (const [re, why] of HIDING_PATTERNS) if (re.test(added)) reasons.push(`fix ${why}`);
   if (tests.length && !checksAValue(addedTestLines(diff)))
-    reasons.push("the new test doesn't check a value (only that it runs, renders or is truthy), so it would also pass if the error were hidden");
+    reasons.push(
+      "the new test doesn't check a value (only that it runs, renders or is truthy), so it would also pass if the error were hidden",
+    );
 
   const testCmd = detectTestCommand(cwd);
   if (!testCmd) reasons.push("no test command found (set NIGHTSHIFT_TEST_CMD)");

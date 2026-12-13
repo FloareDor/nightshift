@@ -21,7 +21,7 @@ A fix only becomes a PR if:
 
 1. it adds a test and changes source code
 2. it doesn't hide the error (empty `catch`, `@ts-ignore`, `eslint-disable`, ...)
-3. it doesn't touch CI or config files
+3. it doesn't touch CI or config files, or `.nightshift/`
 4. the new test checks a value (`toBe`, `toEqual`, `assert.equal`, ...), not just that the code runs or renders
 5. the new test fails without the fix
 6. the whole suite passes with the fix
@@ -88,7 +88,7 @@ The error message can contain attacker-controlled text, and the agent runs code.
 - The workflow has three jobs with different permissions. The agent's job can read the repo and holds only the model key. The job that pushes never runs your code; it applies the patch and opens the PR.
 - The agent's shell has no GitHub credentials, and `git push` is refused.
 - The dispatch payload is validated before anything reaches a shell or a branch name.
-- Patches that touch CI or config files are rejected.
+- Patches that touch CI or config files, or `.nightshift/` (what the agent is told next time), are rejected.
 - nightshift never merges.
 
 What leaves your app: the error name, message and stack, the route, method and path, the commit sha and a timestamp. Emails, card numbers, JWTs, API keys, bearer tokens, database URLs and long random strings are stripped first. Each error group is sent at most once per 30 minutes.
@@ -97,4 +97,6 @@ Known limit: the agent's job has network access and holds the model key, so a su
 
 ## Changing it
 
-The workflow file is yours after `init`; edit it like any other workflow. The agent is about 800 lines in [`packages/nightshift/src/agent/`](../packages/nightshift/src/agent) if you want to change the loop or add tools. The gate is in [`gate.ts`](../packages/nightshift/src/gate.ts).
+The workflow file is yours after `init`; edit it like any other workflow. The agent is about 1,000 lines in [`packages/nightshift/src/agent/`](../packages/nightshift/src/agent) if you want to change the loop or add tools. The gate is in [`gate.ts`](../packages/nightshift/src/gate.ts). Opening the PR is in [`publish.ts`](../packages/nightshift/src/publish.ts), and the issue, report and PR text in [`report.ts`](../packages/nightshift/src/report.ts).
+
+To work on nightshift itself: `pnpm install`, then `pnpm test`, `pnpm typecheck` and `pnpm lint` (`pnpm format` fixes formatting).

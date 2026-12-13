@@ -10,17 +10,21 @@
 const MAX_FRAMES = 5;
 
 export function normalizeMessage(msg: string): string {
-  return msg
-    .replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, "<uuid>")
-    // quoted values become <str>, but keep short identifiers like 'toFixed' (they tell bugs apart)
-    .replace(/(["'`])((?:(?!\1).){0,200})\1/g, (m, _q, inner: string) => (/^[A-Za-z_$][\w$]{0,40}$/.test(inner) ? m : "<str>"))
-    .replace(/https?:\/\/\S+/g, "<url>")
-    .replace(/\b0x[0-9a-f]+\b/gi, "<hex>")
-    .replace(/\b[0-9a-f]{12,}\b/gi, "<hex>")
-    .replace(/\d+(\.\d+)?/g, "<n>")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 300);
+  return (
+    msg
+      .replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, "<uuid>")
+      // quoted values become <str>, but keep short identifiers like 'toFixed' (they tell bugs apart)
+      .replace(/(["'`])((?:(?!\1).){0,200})\1/g, (m, _q, inner: string) =>
+        /^[A-Za-z_$][\w$]{0,40}$/.test(inner) ? m : "<str>",
+      )
+      .replace(/https?:\/\/\S+/g, "<url>")
+      .replace(/\b0x[0-9a-f]+\b/gi, "<hex>")
+      .replace(/\b[0-9a-f]{12,}\b/gi, "<hex>")
+      .replace(/\d+(\.\d+)?/g, "<n>")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 300)
+  );
 }
 
 export interface Frame {
@@ -62,11 +66,6 @@ export function fnv1a(s: string): string {
 
 export function fingerprint(name: string, message: string, stack: string, routePath?: string): string {
   const frames = parseFrames(stack).slice(0, MAX_FRAMES);
-  const key = [
-    name,
-    normalizeMessage(message),
-    routePath ?? "",
-    ...frames.map((f) => `${f.fn}@${f.file}`),
-  ].join("|");
+  const key = [name, normalizeMessage(message), routePath ?? "", ...frames.map((f) => `${f.fn}@${f.file}`)].join("|");
   return fnv1a(key);
 }

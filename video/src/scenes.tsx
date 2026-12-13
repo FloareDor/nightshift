@@ -5,30 +5,42 @@
  *   It proves the fix.  ·  Then it opens a PR.  ·  Not a code bug? It says so.  ·  It learns from your reviews.  ·  CTA
  * Everything shown in the product shots comes from examples/shop/demo-run (a real run).
  */
-import React from "react";
+import type React from "react";
 import { AbsoluteFill, interpolate, useCurrentFrame } from "remotion";
+import { BEAT, CUT, FADE, local } from "./beats";
 import analysis from "./data/analysis.json";
+import bench from "./data/bench.json";
 import event from "./data/demo-event.json";
 import slack from "./data/slack.json";
 import notCode from "./data/slack-notcode.json";
-import bench from "./data/bench.json";
-import { CUT, FADE, local, BEAT } from "./beats";
-import { Card, Caret, Line, MONO, Note, Owl, SANS, T, typed, useAt, useEyes, useRise, Wordmark } from "./ui";
+import { Arrow, Burst, CHALK, Moon, OwlSketch, Sketch, Star, Tick, useDraw, Zzz } from "./sketch";
 import { hand } from "./style";
-import { Arrow, Burst, CHALK, Moon, OwlSketch, Sketch, Star, Tick, Zzz, useDraw } from "./sketch";
+import { Card, Caret, Line, MONO, Note, Owl, SANS, T, typed, useAt, useEyes, useRise, Wordmark } from "./ui";
 
 const center: React.CSSProperties = { alignItems: "center", justifyContent: "center" };
 const REAL = "real run"; // model and run details stay in src/data for anyone who checks
 
 /* 1 ─ 3:12 AM: the owl asleep on the clock, a moon, a few stars */
-const STARS: Array<[number, number, number]> = [[180, 160, 30], [420, 90, 22], [1500, 260, 26], [1700, 120, 20], [300, 820, 18], [1620, 860, 24], [980, 70, 18]];
+const STARS: Array<[number, number, number]> = [
+  [180, 160, 30],
+  [420, 90, 22],
+  [1500, 260, 26],
+  [1700, 120, 20],
+  [300, 820, 18],
+  [1620, 860, 24],
+  [980, 70, 18],
+];
 function Sky() {
   const f = useCurrentFrame();
   return (
     <>
-      <div style={{ position: "absolute", right: 170, top: 90 }}><Moon size={120} /></div>
+      <div style={{ position: "absolute", right: 170, top: 90 }}>
+        <Moon size={120} />
+      </div>
       {STARS.map(([x, y, sz], i) => (
-        <div key={i} style={{ position: "absolute", left: x, top: y }}><Star size={sz} seed={9 + i} twinkle={(Math.sin(f / 9 + i * 1.7) + 1) / 2} /></div>
+        <div key={i} style={{ position: "absolute", left: x, top: y }}>
+          <Star size={sz} seed={9 + i} twinkle={(Math.sin(f / 9 + i * 1.7) + 1) / 2} />
+        </div>
       ))}
     </>
   );
@@ -48,7 +60,9 @@ export function Clock() {
         </div>
         <div style={{ position: "absolute", left: 250, top: -96, ...owl }}>
           <OwlSketch size={120} open={0} />
-          <div style={{ position: "absolute", left: 100, top: -86 }}><Zzz size={30} /></div>
+          <div style={{ position: "absolute", left: 100, top: -86 }}>
+            <Zzz size={30} />
+          </div>
         </div>
       </div>
     </AbsoluteFill>
@@ -58,7 +72,7 @@ export function Clock() {
 /* 2 ─ Checkout is down */
 export function Down() {
   const f = useCurrentFrame();
-  const url = "shop.example.com" + event.path;
+  const url = `shop.example.com${event.path}`;
   const doneTyping = 18 + url.length / 2.2;
   const shown = f > doneTyping + 6;
   const hit = useAt(doneTyping + 6, 10);
@@ -73,10 +87,22 @@ export function Down() {
       <Line>Checkout is down.</Line>
       <div style={{ position: "absolute", left: 110, bottom: -40, transform: `rotate(${-8 + twitch}deg)` }}>
         <OwlSketch size={150} open={0} seed={23} />
-        <div style={{ position: "absolute", left: 120, top: -70 }}><Zzz size={24} /></div>
+        <div style={{ position: "absolute", left: 120, top: -70 }}>
+          <Zzz size={24} />
+        </div>
       </div>
-      <Card style={{ width: 1180, marginTop: 64, ...card, transform: `${card.transform ?? ""} translateX(${shake * 4}px)` }}>
-        <div style={{ padding: "18px 22px", borderBottom: `1px solid ${T.line}`, fontFamily: MONO, fontSize: 22, color: T.paper }}>
+      <Card
+        style={{ width: 1180, marginTop: 64, ...card, transform: `${card.transform ?? ""} translateX(${shake * 4}px)` }}
+      >
+        <div
+          style={{
+            padding: "18px 22px",
+            borderBottom: `1px solid ${T.line}`,
+            fontFamily: MONO,
+            fontSize: 22,
+            color: T.paper,
+          }}
+        >
           <span style={{ color: T.faint }}>https://</span>
           {typed(url, f, 18, 2.2)}
           {!shown ? <Caret /> : null}
@@ -84,7 +110,9 @@ export function Down() {
         <div style={{ height: 300, display: "flex", flexDirection: "column", ...center }}>
           {shown ? (
             <div style={{ textAlign: "center", opacity: hit }}>
-              <div style={{ fontFamily: SANS, fontWeight: 600, fontSize: 120, letterSpacing: -5, color: T.paper }}>500</div>
+              <div style={{ fontFamily: SANS, fontWeight: 600, fontSize: 120, letterSpacing: -5, color: T.paper }}>
+                500
+              </div>
               <div style={{ fontFamily: SANS, fontSize: 26, color: T.dim, marginTop: 4 }}>Internal Server Error</div>
             </div>
           ) : null}
@@ -105,7 +133,10 @@ export function Awake() {
   const eyes = useEyes(open);
   const owlIn = useAt(open - 22, 18);
   const tag = useAt(local(CUT.awake, 6));
-  const look = interpolate(f, [local(CUT.awake, 7), local(CUT.awake, 7) + 14], [0, -1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const look = interpolate(f, [local(CUT.awake, 7), local(CUT.awake, 7) + 14], [0, -1], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
   const word: React.CSSProperties = { ...hand(110), color: CHALK };
   return (
     <AbsoluteFill style={center}>
@@ -116,9 +147,7 @@ export function Awake() {
           <Burst size={330} at={open} />
           <OwlSketch size={230} open={eyes} look={look} seed={25} />
         </div>
-        <div style={{ opacity: tag, ...word }}>
-          nightshift takes a look.
-        </div>
+        <div style={{ opacity: tag, ...word }}>nightshift takes a look.</div>
       </div>
     </AbsoluteFill>
   );
@@ -136,13 +165,24 @@ function rows(): Row[] {
     if (t.tool === "bash") {
       const cmd = String(inp.command);
       // trimmed for length: directory listings, a mistyped test flag, and the check of the unrelated HEAD commit
-      if (cmd === "ls -R" || cmd === "ls" || cmd.includes("--runInBand") || cmd.startsWith("git diff 6f42c3a")) continue;
+      if (cmd === "ls -R" || cmd === "ls" || cmd.includes("--runInBand") || cmd.startsWith("git diff 6f42c3a"))
+        continue;
       const code = out[0];
       let o = "";
-      if (cmd.startsWith("npm test")) o = out.find((l) => /^\s*Tests\s+\d/.test(l))?.trim().replace(/\s+/g, " ") ?? "";
+      if (cmd.startsWith("npm test"))
+        o =
+          out
+            .find((l) => /^\s*Tests\s+\d/.test(l))
+            ?.trim()
+            .replace(/\s+/g, " ") ?? "";
       if (cmd.startsWith("git log")) o = "3 commits";
       if (cmd.startsWith("git diff 01a3063")) o = `+ { "code": "SAVE10", "type": "percentage", … }`;
-      list.push({ tool: "$", text: cmd.replace(/ -- data\/coupons.json.*$/, " -- data/coupons.json"), out: o, tone: code === "exit 0" ? T.dim : T.red });
+      list.push({
+        tool: "$",
+        text: cmd.replace(/ -- data\/coupons.json.*$/, " -- data/coupons.json"),
+        out: o,
+        tone: code === "exit 0" ? T.dim : T.red,
+      });
     } else if (t.tool === "read_file") {
       list.push({ tool: "read", text: String(inp.path) });
     } else if (t.tool === "write_file") {
@@ -173,29 +213,71 @@ export function Reads() {
       <Line size={64}>It reads the trace, the code and recent commits.</Line>
       <div style={{ display: "flex", gap: 32, marginTop: 100 }}>
         <div style={{ position: "relative", flex: 1.5, display: "flex", ...a }}>
-        <div style={{ position: "absolute", right: 70, top: -82, zIndex: 0, transform: `translateY(${(1 - peek) * 70}px)`, opacity: peek }}>
-          <OwlSketch size={120} look={Math.sin(f / 7) * 0.9} lookY={0.8} seed={27} />
-        </div>
-        <Card label="nightshift" style={{ flex: 1, zIndex: 1 }}>
-          <div style={{ padding: "18px 26px" }}>
-            <div style={{ height: H * visible, overflow: "hidden" }}>
-              <div style={{ transform: `translateY(${-scroll}px)` }}>
-                {ROWS.slice(0, shown).map((r, i) => {
-                  const p = interpolate(f, [ROW0 + i * GAP, ROW0 + 8 + i * GAP], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-                  return (
-                    <div key={i} style={{ height: H, display: "flex", flexDirection: "column", justifyContent: "center", opacity: p }}>
-                      <div style={{ fontFamily: MONO, fontSize: 21, color: T.paper, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                        <span style={{ display: "inline-block", width: 78, color: r.tool === "write" ? T.amber : T.faint }}>{r.tool}</span>
-                        {r.text}
+          <div
+            style={{
+              position: "absolute",
+              right: 70,
+              top: -82,
+              zIndex: 0,
+              transform: `translateY(${(1 - peek) * 70}px)`,
+              opacity: peek,
+            }}
+          >
+            <OwlSketch size={120} look={Math.sin(f / 7) * 0.9} lookY={0.8} seed={27} />
+          </div>
+          <Card label="nightshift" style={{ flex: 1, zIndex: 1 }}>
+            <div style={{ padding: "18px 26px" }}>
+              <div style={{ height: H * visible, overflow: "hidden" }}>
+                <div style={{ transform: `translateY(${-scroll}px)` }}>
+                  {ROWS.slice(0, shown).map((r, i) => {
+                    const p = interpolate(f, [ROW0 + i * GAP, ROW0 + 8 + i * GAP], [0, 1], {
+                      extrapolateLeft: "clamp",
+                      extrapolateRight: "clamp",
+                    });
+                    return (
+                      <div
+                        key={i}
+                        style={{
+                          height: H,
+                          display: "flex",
+                          flexDirection: "column",
+                          justifyContent: "center",
+                          opacity: p,
+                        }}
+                      >
+                        <div
+                          style={{
+                            fontFamily: MONO,
+                            fontSize: 21,
+                            color: T.paper,
+                            whiteSpace: "nowrap",
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                          }}
+                        >
+                          <span
+                            style={{
+                              display: "inline-block",
+                              width: 78,
+                              color: r.tool === "write" ? T.amber : T.faint,
+                            }}
+                          >
+                            {r.tool}
+                          </span>
+                          {r.text}
+                        </div>
+                        {r.out ? (
+                          <div style={{ fontFamily: MONO, fontSize: 16, color: r.tone, paddingLeft: 78, marginTop: 3 }}>
+                            {r.out}
+                          </div>
+                        ) : null}
                       </div>
-                      {r.out ? <div style={{ fontFamily: MONO, fontSize: 16, color: r.tone, paddingLeft: 78, marginTop: 3 }}>{r.out}</div> : null}
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
             </div>
-          </div>
-        </Card>
+          </Card>
         </div>
         <Card label="git log" style={{ flex: 1, alignSelf: "flex-start", ...b }}>
           <div style={{ padding: "14px 18px" }}>
@@ -206,20 +288,43 @@ export function Reads() {
             ].map(([sha, msg, tag]) => {
               const isC = tag === "culprit";
               return (
-                <div key={sha} style={{ padding: "14px 12px", borderRadius: 10, background: isC ? `rgba(245,165,36,${0.1 * culprit})` : "transparent", display: "flex", gap: 14, alignItems: "baseline" }}>
+                <div
+                  key={sha}
+                  style={{
+                    padding: "14px 12px",
+                    borderRadius: 10,
+                    background: isC ? `rgba(245,165,36,${0.1 * culprit})` : "transparent",
+                    display: "flex",
+                    gap: 14,
+                    alignItems: "baseline",
+                  }}
+                >
                   {isC ? (
-                    <span style={{ fontFamily: MONO, fontSize: 19, color: culprit > 0.5 ? T.amber : T.dim }}>{sha}</span>
+                    <span style={{ fontFamily: MONO, fontSize: 19, color: culprit > 0.5 ? T.amber : T.dim }}>
+                      {sha}
+                    </span>
                   ) : (
                     <span style={{ fontFamily: MONO, fontSize: 19, color: T.dim }}>{sha}</span>
                   )}
                   <span style={{ fontFamily: SANS, fontSize: 20, color: T.paper, flex: 1 }}>{msg}</span>
                   {tag === "live" ? <span style={{ fontFamily: MONO, fontSize: 15, color: T.faint }}>live</span> : null}
-                  {isC ? <span style={{ fontFamily: MONO, fontSize: 15, color: T.amber, opacity: culprit }}>culprit</span> : null}
+                  {isC ? (
+                    <span style={{ fontFamily: MONO, fontSize: 15, color: T.amber, opacity: culprit }}>culprit</span>
+                  ) : null}
                 </div>
               );
             })}
           </div>
-          <div style={{ borderTop: `1px solid ${T.line}`, padding: "18px 30px", fontFamily: MONO, fontSize: 18, color: T.amber, opacity: done }}>
+          <div
+            style={{
+              borderTop: `1px solid ${T.line}`,
+              padding: "18px 30px",
+              fontFamily: MONO,
+              fontSize: 18,
+              color: T.amber,
+              opacity: done,
+            }}
+          >
             verdict: fix · confidence {Math.round(analysis.finding.confidence * 100)}%
           </div>
         </Card>
@@ -238,7 +343,16 @@ export function NotWhere() {
       <Line size={64}>It traces the crash back to the commit that caused it.</Line>
       <div style={{ position: "relative", display: "flex", gap: 60, alignItems: "stretch" }}>
         <Sketch w={1380} h={10} style={{ position: "absolute", left: 0, top: "100%" }}>
-          <Arrow pts={[[250, 18], [470, 130], [800, 128], [1010, 24]]} at={local(CUT.notWhere, 3)} dur={12} />
+          <Arrow
+            pts={[
+              [250, 18],
+              [470, 130],
+              [800, 128],
+              [1010, 24],
+            ]}
+            at={local(CUT.notWhere, 3)}
+            dur={12}
+          />
         </Sketch>
         <Card label="crashed in" style={{ width: 520, ...a }}>
           <div style={{ padding: "26px 30px", fontFamily: MONO, fontSize: 26, color: T.dim }}>
@@ -251,7 +365,7 @@ export function NotWhere() {
             data/coupons.json
             <div style={{ color: T.paper, marginTop: 10 }}>
               "type": <span style={{ color: T.amber }}>"percentage"</span>
-              <span style={{ color: T.faint }}>{"  // code expects \"percent\""}</span>
+              <span style={{ color: T.faint }}>{'  // code expects "percent"'}</span>
             </div>
           </div>
         </Card>
@@ -283,16 +397,35 @@ export function Proves() {
       <Line size={60}>It reproduces the bug in a failing test, then writes the fix.</Line>
       <div style={{ display: "flex", gap: 28 }}>
         <Card label="without the fix" tone={T.red} style={{ width: 640, ...a }}>
-          <ProofBody lines={proof("without")} head="FAIL" color={T.red} mark={<Tick cross color={T.red} size={64} at={local(CUT.proves, 2)} />} />
+          <ProofBody
+            lines={proof("without")}
+            head="FAIL"
+            color={T.red}
+            mark={<Tick cross color={T.red} size={64} at={local(CUT.proves, 2)} />}
+          />
         </Card>
         <Card label="with the fix" tone={T.green} style={{ width: 640, ...b }}>
-          <ProofBody lines={proof("with")} head="PASS" color={T.green} mark={<Tick color={T.green} size={70} at={local(CUT.proves, 4)} />} />
+          <ProofBody
+            lines={proof("with")}
+            head="PASS"
+            color={T.green}
+            mark={<Tick color={T.green} size={70} at={local(CUT.proves, 4)} />}
+          />
         </Card>
       </div>
       <div style={{ ...hand(46, 600), color: CHALK, ...c }}>
         nightshift runs the test both ways before opening a PR.
       </div>
-      <div style={{ position: "absolute", left: 110, bottom: 40, transform: `rotate(${nod}deg)`, transformOrigin: "50% 90%", opacity: owl }}>
+      <div
+        style={{
+          position: "absolute",
+          left: 110,
+          bottom: 40,
+          transform: `rotate(${nod}deg)`,
+          transformOrigin: "50% 90%",
+          opacity: owl,
+        }}
+      >
         <OwlSketch size={120} look={0.6} seed={29} />
       </div>
       <Note>{REAL}</Note>
@@ -300,7 +433,17 @@ export function Proves() {
   );
 }
 
-function ProofBody({ lines, head, color, mark }: { lines: string[]; head: string; color: string; mark?: React.ReactNode }) {
+function ProofBody({
+  lines,
+  head,
+  color,
+  mark,
+}: {
+  lines: string[];
+  head: string;
+  color: string;
+  mark?: React.ReactNode;
+}) {
   return (
     <div style={{ padding: "24px 30px" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 18, height: 72 }}>
@@ -308,7 +451,18 @@ function ProofBody({ lines, head, color, mark }: { lines: string[]; head: string
         {mark}
       </div>
       {lines.map((l, i) => (
-        <div key={i} style={{ fontFamily: MONO, fontSize: 19, color: T.dim, marginTop: 8, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+        <div
+          key={i}
+          style={{
+            fontFamily: MONO,
+            fontSize: 19,
+            color: T.dim,
+            marginTop: 8,
+            whiteSpace: "nowrap",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+          }}
+        >
           {l}
         </div>
       ))}
@@ -336,17 +490,36 @@ type Hi = { text: string; at: number };
 function Mrkdwn({ text, hi }: { text: string; hi?: Hi }) {
   // enough of Slack mrkdwn for our own messages: *bold*, `code`, <url|label>
   // <!date^unix^{time}|fallback>: Slack shows the reader's local time; the demo's reader is on the same clock as the opening (UTC)
-  text = text.replace(/<!date\^(\d+)\^\{time\}\|[^>]*>/g, (_, u) => new Date(Number(u) * 1000).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "UTC" }));
+  text = text.replace(/<!date\^(\d+)\^\{time\}\|[^>]*>/g, (_, u) =>
+    new Date(Number(u) * 1000).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "UTC" }),
+  );
   const parts = text.split(/(\*[^*]+\*|`[^`]+`|<[^>|]+\|[^>]+>)/g).filter(Boolean);
   return (
     <>
       {parts.map((p, i) =>
         p.startsWith("*") ? (
-          <b key={i} style={{ fontWeight: 600, color: T.paper }}>{unesc(p.slice(1, -1))}</b>
+          <b key={i} style={{ fontWeight: 600, color: T.paper }}>
+            {unesc(p.slice(1, -1))}
+          </b>
         ) : p.startsWith("`") ? (
-          <span key={i} style={{ fontFamily: MONO, fontSize: "0.86em", color: T.paper, background: T.ink, border: `1px solid ${T.line}`, borderRadius: 6, padding: "1px 7px" }}>{unesc(p.slice(1, -1))}</span>
+          <span
+            key={i}
+            style={{
+              fontFamily: MONO,
+              fontSize: "0.86em",
+              color: T.paper,
+              background: T.ink,
+              border: `1px solid ${T.line}`,
+              borderRadius: 6,
+              padding: "1px 7px",
+            }}
+          >
+            {unesc(p.slice(1, -1))}
+          </span>
         ) : p.startsWith("<") ? (
-          <span key={i} style={{ fontFamily: MONO, fontSize: "0.9em", color: T.amber }}>{unesc(p.slice(p.indexOf("|") + 1, -1))}</span>
+          <span key={i} style={{ fontFamily: MONO, fontSize: "0.9em", color: T.amber }}>
+            {unesc(p.slice(p.indexOf("|") + 1, -1))}
+          </span>
         ) : hi && p.includes(hi.text) ? (
           <span key={i}>
             {unesc(p.slice(0, p.indexOf(hi.text)))}
@@ -364,19 +537,50 @@ type Block = { type: string; text?: { text: string }; elements?: Array<{ text: s
 type Msg = { blocks: unknown[] };
 
 /** A Slack message as Slack would show it, sized by `scale` (1 = 20px body). Lines rise from `start`. */
-function SlackCard({ msg, scale, start, width, time, hi }: { msg: Msg; scale: number; start: number; width: number; time: string; hi?: Hi }) {
+function SlackCard({
+  msg,
+  scale,
+  start,
+  width,
+  time,
+  hi,
+}: {
+  msg: Msg;
+  scale: number;
+  start: number;
+  width: number;
+  time: string;
+  hi?: Hi;
+}) {
   const blocks = msg.blocks as Block[];
   const sections = blocks.filter((b) => b.type === "section");
   const head = sections[0].text!.text;
-  const ctx = blocks.find((b) => b.type === "context")!.elements!.map((e) => e.text as string).join(" ");
+  const ctx = blocks
+    .find((b) => b.type === "context")!
+    .elements!.map((e) => e.text as string)
+    .join(" ");
   const body = sections[1].text!.text.split("\n");
-  const buttons = (blocks.find((b) => b.type === "actions")?.elements ?? []).map((e) => (e.text as { text: string }).text);
+  const buttons = (blocks.find((b) => b.type === "actions")?.elements ?? []).map(
+    (e) => (e.text as { text: string }).text,
+  );
   const card = useRise(start);
   const px = (n: number) => n * scale;
   return (
     <Card label="#oncall" style={{ width, ...card }}>
       <div style={{ display: "flex", gap: px(18), padding: `${px(20)}px ${px(24)}px ${px(26)}px` }}>
-        <div style={{ width: px(48), height: px(48), borderRadius: px(10), background: T.ink, border: `1px solid ${T.line}`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+        <div
+          style={{
+            width: px(48),
+            height: px(48),
+            borderRadius: px(10),
+            background: T.ink,
+            border: `1px solid ${T.line}`,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            flexShrink: 0,
+          }}
+        >
           <Owl size={px(38)} />
         </div>
         <div style={{ fontFamily: SANS, fontSize: px(20), lineHeight: 1.45, color: T.dim, flex: 1, minWidth: 0 }}>
@@ -384,15 +588,35 @@ function SlackCard({ msg, scale, start, width, time, hi }: { msg: Msg; scale: nu
             <b style={{ fontWeight: 600, color: T.paper }}>nightshift</b>
             <span style={{ fontSize: px(16), color: T.faint, marginLeft: px(10) }}>{time}</span>
           </div>
-          <div style={{ fontSize: px(25), fontWeight: 500, color: T.paper }}><Mrkdwn text={head} /></div>
-          <div style={{ fontSize: px(16), marginTop: px(4) }}><Mrkdwn text={ctx} /></div>
+          <div style={{ fontSize: px(25), fontWeight: 500, color: T.paper }}>
+            <Mrkdwn text={head} />
+          </div>
+          <div style={{ fontSize: px(16), marginTop: px(4) }}>
+            <Mrkdwn text={ctx} />
+          </div>
           {body.map((l, i) => (
-            <div key={i} style={{ marginTop: px(10), ...useRise(start + 10 + i * 6) }}><Mrkdwn text={l} hi={hi} /></div>
+            <div key={i} style={{ marginTop: px(10), ...useRise(start + 10 + i * 6) }}>
+              <Mrkdwn text={l} hi={hi} />
+            </div>
           ))}
           {buttons.length ? (
             <div style={{ display: "flex", gap: px(10), marginTop: px(18), ...useRise(start + 12 + body.length * 6) }}>
               {buttons.map((b, i) => (
-                <div key={b} style={{ fontFamily: SANS, fontWeight: 600, fontSize: px(18), padding: `${px(8)}px ${px(18)}px`, borderRadius: px(8), color: i === 0 ? T.ink : T.paper, background: i === 0 ? T.green : "transparent", border: `1px solid ${i === 0 ? T.green : T.line}` }}>{b}</div>
+                <div
+                  key={b}
+                  style={{
+                    fontFamily: SANS,
+                    fontWeight: 600,
+                    fontSize: px(18),
+                    padding: `${px(8)}px ${px(18)}px`,
+                    borderRadius: px(8),
+                    color: i === 0 ? T.ink : T.paper,
+                    background: i === 0 ? T.green : "transparent",
+                    border: `1px solid ${i === 0 ? T.green : T.line}`,
+                  }}
+                >
+                  {b}
+                </div>
               ))}
             </div>
           ) : null}
@@ -418,20 +642,47 @@ export function Ships() {
     <AbsoluteFill style={{ ...center, gap: 36, paddingBottom: 60 }}>
       <Line size={64}>Then it opens a PR and posts in Slack.</Line>
       <div style={{ position: "relative", width: 1640, height: 760 }}>
-        <div style={{ position: "absolute", top: 0, left: 0, right: 0, display: "flex", justifyContent: "center", ...pr }}>
-          <Card style={{ width: 1280, opacity: 1 - back * 0.6, transform: `scale(${1 - back * 0.12})`, transformOrigin: "top center" }}>
-            <div style={{ padding: "24px 32px", borderBottom: `1px solid ${T.line}`, display: "flex", alignItems: "center", gap: 16 }}>
+        <div
+          style={{ position: "absolute", top: 0, left: 0, right: 0, display: "flex", justifyContent: "center", ...pr }}
+        >
+          <Card
+            style={{
+              width: 1280,
+              opacity: 1 - back * 0.6,
+              transform: `scale(${1 - back * 0.12})`,
+              transformOrigin: "top center",
+            }}
+          >
+            <div
+              style={{
+                padding: "24px 32px",
+                borderBottom: `1px solid ${T.line}`,
+                display: "flex",
+                alignItems: "center",
+                gap: 16,
+              }}
+            >
               <span style={{ width: 16, height: 16, borderRadius: 8, background: T.green, flexShrink: 0 }} />
-              <span style={{ fontFamily: SANS, fontWeight: 600, fontSize: 34, color: T.paper, whiteSpace: "nowrap" }}>fix: {analysis.finding.title}</span>
+              <span style={{ fontFamily: SANS, fontWeight: 600, fontSize: 34, color: T.paper, whiteSpace: "nowrap" }}>
+                fix: {analysis.finding.title}
+              </span>
             </div>
-            <div style={{ padding: "12px 32px 0", fontFamily: MONO, fontSize: 20, color: T.faint }}>nightshift/fix-{event.fingerprint}</div>
+            <div style={{ padding: "12px 32px 0", fontFamily: MONO, fontSize: 20, color: T.faint }}>
+              nightshift/fix-{event.fingerprint}
+            </div>
             <div style={{ padding: "14px 32px 28px" }}>
               {DIFF.map(([k, text], i) => {
-                const p = interpolate(f, [prRows + i * 3, prRows + 8 + i * 3], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+                const p = interpolate(f, [prRows + i * 3, prRows + 8 + i * 3], [0, 1], {
+                  extrapolateLeft: "clamp",
+                  extrapolateRight: "clamp",
+                });
                 if (k === "gap") return <div key={i} style={{ height: 14 }} />;
                 const color = k === "+" ? T.green : k === "-" ? T.red : T.dim;
                 return (
-                  <div key={i} style={{ fontFamily: MONO, fontSize: 25, whiteSpace: "pre", color, padding: "5px 0", opacity: p }}>
+                  <div
+                    key={i}
+                    style={{ fontFamily: MONO, fontSize: 25, whiteSpace: "pre", color, padding: "5px 0", opacity: p }}
+                  >
                     {k === "file" ? text : `${k} ${text}`}
                   </div>
                 );
@@ -439,8 +690,25 @@ export function Ships() {
             </div>
           </Card>
         </div>
-        <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, opacity: slackRise, transform: `translateY(${(1 - slackRise) * 60}px)` }}>
-          <div style={{ position: "absolute", right: 150, top: -84, zIndex: -1, transform: `translateY(${(1 - peek) * 80}px)` }}>
+        <div
+          style={{
+            position: "absolute",
+            bottom: 0,
+            left: 0,
+            right: 0,
+            opacity: slackRise,
+            transform: `translateY(${(1 - slackRise) * 60}px)`,
+          }}
+        >
+          <div
+            style={{
+              position: "absolute",
+              right: 150,
+              top: -84,
+              zIndex: -1,
+              transform: `translateY(${(1 - peek) * 80}px)`,
+            }}
+          >
             <OwlSketch size={120} open={blink} look={-0.5} lookY={0.6} seed={33} />
           </div>
           <SlackCard msg={slack} scale={1.5} start={slackIn} width={1640} time="3:16 AM" />
@@ -456,7 +724,10 @@ export function Ships() {
 export function NotCode() {
   const f = useCurrentFrame();
   const arms = useDraw(local(CUT.notCode, 2), 8);
-  const bob = f > local(CUT.notCode, 2) ? -Math.abs(Math.sin((f - local(CUT.notCode, 2)) / 6)) * 8 * Math.exp(-(f - local(CUT.notCode, 2)) / 30) : 0;
+  const bob =
+    f > local(CUT.notCode, 2)
+      ? -Math.abs(Math.sin((f - local(CUT.notCode, 2)) / 6)) * 8 * Math.exp(-(f - local(CUT.notCode, 2)) / 30)
+      : 0;
   return (
     <AbsoluteFill style={{ ...center, gap: 40 }}>
       <div style={{ display: "flex", gap: 22, alignItems: "center" }}>
@@ -464,9 +735,18 @@ export function NotCode() {
           <OwlSketch size={110} arms={arms} look={0.4} seed={35} />
         </div>
         <Line size={56}>If it isn't a code bug,</Line>
-        <Line size={56} delay={10} color={T.dim}>it says so and doesn't open a PR.</Line>
+        <Line size={56} delay={10} color={T.dim}>
+          it says so and doesn't open a PR.
+        </Line>
       </div>
-      <SlackCard msg={notCode} scale={1.6} start={local(CUT.notCode, 1)} width={1640} time="3:14 AM" hi={{ text: "50 min before the error", at: local(CUT.notCode, 4) }} />
+      <SlackCard
+        msg={notCode}
+        scale={1.6}
+        start={local(CUT.notCode, 1)}
+        width={1640}
+        time="3:14 AM"
+        hi={{ text: "50 min before the error", at: local(CUT.notCode, 4) }}
+      />
       <Note>{REAL}</Note>
     </AbsoluteFill>
   );
@@ -486,7 +766,15 @@ export function Learns() {
             <div style={{ color: T.paper }}>Fix the coupon data, not the price formatter.</div>
           </div>
         </Card>
-        <div style={{ position: "absolute", right: -50, top: -78, opacity: owl, transform: `translateY(${(1 - owl) * 40}px)` }}>
+        <div
+          style={{
+            position: "absolute",
+            right: -50,
+            top: -78,
+            opacity: owl,
+            transform: `translateY(${(1 - owl) * 40}px)`,
+          }}
+        >
           <OwlSketch size={110} look={-0.6} lookY={0.6} seed={36} />
         </div>
       </div>
@@ -509,19 +797,36 @@ export function Yours() {
     <AbsoluteFill style={{ ...center, gap: 100 }}>
       <Line size={68}>A small, extendable agent: one loop and five tools.</Line>
       <div style={{ position: "relative", ...card }}>
-      <div style={{ position: "absolute", right: -56, top: -78, zIndex: 0, transform: `rotate(16deg) translateY(${(1 - tuck) * 70}px)` }}>
-        <OwlSketch size={120} look={-0.7} lookY={0.5} seed={37} />
-      </div>
-      <Card label="nightshift/src/agent/tools.ts" style={{ width: 1200, zIndex: 1 }}>
-        <div style={{ padding: "14px 30px 20px" }}>
-          {TOOLS.map(([name, what], i) => (
-            <div key={name} style={{ display: "flex", fontFamily: MONO, fontSize: 26, lineHeight: "52px", ...useRise(local(CUT.yours, 1.5 + i * 0.6)) }}>
-              <span style={{ width: 240, flexShrink: 0, color: T.amber }}>{name}</span>
-              <span style={{ color: T.paper, whiteSpace: "nowrap" }}>{what}</span>
-            </div>
-          ))}
+        <div
+          style={{
+            position: "absolute",
+            right: -56,
+            top: -78,
+            zIndex: 0,
+            transform: `rotate(16deg) translateY(${(1 - tuck) * 70}px)`,
+          }}
+        >
+          <OwlSketch size={120} look={-0.7} lookY={0.5} seed={37} />
         </div>
-      </Card>
+        <Card label="nightshift/src/agent/tools.ts" style={{ width: 1200, zIndex: 1 }}>
+          <div style={{ padding: "14px 30px 20px" }}>
+            {TOOLS.map(([name, what], i) => (
+              <div
+                key={name}
+                style={{
+                  display: "flex",
+                  fontFamily: MONO,
+                  fontSize: 26,
+                  lineHeight: "52px",
+                  ...useRise(local(CUT.yours, 1.5 + i * 0.6)),
+                }}
+              >
+                <span style={{ width: 240, flexShrink: 0, color: T.amber }}>{name}</span>
+                <span style={{ color: T.paper, whiteSpace: "nowrap" }}>{what}</span>
+              </div>
+            ))}
+          </div>
+        </Card>
       </div>
     </AbsoluteFill>
   );
@@ -535,7 +840,10 @@ export function Cta() {
   const eyes = useEyes(20);
   const blinkAt = 62;
   // job done: as the music fades, the owl slowly closes its eyes again (it started the video asleep)
-  const sleepy = interpolate(f, [local(CUT.cta, FADE - CUT.cta + 2), local(CUT.cta, CUT.end - CUT.cta) + 8], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const sleepy = interpolate(f, [local(CUT.cta, FADE - CUT.cta + 2), local(CUT.cta, CUT.end - CUT.cta) + 8], [1, 0], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
   const open = f > blinkAt && f < blinkAt + 5 ? 0.1 : Math.min(eyes, sleepy);
   const r0 = useRise(0);
   const r1 = useRise(6);
@@ -547,14 +855,33 @@ export function Cta() {
         <OwlSketch size={130} draw={outline} fill={fill} open={open} seed={39} />
         <Wordmark size={110} />
       </div>
-      <div style={{ ...hand(48, 600), color: T.dim, marginTop: 22, ...r1 }}>An open-source on-call agent for Next.js.</div>
-      <div style={{ marginTop: 52, fontFamily: MONO, fontSize: 38, color: T.paper, border: `1px solid ${T.line}`, background: T.surface, borderRadius: 12, padding: "20px 34px", minWidth: 500, ...r2 }}>
+      <div style={{ ...hand(48, 600), color: T.dim, marginTop: 22, ...r1 }}>
+        An open-source on-call agent for Next.js.
+      </div>
+      <div
+        style={{
+          marginTop: 52,
+          fontFamily: MONO,
+          fontSize: 38,
+          color: T.paper,
+          border: `1px solid ${T.line}`,
+          background: T.surface,
+          borderRadius: 12,
+          padding: "20px 34px",
+          minWidth: 500,
+          ...r2,
+        }}
+      >
         <span style={{ color: T.faint }}>$ </span>
         {typed("npx nightshift-oncall init", f, 14, 1)}
         <Caret />
       </div>
-      {bench.line ? <div style={{ marginTop: 40, fontFamily: SANS, fontSize: 32, color: T.amber, ...r3 }}>{bench.line}</div> : null}
-      <div style={{ position: "absolute", bottom: 48, fontFamily: MONO, fontSize: 24, color: T.faint, ...r3 }}>github.com/FloareDor/nightshift</div>
+      {bench.line ? (
+        <div style={{ marginTop: 40, fontFamily: SANS, fontSize: 32, color: T.amber, ...r3 }}>{bench.line}</div>
+      ) : null}
+      <div style={{ position: "absolute", bottom: 48, fontFamily: MONO, fontSize: 24, color: T.faint, ...r3 }}>
+        github.com/FloareDor/nightshift
+      </div>
     </AbsoluteFill>
   );
 }

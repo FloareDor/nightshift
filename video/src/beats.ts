@@ -12,7 +12,19 @@ export const at = (beat: number) => Math.round(beat * BEAT);
 /** The track starts at its beat 12 (10.54 s in). Its bass comes in on the half-beat before its beat 32 (a pickup), which lands on CUT.notWhere = 39. */
 export const MUSIC_TRIM = Math.round((0.61 + 12 * 0.8277) * FPS) - 1; // -1 frame (plays the track ~33 ms later): kicks measured ~40 ms early against the fitted grid
 /** Half-beat each scene's cut lands on. Bass entry on "The bug isn't where it crashed" (39, the pickup); the music dips under "Not a code bug?". */
-export const CUT = { down: 6, awake: 16, reads: 26, notWhere: 39, proves: 49, ships: 58, notCode: 72, learns: 80, yours: 88, cta: 96, end: 104 };
+export const CUT = {
+  down: 6,
+  awake: 16,
+  reads: 26,
+  notWhere: 39,
+  proves: 49,
+  ships: 58,
+  notCode: 72,
+  learns: 80,
+  yours: 88,
+  cta: 96,
+  end: 104,
+};
 /** The end lands on the track's beat 64, where its 32-beat section ends; the music fades over the last bar (from FADE). */
 export const FADE = 96;
 /** A quiet second on the end card after the music has faded. */

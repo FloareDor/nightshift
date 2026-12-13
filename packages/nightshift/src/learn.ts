@@ -13,9 +13,9 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { generateObject, type LanguageModel } from "ai";
 import { z } from "zod";
+import { type ClaudeCodeEngine, claudeCommand, claudeEnv, isClaudeCode } from "./agent/claude-code.js";
 import type { GitHub } from "./github.js";
 import { redact } from "./redact.js";
-import { claudeCommand, claudeEnv, isClaudeCode, type ClaudeCodeEngine } from "./agent/claude-code.js";
 
 export const LESSONS_FILE = ".nightshift/lessons.md";
 export const LESSONS_BRANCH = "nightshift/lessons";
@@ -47,9 +47,18 @@ export interface Lesson {
 // ---------------------------------------------------------------------------------------------
 // what happened
 
-interface ApiComment { body: string | null; author_association: string; user: { type: string } | null }
-interface ApiCommit { commit: { author: { name: string } | null } }
-interface ApiFile { filename: string; patch?: string }
+interface ApiComment {
+  body: string | null;
+  author_association: string;
+  user: { type: string } | null;
+}
+interface ApiCommit {
+  commit: { author: { name: string } | null };
+}
+interface ApiFile {
+  filename: string;
+  patch?: string;
+}
 
 const TRUSTED = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
 // nightshift's own comments, in case they were posted with a person's token (NIGHTSHIFT_PR_TOKEN)
@@ -58,14 +67,19 @@ const FP = /<!-- nightshift:fp=([0-9a-f]{6,16}) -->/;
 
 function trusted(comments: ApiComment[] | undefined): string[] {
   return (comments ?? [])
-    .filter((c) => c.body?.trim() && TRUSTED.has(c.author_association) && c.user?.type !== "Bot" && !OWN.test(c.body.trim()))
+    .filter(
+      (c) => c.body?.trim() && TRUSTED.has(c.author_association) && c.user?.type !== "Bot" && !OWN.test(c.body.trim()),
+    )
     .map((c) => redact(c.body!.trim()).slice(0, 600));
 }
 
 const cleanTitle = (t: string) => t.replace(/^\[nightshift\]\s*/, "");
 
 /** From a closed nightshift fix PR. Undefined when there is nothing to learn (merged as is, no comments). */
-export async function outcomeFromPull(gh: GitHub, pr: { number: number; merged: boolean; body: string | null }): Promise<Outcome | undefined> {
+export async function outcomeFromPull(
+  gh: GitHub,
+  pr: { number: number; merged: boolean; body: string | null },
+): Promise<Outcome | undefined> {
   const issue = Number(pr.body?.match(/Fixes #(\d+)/)?.[1]);
   const [comments, reviews, commits] = await Promise.all([
     gh.call<ApiComment[]>("GET", `/issues/${pr.number}/comments?per_page=50`),
@@ -84,14 +98,23 @@ export async function outcomeFromPull(gh: GitHub, pr: { number: number; merged: 
     result,
     pr: pr.number,
     nightshiftSaid: redact(pr.body ?? "").slice(0, 2000),
-    diff: files.length ? files.map((f) => `--- ${f.filename}\n${f.patch ?? ""}`).join("\n").slice(0, 6000) : undefined,
+    diff: files.length
+      ? files
+          .map((f) => `--- ${f.filename}\n${f.patch ?? ""}`)
+          .join("\n")
+          .slice(0, 6000)
+      : undefined,
     files: files.map((f) => f.filename),
     comments: said,
   };
 }
 
 /** From a closed nightshift issue with no fix PR (a diagnosis, "not a code bug", ...). Needs a comment from the team. */
-export async function outcomeFromIssue(gh: GitHub, repo: string, issue: { number: number; title: string; body: string | null }): Promise<Outcome | undefined> {
+export async function outcomeFromIssue(
+  gh: GitHub,
+  repo: string,
+  issue: { number: number; title: string; body: string | null },
+): Promise<Outcome | undefined> {
   const fp = issue.body?.match(FP)?.[1];
   if (fp) {
     // a fix PR exists: its own "closed" event is the one to learn from
@@ -102,14 +125,25 @@ export async function outcomeFromIssue(gh: GitHub, repo: string, issue: { number
   const said = trusted(comments);
   if (!said.length) return undefined;
   const report = comments.filter((c) => OWN.test(c.body?.trim() ?? "")).pop()?.body ?? "";
-  return { issue: issue.number, title: cleanTitle(issue.title), result: "issue closed", nightshiftSaid: redact(report).slice(0, 2000), files: [], comments: said };
+  return {
+    issue: issue.number,
+    title: cleanTitle(issue.title),
+    result: "issue closed",
+    nightshiftSaid: redact(report).slice(0, 2000),
+    files: [],
+    comments: said,
+  };
 }
 
 // ---------------------------------------------------------------------------------------------
 // the lesson
 
 const LESSON_SCHEMA = z.object({
-  lesson: z.string().describe("at most 3 short sentences (under 60 words) for next time, or an empty string if there is nothing reusable"),
+  lesson: z
+    .string()
+    .describe(
+      "at most 3 short sentences (under 60 words) for next time, or an empty string if there is nothing reusable",
+    ),
   files: z.array(z.string()).describe("repo paths this lesson is about (used to match future errors)"),
 });
 
@@ -133,13 +167,23 @@ ${o.diff ? `\n## What was merged\n\`\`\`diff\n${o.diff}\n\`\`\`\n` : ""}`;
 
 export async function draftLesson(engine: LanguageModel | ClaudeCodeEngine, o: Outcome): Promise<Lesson | undefined> {
   const prompt = lessonPrompt(o);
-  const out = isClaudeCode(engine) ? await claudeOnce(engine, prompt) : (await generateObject({ model: engine, schema: LESSON_SCHEMA, system: SYSTEM, prompt, maxRetries: 2 })).object;
+  const out = isClaudeCode(engine)
+    ? await claudeOnce(engine, prompt)
+    : (await generateObject({ model: engine, schema: LESSON_SCHEMA, system: SYSTEM, prompt, maxRetries: 2 })).object;
   const text = shorten(out.lesson.trim().replace(/\s+/g, " "), 500);
   if (!text) return undefined;
   // only paths that really appear in the incident: models invent plausible file names
   const seen = `${prompt}`;
-  const files = [...new Set([...o.files, ...out.files.filter((f) => seen.includes(f))])].filter((f) => /^[\w./@-]+[\w]$/.test(f)).slice(0, 8);
-  return { issue: o.issue, pr: o.pr, heading: `${o.title.split(":")[0]} (#${o.issue}${o.pr ? `, PR #${o.pr}` : ""}: ${o.result})`, files, text: redact(text) };
+  const files = [...new Set([...o.files, ...out.files.filter((f) => seen.includes(f))])]
+    .filter((f) => /^[\w./@-]+[\w]$/.test(f))
+    .slice(0, 8);
+  return {
+    issue: o.issue,
+    pr: o.pr,
+    heading: `${o.title.split(":")[0]} (#${o.issue}${o.pr ? `, PR #${o.pr}` : ""}: ${o.result})`,
+    files,
+    text: redact(text),
+  };
 }
 
 /** Whole sentences up to max characters. */
@@ -157,7 +201,19 @@ function shorten(text: string, max: number): string {
 /** One Claude Code call with no tools at all, for people on the Claude plan. */
 async function claudeOnce(engine: ClaudeCodeEngine, prompt: string): Promise<z.infer<typeof LESSON_SCHEMA>> {
   const { $schema: _, ...schema } = z.toJSONSchema(LESSON_SCHEMA) as Record<string, unknown>;
-  const args = ["-p", "--output-format", "json", "--append-system-prompt", SYSTEM, "--json-schema", JSON.stringify(schema), "--tools", "", "--strict-mcp-config", "--no-session-persistence"];
+  const args = [
+    "-p",
+    "--output-format",
+    "json",
+    "--append-system-prompt",
+    SYSTEM,
+    "--json-schema",
+    JSON.stringify(schema),
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--no-session-persistence",
+  ];
   if (engine.model) args.push("--model", engine.model);
   const env = claudeEnv();
   const [cmd, pre] = claudeCommand(env);
@@ -171,13 +227,15 @@ async function claudeOnce(engine: ClaudeCodeEngine, prompt: string): Promise<z.i
     child.on("error", () => resolve(1));
     child.on("close", (c) => resolve(c ?? 1));
   });
-  const parsed = LESSON_SCHEMA.safeParse((() => {
-    try {
-      return JSON.parse(out).structured_output;
-    } catch {
-      return undefined;
-    }
-  })());
+  const parsed = LESSON_SCHEMA.safeParse(
+    (() => {
+      try {
+        return JSON.parse(out).structured_output;
+      } catch {
+        return undefined;
+      }
+    })(),
+  );
   if (!parsed.success) throw new Error(`Claude Code gave no lesson (exit ${code}): ${(err || out).trim().slice(-300)}`);
   return parsed.data;
 }
@@ -202,10 +260,23 @@ export function parseLessons(md: string): Lesson[] {
     .map((block) => {
       const [heading, ...rest] = block.split("\n");
       const filesLine = rest.find((l) => l.startsWith("files:")) ?? "";
-      const files = filesLine.slice(6).split(",").map((f) => f.trim()).filter((f) => f && f !== "-");
-      const text = rest.filter((l) => l !== filesLine).join("\n").trim();
+      const files = filesLine
+        .slice(6)
+        .split(",")
+        .map((f) => f.trim())
+        .filter((f) => f && f !== "-");
+      const text = rest
+        .filter((l) => l !== filesLine)
+        .join("\n")
+        .trim();
       const m = heading.match(/\(#(\d+)(?:, PR #(\d+))?/);
-      return { heading: heading.trim(), files, text, issue: Number(m?.[1] ?? 0), pr: m?.[2] ? Number(m[2]) : undefined };
+      return {
+        heading: heading.trim(),
+        files,
+        text,
+        issue: Number(m?.[1] ?? 0),
+        pr: m?.[2] ? Number(m[2]) : undefined,
+      };
     })
     .filter((l) => l.text);
 }
@@ -214,7 +285,8 @@ export function parseLessons(md: string): Lesson[] {
 export function matchingLessons(md: string, route: string | undefined, stackText: string): Lesson[] {
   return parseLessons(md)
     .map((l, n) => {
-      const sameRoute = !!route && new RegExp(` on ${route.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}( |\\()`).test(` ${l.heading}`);
+      const sameRoute =
+        !!route && new RegExp(` on ${route.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}( |\\()`).test(` ${l.heading}`);
       const sameFile = l.files.some((f) => stackText.includes(f));
       return { l, n, s: (sameRoute ? 2 : 0) + (sameFile ? 1 : 0) };
     })

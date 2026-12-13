@@ -26,7 +26,10 @@ export function scrubbedEnv(): NodeJS.ProcessEnv {
   return env;
 }
 
-export function exec(command: string, opts: { cwd: string; timeoutMs?: number; env?: NodeJS.ProcessEnv; maxOut?: number }): Promise<ExecResult> {
+export function exec(
+  command: string,
+  opts: { cwd: string; timeoutMs?: number; env?: NodeJS.ProcessEnv; maxOut?: number },
+): Promise<ExecResult> {
   const { cwd, timeoutMs = 120_000, env = scrubbedEnv(), maxOut = 12_000 } = opts;
   return new Promise((resolve) => {
     // own process group, so a timeout also kills anything the command backgrounded
@@ -62,8 +65,8 @@ export function exec(command: string, opts: { cwd: string; timeoutMs?: number; e
 }
 
 export function stripAnsi(s: string): string {
-  // eslint-disable-next-line no-control-regex
-  return s.replace(/\x1b\[[0-9;?]*[ -\/]*[@-~]/g, "");
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: matches terminal escape codes on purpose
+  return s.replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, "");
 }
 
 /** Keep head and tail: errors are usually at the end, context at the start. */

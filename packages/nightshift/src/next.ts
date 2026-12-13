@@ -41,7 +41,8 @@ export interface NextErrorContext {
   renderSource?: string;
 }
 
-const IGNORED_DIGESTS = /^(NEXT_REDIRECT|NEXT_NOT_FOUND|NEXT_HTTP_ERROR_FALLBACK|DYNAMIC_SERVER_USAGE|BAILOUT_TO_CLIENT_SIDE_RENDERING)/;
+const IGNORED_DIGESTS =
+  /^(NEXT_REDIRECT|NEXT_NOT_FOUND|NEXT_HTTP_ERROR_FALLBACK|DYNAMIC_SERVER_USAGE|BAILOUT_TO_CLIENT_SIDE_RENDERING)/;
 
 export type OnRequestError = (err: unknown, request: NextRequestInfo, context?: NextErrorContext) => Promise<void>;
 
@@ -61,16 +62,28 @@ export function nightshift(opts: NightshiftOptions = {}): OnRequestError {
   const maxPerHour = opts.maxPerHour ?? 20;
   const send = opts.send ?? sendDispatch;
 
-  return async function onRequestError(err: unknown, request: NextRequestInfo, context: NextErrorContext = {}): Promise<void> {
+  return async function onRequestError(
+    err: unknown,
+    request: NextRequestInfo,
+    context: NextErrorContext = {},
+  ): Promise<void> {
     try {
       const env = process.env;
       if (env.NODE_ENV === "development" && !opts.dev && env.NIGHTSHIFT_DEV !== "1") return;
 
-      const repo = opts.repo ?? env.NIGHTSHIFT_REPO ?? (env.VERCEL_GIT_REPO_OWNER && env.VERCEL_GIT_REPO_SLUG ? `${env.VERCEL_GIT_REPO_OWNER}/${env.VERCEL_GIT_REPO_SLUG}` : undefined);
+      const repo =
+        opts.repo ??
+        env.NIGHTSHIFT_REPO ??
+        (env.VERCEL_GIT_REPO_OWNER && env.VERCEL_GIT_REPO_SLUG
+          ? `${env.VERCEL_GIT_REPO_OWNER}/${env.VERCEL_GIT_REPO_SLUG}`
+          : undefined);
       const token = opts.token ?? env.NIGHTSHIFT_GITHUB_TOKEN;
       const dryRun = env.NIGHTSHIFT_DRY_RUN === "1";
       if (!dryRun && (!repo || !token)) {
-        warnOnce("config", `not sending errors: ${!repo ? "NIGHTSHIFT_REPO" : "NIGHTSHIFT_GITHUB_TOKEN"} is not set in this environment. See \`npx nightshift-oncall init\`.`);
+        warnOnce(
+          "config",
+          `not sending errors: ${!repo ? "NIGHTSHIFT_REPO" : "NIGHTSHIFT_GITHUB_TOKEN"} is not set in this environment. See \`npx nightshift-oncall init\`.`,
+        );
         return;
       }
 
@@ -113,17 +126,34 @@ export function nightshift(opts: NightshiftOptions = {}): OnRequestError {
       };
 
       if (dryRun) {
-        console.log(`[nightshift] would dispatch: ${JSON.stringify({ event_type: "nightshift-error", client_payload: { e: event } })}`);
+        console.log(
+          `[nightshift] would dispatch: ${JSON.stringify({ event_type: "nightshift-error", client_payload: { e: event } })}`,
+        );
         return;
       }
-      await send(event, repo!, token!).catch((err: unknown) => warnOnce("send", `could not wake the workflow: ${err instanceof Error ? err.message : "request failed"}`));
+      await send(event, repo!, token!).catch((err: unknown) =>
+        warnOnce("send", `could not wake the workflow: ${err instanceof Error ? err.message : "request failed"}`),
+      );
     } catch {
       // never break the user's app because of us
     }
   };
 }
 
-const DETAIL_KEYS = ["code", "status", "statusCode", "type", "errno", "syscall", "hostname", "address", "port", "rawType", "clientVersion", "meta"] as const;
+const DETAIL_KEYS = [
+  "code",
+  "status",
+  "statusCode",
+  "type",
+  "errno",
+  "syscall",
+  "hostname",
+  "address",
+  "port",
+  "rawType",
+  "clientVersion",
+  "meta",
+] as const;
 
 /**
  * The fields and `cause` chain that say where an error really came from: a Stripe 401, a fetch that
@@ -135,13 +165,17 @@ export function causeChain(err: unknown, depth = 4): string | undefined {
   let cur: unknown = err;
   for (let i = 0; i < depth && cur && typeof cur === "object"; i++) {
     const o = cur as Record<string, unknown>;
-    const details = DETAIL_KEYS.filter((k) => o[k] !== undefined && o[k] !== null && typeof o[k] !== "function")
-      .map((k) => `${k}: ${typeof o[k] === "object" ? JSON.stringify(o[k]).slice(0, 120) : String(o[k]).slice(0, 80)}`);
-    const name = typeof o.name === "string" ? o.name : (o.constructor as { name?: string } | undefined)?.name ?? "Error";
+    const details = DETAIL_KEYS.filter((k) => o[k] !== undefined && o[k] !== null && typeof o[k] !== "function").map(
+      (k) => `${k}: ${typeof o[k] === "object" ? JSON.stringify(o[k]).slice(0, 120) : String(o[k]).slice(0, 80)}`,
+    );
+    const name =
+      typeof o.name === "string" ? o.name : ((o.constructor as { name?: string } | undefined)?.name ?? "Error");
     if (i === 0) {
       if (details.length) parts.push(`${name} {${details.join(", ")}}`);
     } else {
-      parts.push(`caused by ${name}${details.length ? ` {${details.join(", ")}}` : ""}: ${String(o.message ?? "").slice(0, 300)}`);
+      parts.push(
+        `caused by ${name}${details.length ? ` {${details.join(", ")}}` : ""}: ${String(o.message ?? "").slice(0, 300)}`,
+      );
     }
     cur = o.cause;
   }
@@ -169,5 +203,8 @@ export async function sendDispatch(event: ErrorEvent, repo: string, token: strin
     body: JSON.stringify({ event_type: "nightshift-error", client_payload: { e: event } }),
     signal: AbortSignal.timeout(3000),
   });
-  if (!res.ok) throw new Error(`GitHub answered ${res.status} for ${repo}. Check that NIGHTSHIFT_GITHUB_TOKEN is a token for this repo with Contents: read and write.`);
+  if (!res.ok)
+    throw new Error(
+      `GitHub answered ${res.status} for ${repo}. Check that NIGHTSHIFT_GITHUB_TOKEN is a token for this repo with Contents: read and write.`,
+    );
 }

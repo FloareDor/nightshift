@@ -11,14 +11,23 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { analyze, commitSubjectOf, investigate, publish, triage, type Analysis } from "./agent/investigate.js";
-import { postSlack, slackMessage } from "./slack.js";
+import { type Analysis, analyze, investigate, triage } from "./agent/investigate.js";
 import { parseDeployments, readEventFile } from "./event.js";
 import { GitHub } from "./github.js";
-import { missingKey, resolveEngine } from "./model.js";
 import { init, terminalIO } from "./init.js";
+import {
+  draftLesson,
+  type Lesson,
+  lessonMarkdown,
+  type Outcome,
+  outcomeFromIssue,
+  outcomeFromPull,
+  publishLesson,
+} from "./learn.js";
+import { missingKey, resolveEngine } from "./model.js";
+import { commitSubjectOf, publish } from "./publish.js";
+import { postSlack, slackMessage } from "./slack.js";
 import { fetchVercelContext, parseVercelContext, type VercelContext } from "./vercel.js";
-import { draftLesson, lessonMarkdown, outcomeFromIssue, outcomeFromPull, publishLesson, type Lesson, type Outcome } from "./learn.js";
 
 const HELP = `nightshift: on-call agent for Next.js
 
@@ -100,8 +109,14 @@ async function vercelContext(e: ReturnType<typeof event>, file?: string): Promis
     return parseVercelContext(readFileSync(file, "utf8"));
   }
   if (!env.VERCEL_TOKEN || !env.VERCEL_PROJECT_ID) return undefined;
-  const v = await fetchVercelContext(e, { token: env.VERCEL_TOKEN, project: env.VERCEL_PROJECT_ID, team: env.VERCEL_TEAM_ID || undefined });
-  console.log(`vercel: ${v.deployments.length} deploys, ${v.env.length} env vars, ${v.logs.length} log lines${v.problems.length ? ` (${v.problems.join("; ")})` : ""}`);
+  const v = await fetchVercelContext(e, {
+    token: env.VERCEL_TOKEN,
+    project: env.VERCEL_PROJECT_ID,
+    team: env.VERCEL_TEAM_ID || undefined,
+  });
+  console.log(
+    `vercel: ${v.deployments.length} deploys, ${v.env.length} env vars, ${v.logs.length} log lines${v.problems.length ? ` (${v.problems.join("; ")})` : ""}`,
+  );
   return v;
 }
 
@@ -131,7 +146,11 @@ async function main() {
       const e = event();
       const gh = new GitHub(need("GITHUB_REPOSITORY"), need("GITHUB_TOKEN"));
       const t = await triage(gh, e);
-      const deployments = (await gh.deployments()).map((d) => ({ sha: d.sha, environment: d.environment, created_at: d.created_at }));
+      const deployments = (await gh.deployments()).map((d) => ({
+        sha: d.sha,
+        environment: d.environment,
+        created_at: d.created_at,
+      }));
       output("skip", String(t.skip));
       output("issue", String(t.issueNumber ?? ""));
       output("issue_url", t.issueUrl ?? "");
@@ -146,7 +165,11 @@ async function main() {
           output("has_context", "true");
         }
       }
-      console.log(t.skip ? `skipping: already tracked in ${t.issueUrl}` : `tracking in ${t.issueUrl}${t.regression ? " (regression)" : ""}`);
+      console.log(
+        t.skip
+          ? `skipping: already tracked in ${t.issueUrl}`
+          : `tracking in ${t.issueUrl}${t.regression ? " (regression)" : ""}`,
+      );
       return;
     }
 
@@ -157,7 +180,15 @@ async function main() {
         // still write a result, so the publish job puts the reason on the issue (and in Slack)
         const dir = resultDir(values.out);
         mkdirSync(dir, { recursive: true });
-        const finding = { verdict: "unsure", title: `${e.name} on ${e.routePath ?? e.path}`, summary: noKey, why: "nightshift has no model key yet, so it could not investigate.", rootCause: "not investigated", evidence: [], confidence: 0 };
+        const finding = {
+          verdict: "unsure",
+          title: `${e.name} on ${e.routePath ?? e.path}`,
+          summary: noKey,
+          why: "nightshift has no model key yet, so it could not investigate.",
+          rootCause: "not investigated",
+          evidence: [],
+          confidence: 0,
+        };
         writeFileSync(join(dir, "analysis.json"), JSON.stringify({ finding, steps: 0, tokens: 0, trace: [] }, null, 2));
         writeFileSync(join(dir, "fix.patch"), "");
         console.error(`nightshift: ${noKey}`);
@@ -170,14 +201,19 @@ async function main() {
         model: resolveEngine(),
         deployments: parseDeployments(env.NIGHTSHIFT_DEPLOYMENTS),
         vercel: await vercelContext(e, join(contextDir(values.context), "vercel.json")),
-        regressionOf: env.NIGHTSHIFT_REGRESSION === "true" && Number(env.NIGHTSHIFT_ISSUE) > 0 ? Number(env.NIGHTSHIFT_ISSUE) : undefined,
+        regressionOf:
+          env.NIGHTSHIFT_REGRESSION === "true" && Number(env.NIGHTSHIFT_ISSUE) > 0
+            ? Number(env.NIGHTSHIFT_ISSUE)
+            : undefined,
         maxSteps: values["max-steps"] ? Number(values["max-steps"]) : undefined,
       });
       const dir = resultDir(values.out);
       mkdirSync(dir, { recursive: true });
       writeFileSync(join(dir, "analysis.json"), JSON.stringify({ ...analysis, patch: undefined }, null, 2));
       writeFileSync(join(dir, "fix.patch"), analysis.patch);
-      console.log(`verdict: ${analysis.finding.verdict} (${Math.round(analysis.finding.confidence * 100)}%), gate: ${analysis.gate ? (analysis.gate.ok ? "passed" : analysis.gate.reasons.join("; ")) : "n/a"}`);
+      console.log(
+        `verdict: ${analysis.finding.verdict} (${Math.round(analysis.finding.confidence * 100)}%), gate: ${analysis.gate ? (analysis.gate.ok ? "passed" : analysis.gate.reasons.join("; ")) : "n/a"}`,
+      );
       console.log(`wrote ${dir}`);
       return;
     }
@@ -190,11 +226,21 @@ async function main() {
       const issueNumber = env.NIGHTSHIFT_ISSUE ? Number(env.NIGHTSHIFT_ISSUE) : undefined;
       let analysis: Analysis;
       if (existsSync(join(dir, "analysis.json"))) {
-        analysis = { ...JSON.parse(readFileSync(join(dir, "analysis.json"), "utf8")), patch: existsSync(join(dir, "fix.patch")) ? readFileSync(join(dir, "fix.patch"), "utf8") : "" };
+        analysis = {
+          ...JSON.parse(readFileSync(join(dir, "analysis.json"), "utf8")),
+          patch: existsSync(join(dir, "fix.patch")) ? readFileSync(join(dir, "fix.patch"), "utf8") : "",
+        };
       } else {
         // the investigate job crashed or timed out: still tell people
         analysis = {
-          finding: { verdict: "unsure", title: `${e.name} on ${e.routePath ?? e.path}`, summary: "The investigation job failed before reaching a conclusion. Check the workflow logs.", rootCause: "unknown", evidence: [], confidence: 0 },
+          finding: {
+            verdict: "unsure",
+            title: `${e.name} on ${e.routePath ?? e.path}`,
+            summary: "The investigation job failed before reaching a conclusion. Check the workflow logs.",
+            rootCause: "unknown",
+            evidence: [],
+            confidence: 0,
+          },
           patch: "",
           steps: 0,
           tokens: 0,
@@ -240,11 +286,19 @@ async function main() {
         mkdirSync(dir, { recursive: true });
         writeFileSync(join(dir, "analysis.json"), JSON.stringify({ ...r.analysis, patch: undefined }, null, 2));
         writeFileSync(join(dir, "fix.patch"), r.analysis.patch);
-        const msg = slackMessage({ event: e, finding: r.finding ?? r.analysis.finding, repo, prUrl: r.prUrl, commitSubject: await commitSubjectOf(cwd, r.analysis.finding.culpritCommit) });
+        const msg = slackMessage({
+          event: e,
+          finding: r.finding ?? r.analysis.finding,
+          repo,
+          prUrl: r.prUrl,
+          commitSubject: await commitSubjectOf(cwd, r.analysis.finding.culpritCommit),
+        });
         writeFileSync(join(dir, "slack.json"), JSON.stringify(msg, null, 2));
         console.log(`wrote ${dir}`);
       }
-      console.log(`\n${r.skipped ? "skipped (duplicate)" : `verdict: ${r.finding?.verdict}`} · ${r.steps} steps · ${r.tokens} tokens${r.prUrl ? ` · ${r.prUrl}` : ""}`);
+      console.log(
+        `\n${r.skipped ? "skipped (duplicate)" : `verdict: ${r.finding?.verdict}`} · ${r.steps} steps · ${r.tokens} tokens${r.prUrl ? ` · ${r.prUrl}` : ""}`,
+      );
       return;
     }
 
@@ -253,15 +307,25 @@ async function main() {
       const repo = need("GITHUB_REPOSITORY");
       const gh = new GitHub(repo, need("GITHUB_TOKEN"));
       let outcome: Outcome | undefined;
-      const raw = !values.pr && !values.issue && env.GITHUB_EVENT_PATH ? JSON.parse(readFileSync(values.event ?? env.GITHUB_EVENT_PATH, "utf8")) : {};
+      const raw =
+        !values.pr && !values.issue && env.GITHUB_EVENT_PATH
+          ? JSON.parse(readFileSync(values.event ?? env.GITHUB_EVENT_PATH, "utf8"))
+          : {};
       const prNumber = values.pr ? Number(values.pr) : raw.pull_request?.number;
       const issueNumber = values.issue ? Number(values.issue) : raw.issue?.number;
       if (prNumber) {
-        const pr = raw.pull_request ?? (await gh.call<{ number: number; merged: boolean; body: string | null; head: { ref: string } }>("GET", `/pulls/${prNumber}`));
+        const pr =
+          raw.pull_request ??
+          (await gh.call<{ number: number; merged: boolean; body: string | null; head: { ref: string } }>(
+            "GET",
+            `/pulls/${prNumber}`,
+          ));
         if (!String(pr.head?.ref ?? "").startsWith("nightshift/fix-")) return console.log("not a nightshift fix PR");
         outcome = await outcomeFromPull(gh, { number: pr.number, merged: !!pr.merged, body: pr.body });
       } else if (issueNumber) {
-        const issue = raw.issue ?? (await gh.call<{ number: number; title: string; body: string | null }>("GET", `/issues/${issueNumber}`));
+        const issue =
+          raw.issue ??
+          (await gh.call<{ number: number; title: string; body: string | null }>("GET", `/issues/${issueNumber}`));
         outcome = await outcomeFromIssue(gh, repo, issue);
       } else throw new Error("learn needs a pull_request or issues event, or --pr N / --issue N");
       if (!outcome) return console.log("nothing to learn: no rejection, no edits and no comments from the team");
@@ -278,8 +342,23 @@ async function main() {
       // the lesson comes from the learn job, which ran the model; this job only writes it
       const repo = need("GITHUB_REPOSITORY");
       const l = JSON.parse(need("NIGHTSHIFT_LESSON")) as Lesson;
-      if (!Number.isInteger(l.issue) || typeof l.text !== "string" || typeof l.heading !== "string" || !Array.isArray(l.files)) throw new Error("NIGHTSHIFT_LESSON is not a lesson");
-      const lesson: Lesson = { issue: l.issue, pr: Number.isInteger(l.pr) ? l.pr : undefined, heading: l.heading.replace(/\s+/g, " ").slice(0, 200), files: l.files.map(String).filter((f) => /^[\w./@-]+$/.test(f)).slice(0, 8), text: l.text.replace(/\s+/g, " ").slice(0, 800) };
+      if (
+        !Number.isInteger(l.issue) ||
+        typeof l.text !== "string" ||
+        typeof l.heading !== "string" ||
+        !Array.isArray(l.files)
+      )
+        throw new Error("NIGHTSHIFT_LESSON is not a lesson");
+      const lesson: Lesson = {
+        issue: l.issue,
+        pr: Number.isInteger(l.pr) ? l.pr : undefined,
+        heading: l.heading.replace(/\s+/g, " ").slice(0, 200),
+        files: l.files
+          .map(String)
+          .filter((f) => /^[\w./@-]+$/.test(f))
+          .slice(0, 8),
+        text: l.text.replace(/\s+/g, " ").slice(0, 800),
+      };
       const url = await publishLesson(new GitHub(repo, env.NIGHTSHIFT_PR_TOKEN || need("GITHUB_TOKEN")), repo, lesson);
       console.log(url ? `lesson added: ${url}` : "lesson was already there");
       return;
@@ -318,8 +397,10 @@ async function main() {
         for (const inc of list)
           for (const setup of setups) {
             const r = await b.runIncident(inc, paths, setup, model, out, () => {});
-            appendFileSync(resultsFile, JSON.stringify(r) + "\n");
-            console.log(`${inc.id} [${setup}] ${r.verdict}${r.prOpened ? " +PR" : ""} -> ${r.correct ? "correct" : r.wrongPR ? "WRONG PR" : r.verdictOk ? "right call" : "wrong call"} · culprit ${r.culpritOk ? "ok" : "no"} · ${Math.round(r.durationMs / 1000)}s · ${Number.isFinite(r.costUsd) ? `$${r.costUsd}` : "cost n/a"}${r.error ? ` · error: ${r.error.slice(0, 120)}` : ""}`);
+            appendFileSync(resultsFile, `${JSON.stringify(r)}\n`);
+            console.log(
+              `${inc.id} [${setup}] ${r.verdict}${r.prOpened ? " +PR" : ""} -> ${r.correct ? "correct" : r.wrongPR ? "WRONG PR" : r.verdictOk ? "right call" : "wrong call"} · culprit ${r.culpritOk ? "ok" : "no"} · ${Math.round(r.durationMs / 1000)}s · ${Number.isFinite(r.costUsd) ? `$${r.costUsd}` : "cost n/a"}${r.error ? ` · error: ${r.error.slice(0, 120)}` : ""}`,
+            );
           }
         console.log(`\nresults: ${resultsFile}`);
         return;
@@ -341,7 +422,9 @@ async function main() {
         commitSubject: await commitSubjectOf(cwd, analysis.finding.culpritCommit),
       });
       console.log(JSON.stringify(msg, null, 2));
-      console.log(`\nsee it rendered: https://app.slack.com/block-kit-builder/#${encodeURIComponent(JSON.stringify({ blocks: msg.blocks }))}`);
+      console.log(
+        `\nsee it rendered: https://app.slack.com/block-kit-builder/#${encodeURIComponent(JSON.stringify({ blocks: msg.blocks }))}`,
+      );
       if (values.post) {
         if (!env.NIGHTSHIFT_SLACK_WEBHOOK) throw new Error("--post needs NIGHTSHIFT_SLACK_WEBHOOK");
         await postSlack(env.NIGHTSHIFT_SLACK_WEBHOOK, msg);
@@ -375,7 +458,7 @@ async function runInit() {
   for (const d of r.done) console.log(`  ✓ ${d}`);
   if (r.todo.length) {
     console.log("\nLeft for you:");
-    r.todo.forEach((t, i) => console.log(`  ${i + 1}. ${t}`));
+    for (const [i, t] of r.todo.entries()) console.log(`  ${i + 1}. ${t}`);
   }
 }
 

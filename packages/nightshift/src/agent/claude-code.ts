@@ -1,3 +1,4 @@
+// biome-ignore-all lint/suspicious/noExplicitAny: the Claude Code stream is untyped JSON; every field is checked where it is read
 /**
  * The claude-code engine: the investigation runs in the official Claude Code CLI (`claude -p`)
  * instead of nightshift's own agent loop, so it can use the repo owner's Claude plan
@@ -17,8 +18,8 @@ import { z } from "zod";
 import { scrubbedEnv } from "../exec.js";
 import type { Finding } from "../types.js";
 import type { LogLine } from "../vercel.js";
-import { FINDING } from "./tools.js";
 import type { TraceEntry } from "./investigate.js";
+import { FINDING } from "./tools.js";
 
 export interface ClaudeCodeEngine {
   engine: "claude-code";
@@ -38,15 +39,22 @@ export const CC_DENY = ["Bash(git push *)", "Bash(git remote *)", "Bash(curl *)"
 export function claudeArgs(o: { system: string; schema: string; model?: string; addDir?: string }): string[] {
   const args = [
     "-p",
-    "--output-format", "stream-json",
+    "--output-format",
+    "stream-json",
     "--verbose",
-    "--append-system-prompt", o.system,
-    "--json-schema", o.schema,
-    "--tools", CC_TOOLS.join(","),
-    "--allowedTools", ...CC_TOOLS,
-    "--disallowedTools", ...CC_DENY,
+    "--append-system-prompt",
+    o.system,
+    "--json-schema",
+    o.schema,
+    "--tools",
+    CC_TOOLS.join(","),
+    "--allowedTools",
+    ...CC_TOOLS,
+    "--disallowedTools",
+    ...CC_DENY,
     // anything that would ask for permission is refused: nobody is there to answer
-    "--permission-prompts", "none",
+    "--permission-prompts",
+    "none",
     "--strict-mcp-config",
     "--no-session-persistence",
   ];
@@ -117,7 +125,12 @@ export class StreamReader {
         if (b.type !== "tool_result") continue;
         const e = this.byId.get(b.tool_use_id);
         if (!e) continue;
-        const c = typeof b.content === "string" ? b.content : Array.isArray(b.content) ? b.content.map((x: any) => x.text ?? "").join("\n") : "";
+        const c =
+          typeof b.content === "string"
+            ? b.content
+            : Array.isArray(b.content)
+              ? b.content.map((x: any) => x.text ?? "").join("\n")
+              : "";
         e.output = c.slice(0, 3000);
       }
     }
@@ -133,7 +146,8 @@ export class StreamReader {
     const input = (u.input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + cached;
     const output = u.output_tokens ?? 0;
     const parsed = FINDING.safeParse(this.result?.structured_output);
-    if (this.result && !this.result.is_error && !parsed.success) this.errors.push(`no valid conclusion: ${z.prettifyError(parsed.error).slice(0, 300)}`);
+    if (this.result && !this.result.is_error && !parsed.success)
+      this.errors.push(`no valid conclusion: ${z.prettifyError(parsed.error).slice(0, 300)}`);
     return {
       finding: parsed.success ? parsed.data : undefined,
       trace: this.trace,
@@ -173,7 +187,12 @@ export function findingSchema(): string {
 }
 
 export function formatLogLines(logs: LogLine[]): string {
-  return logs.map((l) => `${l.t} ${l.level ?? "-"} ${l.status ?? ""} ${l.path ?? ""} ${l.message.replace(/\s+/g, " ").slice(0, 300)}`).join("\n") + "\n";
+  return `${logs
+    .map(
+      (l) =>
+        `${l.t} ${l.level ?? "-"} ${l.status ?? ""} ${l.path ?? ""} ${l.message.replace(/\s+/g, " ").slice(0, 300)}`,
+    )
+    .join("\n")}\n`;
 }
 
 export async function runClaudeCode(o: RunClaudeCodeOptions): Promise<StreamSummary> {
@@ -197,8 +216,7 @@ export async function runClaudeCode(o: RunClaudeCodeOptions): Promise<StreamSumm
   let stderr = "";
   child.stdout!.on("data", (d: Buffer) => {
     buf += d.toString();
-    let i: number;
-    while ((i = buf.indexOf("\n")) >= 0) {
+    for (let i = buf.indexOf("\n"); i >= 0; i = buf.indexOf("\n")) {
       reader.line(buf.slice(0, i));
       buf = buf.slice(i + 1);
     }
@@ -208,10 +226,13 @@ export async function runClaudeCode(o: RunClaudeCodeOptions): Promise<StreamSumm
   });
   child.stdin!.end(o.prompt(logsFile));
   let timedOut = false;
-  const timer = setTimeout(() => {
-    timedOut = true;
-    child.kill("SIGKILL");
-  }, o.timeoutMs ?? 20 * 60_000);
+  const timer = setTimeout(
+    () => {
+      timedOut = true;
+      child.kill("SIGKILL");
+    },
+    o.timeoutMs ?? 20 * 60_000,
+  );
   const code: number = await new Promise((resolve) => {
     child.on("error", (e) => {
       stderr += String(e);
@@ -223,15 +244,23 @@ export async function runClaudeCode(o: RunClaudeCodeOptions): Promise<StreamSumm
   if (buf.trim()) reader.line(buf);
   const s = reader.summary();
   if (timedOut) s.error = `Claude Code timed out${s.error ? `; ${s.error}` : ""}`;
-  else if (code !== 0 && !s.finding) s.error = `${s.error ?? "Claude Code failed"} (exit ${code})${stderr.trim() ? `: ${stderr.trim().slice(-500)}` : ""}`;
-  if (s.error && /bubblewrap|socat|sandbox/i.test(s.error)) s.error += ". Install bubblewrap and socat (the nightshift workflow does this for you).";
-  if (s.error && /credit balance/i.test(s.error)) s.error += ". The token is billed as API usage with no credits left. If you meant to use your Claude plan, run `claude setup-token` while logged in with your Pro or Max account (not an Anthropic Console account), or add credits to the API account.";
-  if (s.error && !s.finding && !hasCredential && /auth|log ?in|api key|credential|401/i.test(s.error)) s.error += ". Set CLAUDE_CODE_OAUTH_TOKEN (from `claude setup-token`) or ANTHROPIC_API_KEY.";
+  else if (code !== 0 && !s.finding)
+    s.error = `${s.error ?? "Claude Code failed"} (exit ${code})${stderr.trim() ? `: ${stderr.trim().slice(-500)}` : ""}`;
+  if (s.error && /bubblewrap|socat|sandbox/i.test(s.error))
+    s.error += ". Install bubblewrap and socat (the nightshift workflow does this for you).";
+  if (s.error && /credit balance/i.test(s.error))
+    s.error +=
+      ". The token is billed as API usage with no credits left. If you meant to use your Claude plan, run `claude setup-token` while logged in with your Pro or Max account (not an Anthropic Console account), or add credits to the API account.";
+  if (s.error && !s.finding && !hasCredential && /auth|log ?in|api key|credential|401/i.test(s.error))
+    s.error += ". Set CLAUDE_CODE_OAUTH_TOKEN (from `claude setup-token`) or ANTHROPIC_API_KEY.";
   if (s.error) log(`claude-code: ${s.error}`);
   return s;
 }
 
 /** Same instructions as the default engine, minus the "finish" tool. */
 export function adaptSystem(system: string): string {
-  return system.replace('When you are done call "finish" exactly once.', "When you are done, report your conclusion as the structured output.");
+  return system.replace(
+    'When you are done call "finish" exactly once.',
+    "When you are done, report your conclusion as the structured output.",
+  );
 }

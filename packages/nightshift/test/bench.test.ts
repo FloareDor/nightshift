@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cost, keywordsMatch, offsetMs, report, type BenchResult } from "../src/bench.js";
+import { type BenchResult, cost, keywordsMatch, offsetMs, report } from "../src/bench.js";
 
 describe("bench scoring", () => {
   it("parses offsets", () => {
@@ -10,7 +10,9 @@ describe("bench scoring", () => {
   });
 
   it("checks root-cause keywords: every group needs one hit", () => {
-    expect(keywordsMatch("SAVE10 has type 'percentage' but code expects 'percent'", [["percentage"], ["percent"]])).toBe(true);
+    expect(
+      keywordsMatch("SAVE10 has type 'percentage' but code expects 'percent'", [["percentage"], ["percent"]]),
+    ).toBe(true);
     expect(keywordsMatch("the coupon is broken", [["percentage"], ["percent"]])).toBe(false);
     expect(keywordsMatch("anything", undefined)).toBe(true);
   });
@@ -22,12 +24,64 @@ describe("bench scoring", () => {
   });
 
   it("reports wrong PRs separately from right calls", () => {
-    const base = { category: "code", model: "m", expected: "code", verdictOk: true, culpritOk: true, rootCauseOk: true, testsPass: true, inputTokens: 0, outputTokens: 0, costUsd: 0.01, durationMs: 1000 } as const;
+    const base = {
+      category: "code",
+      model: "m",
+      expected: "code",
+      verdictOk: true,
+      culpritOk: true,
+      rootCauseOk: true,
+      testsPass: true,
+      inputTokens: 0,
+      outputTokens: 0,
+      costUsd: 0.01,
+      durationMs: 1000,
+    } as const;
     const rs: BenchResult[] = [
-      { ...base, id: "a", setup: "full", verdict: "fix", prOpened: true, hiddenPass: true, correctPR: true, wrongPR: false, correct: true },
-      { ...base, id: "a", setup: "nogate", verdict: "fix", prOpened: true, hiddenPass: false, correctPR: false, wrongPR: true, correct: false },
-      { ...base, id: "b", setup: "full", verdict: "diagnosis", prOpened: false, hiddenPass: false, correctPR: false, wrongPR: false, correct: false },
-      { ...base, id: "b", setup: "nogate", verdict: "fix", prOpened: true, hiddenPass: true, correctPR: true, wrongPR: false, correct: true },
+      {
+        ...base,
+        id: "a",
+        setup: "full",
+        verdict: "fix",
+        prOpened: true,
+        hiddenPass: true,
+        correctPR: true,
+        wrongPR: false,
+        correct: true,
+      },
+      {
+        ...base,
+        id: "a",
+        setup: "nogate",
+        verdict: "fix",
+        prOpened: true,
+        hiddenPass: false,
+        correctPR: false,
+        wrongPR: true,
+        correct: false,
+      },
+      {
+        ...base,
+        id: "b",
+        setup: "full",
+        verdict: "diagnosis",
+        prOpened: false,
+        hiddenPass: false,
+        correctPR: false,
+        wrongPR: false,
+        correct: false,
+      },
+      {
+        ...base,
+        id: "b",
+        setup: "nogate",
+        verdict: "fix",
+        prOpened: true,
+        hiddenPass: true,
+        correctPR: true,
+        wrongPR: false,
+        correct: true,
+      },
     ];
     const md = report(rs);
     expect(md).toContain("| Wrong PRs opened (all incidents) | 1 | 0 |");

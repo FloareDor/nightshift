@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { fingerprint, normalizeMessage, parseFrames } from "../src/fingerprint.js";
-import { redact, redactPath } from "../src/redact.js";
 import { nightshift } from "../src/next.js";
+import { redact, redactPath } from "../src/redact.js";
 import type { ErrorEvent } from "../src/types.js";
 
 const stackA = `TypeError: Cannot read properties of undefined (reading 'toFixed')
@@ -31,13 +31,17 @@ describe("fingerprint", () => {
   });
 
   it("normalizes messages", () => {
-    expect(normalizeMessage(`User 42 not found at "https://x.com/a?b=1" id 3f9a2c1bdeadbeef`)).toBe("User <n> not found at <str> id <hex>");
+    expect(normalizeMessage(`User 42 not found at "https://x.com/a?b=1" id 3f9a2c1bdeadbeef`)).toBe(
+      "User <n> not found at <str> id <hex>",
+    );
   });
 });
 
 describe("redact", () => {
   it("removes secrets and personal data", () => {
-    const s = redact("failed for ravi@example.com with sk_live_abcdefgh12345678 card 4242 4242 4242 4242 Bearer abc.def.ghi123");
+    const s = redact(
+      "failed for ravi@example.com with sk_live_abcdefgh12345678 card 4242 4242 4242 4242 Bearer abc.def.ghi123",
+    );
     expect(s).not.toContain("ravi@example.com");
     expect(s).not.toContain("sk_live_");
     expect(s).not.toContain("4242 4242");
@@ -83,7 +87,14 @@ describe("onRequestError hook", () => {
   });
 
   it("never throws even if sending fails", async () => {
-    const hook = nightshift({ repo: "o/r", token: "t", send: async () => { throw new Error("network down"); } });
+    vi.spyOn(console, "warn").mockImplementationOnce(() => {});
+    const hook = nightshift({
+      repo: "o/r",
+      token: "t",
+      send: async () => {
+        throw new Error("network down");
+      },
+    });
     await expect(hook(new Error("boom"), req, ctx)).resolves.toBeUndefined();
   });
 
@@ -98,7 +109,13 @@ describe("onRequestError hook", () => {
       expect(warn).toHaveBeenCalledTimes(1);
       expect(String(warn.mock.calls[0][0])).toContain("NIGHTSHIFT_GITHUB_TOKEN is not set");
 
-      const refused = nightshift({ repo: "o/r", token: "t", send: async () => { throw new Error("GitHub answered 401 for o/r."); } });
+      const refused = nightshift({
+        repo: "o/r",
+        token: "t",
+        send: async () => {
+          throw new Error("GitHub answered 401 for o/r.");
+        },
+      });
       await refused(new Error("c"), req, ctx);
       await refused(new Error("d"), req, ctx);
       expect(warn).toHaveBeenCalledTimes(2);

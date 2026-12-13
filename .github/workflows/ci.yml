@@ -20,8 +20,12 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm exec biome ci .
+      - run: pnpm typecheck
       - run: pnpm build
       - run: pnpm test
+      - name: Package exports and files
+        run: pnpm -C packages/nightshift exec npx --yes publint@0.3
       - name: Example shop tests
         run: pnpm -C examples/shop test
       - name: Lint the workflow template

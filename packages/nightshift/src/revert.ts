@@ -22,21 +22,31 @@ export interface RevertInfo {
 
 const SHA = /^[0-9a-f]{7,40}$/;
 
-export async function checkRevert(cwd: string, culprit: string | undefined, liveSha?: string, previousLiveSha?: string): Promise<RevertInfo | undefined> {
+export async function checkRevert(
+  cwd: string,
+  culprit: string | undefined,
+  liveSha?: string,
+  previousLiveSha?: string,
+): Promise<RevertInfo | undefined> {
   if (!culprit || !SHA.test(culprit)) return undefined;
   const full = (await exec(`git rev-parse --verify -q ${culprit}^{commit}`, { cwd })).out.trim();
   if (!/^[0-9a-f]{40}$/.test(full)) return undefined;
-  const isAncestor = async (a: string, b: string) => (await exec(`git merge-base --is-ancestor ${a} ${b}`, { cwd })).code === 0;
+  const isAncestor = async (a: string, b: string) =>
+    (await exec(`git merge-base --is-ancestor ${a} ${b}`, { cwd })).code === 0;
   const live = liveSha && SHA.test(liveSha) ? liveSha : "HEAD";
   const inLiveDeploy = await isAncestor(full, live);
-  const introducedByLiveDeploy = inLiveDeploy && !!previousLiveSha && SHA.test(previousLiveSha) && !(await isAncestor(full, previousLiveSha));
+  const introducedByLiveDeploy =
+    inLiveDeploy && !!previousLiveSha && SHA.test(previousLiveSha) && !(await isAncestor(full, previousLiveSha));
 
   const dir = mkdtempSync(join(tmpdir(), "nightshift-revert-"));
   let clean = false;
   try {
     const add = await exec(`git worktree add -q --detach ${dir} HEAD`, { cwd });
     if (add.code === 0) {
-      const r = await exec(`git -c user.name=nightshift -c user.email=nightshift@localhost revert --no-edit --no-commit ${full}`, { cwd: dir });
+      const r = await exec(
+        `git -c user.name=nightshift -c user.email=nightshift@localhost revert --no-edit --no-commit ${full}`,
+        { cwd: dir },
+      );
       clean = r.code === 0;
     }
   } finally {

@@ -8,11 +8,11 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync 
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { analyze } from "../src/agent/investigate.js";
 import { CC_DENY, claudeArgs, claudeEnv, findingSchema, StreamReader } from "../src/agent/claude-code.js";
-import { defaultSpec, missingKey, resolveEngine, resolveModel } from "../src/model.js";
-import { providerForKey } from "../src/init.js";
+import { analyze } from "../src/agent/investigate.js";
 import { parseEvent } from "../src/event.js";
+import { providerForKey } from "../src/init.js";
+import { defaultSpec, missingKey, resolveEngine, resolveModel } from "../src/model.js";
 
 const BUGGY = `export function discounted(total, coupon) {
   if (!coupon) return total;
@@ -20,7 +20,7 @@ const BUGGY = `export function discounted(total, coupon) {
   return total;
 }
 `;
-const FIXED = BUGGY.replace("if (coupon.kind === \"percent\") total *", "if (coupon.kind === \"percent\") return total *");
+const FIXED = BUGGY.replace('if (coupon.kind === "percent") total *', 'if (coupon.kind === "percent") return total *');
 const REGRESSION = `import { test } from "node:test";
 import assert from "node:assert";
 import { discounted } from "../src/price.mjs";
@@ -123,7 +123,10 @@ afterEach(() => {
 describe("claude-code engine", () => {
   it("runs the CLI, parses its conclusion, and the gate accepts a real fix", async () => {
     const cwd = makeRepo();
-    scenario({ write: { [join(cwd, "src/price.mjs")]: FIXED, [join(cwd, "test/percent.test.mjs")]: REGRESSION }, finding: FINDING_FIX });
+    scenario({
+      write: { [join(cwd, "src/price.mjs")]: FIXED, [join(cwd, "test/percent.test.mjs")]: REGRESSION },
+      finding: FINDING_FIX,
+    });
     const a = await analyze({ event, cwd, model: { engine: "claude-code" }, sourceMaps: false, log: () => {} });
     expect(a.finding.verdict).toBe("fix");
     expect(a.gate?.ok).toBe(true);
@@ -171,7 +174,9 @@ describe("claude-code engine", () => {
 
   it("gives the CLI only the repo tools, no web, no prompts, and no push", () => {
     const args = claudeArgs({ system: "s", schema: "{}" });
-    expect(args).toEqual(expect.arrayContaining(["-p", "--strict-mcp-config", "--permission-prompts", "none", "Bash(git push *)"]));
+    expect(args).toEqual(
+      expect.arrayContaining(["-p", "--strict-mcp-config", "--permission-prompts", "none", "Bash(git push *)"]),
+    );
     expect(args[args.indexOf("--tools") + 1]).toBe("Bash,Read,Edit,Write,Glob,Grep");
     expect(args.join(" ")).not.toMatch(/WebFetch|WebSearch|dangerously|bypassPermissions/);
     expect(CC_DENY).toContain("Bash(git remote *)");
@@ -214,8 +219,8 @@ describe("picking the engine", () => {
   });
 
   it("init recognizes a setup-token token", () => {
-    expect(providerForKey("sk-ant-oat01-" + "x".repeat(20))).toBe("claude-code");
-    expect(providerForKey("sk-ant-api03-" + "x".repeat(20))).toBe("anthropic");
+    expect(providerForKey(`sk-ant-oat01-${"x".repeat(20)}`)).toBe("claude-code");
+    expect(providerForKey(`sk-ant-api03-${"x".repeat(20)}`)).toBe("anthropic");
   });
 });
 
@@ -223,7 +228,9 @@ describe("missing model key", () => {
   it("names the secret to add, or the Claude plan option", () => {
     expect(missingKey({})).toMatch(/No model key is set.*CLAUDE_CODE_OAUTH_TOKEN/);
     expect(missingKey({ NIGHTSHIFT_MODEL: "openai:gpt-5.1" })).toMatch(/OPENAI_API_KEY/);
-    expect(missingKey({ NIGHTSHIFT_MODEL: "openai:gpt-5.1", ANTHROPIC_API_KEY: "k" })).toMatch(/"openai:gpt-5.1" but OPENAI_API_KEY is not set/);
+    expect(missingKey({ NIGHTSHIFT_MODEL: "openai:gpt-5.1", ANTHROPIC_API_KEY: "k" })).toMatch(
+      /"openai:gpt-5.1" but OPENAI_API_KEY is not set/,
+    );
     expect(missingKey({ ANTHROPIC_API_KEY: "k" })).toBeUndefined();
     expect(missingKey({ CLAUDE_CODE_OAUTH_TOKEN: "t" })).toBeUndefined();
     expect(missingKey({ AI_GATEWAY_API_KEY: "k" })).toBeUndefined();

@@ -7,7 +7,7 @@
  * filename comes out, its .map tells us the real file and line. No dependencies: a small VLQ
  * decoder that handles the index maps (`sections`) Turbopack writes.
  */
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 
 interface RawMap {
@@ -32,14 +32,18 @@ const B64_INDEX = new Map([...B64].map((c, i) => [c, i]));
 /** Decodes a `mappings` string into lines of [genCol, srcIdx, srcLine, srcCol, nameIdx?] segments. */
 export function decodeMappings(mappings: string): number[][][] {
   const lines: number[][][] = [];
-  let src = 0, srcLine = 0, srcCol = 0, name = 0;
+  let src = 0,
+    srcLine = 0,
+    srcCol = 0,
+    name = 0;
   for (const lineStr of mappings.split(";")) {
     const segs: number[][] = [];
     let genCol = 0;
     for (const segStr of lineStr.split(",")) {
       if (!segStr) continue;
       const vals: number[] = [];
-      let shift = 0, value = 0;
+      let shift = 0,
+        value = 0;
       for (const ch of segStr) {
         const d = B64_INDEX.get(ch);
         if (d === undefined) throw new Error(`bad mapping char ${ch}`);
@@ -156,15 +160,19 @@ export function describeMapped(frames: MappedFrame[], repoRoot: string): string 
   const mapped = frames.filter((f) => f.original && !f.original.file.includes("node_modules"));
   if (!mapped.length) return "";
   const lines = frames.map((f) =>
-    f.original ? `${f.generated}  ->  ${f.original.file}:${f.original.line}:${f.original.column + 1}${f.original.name ? ` (${f.original.name})` : ""}` : `${f.generated}  ->  (no map)`,
+    f.original
+      ? `${f.generated}  ->  ${f.original.file}:${f.original.line}:${f.original.column + 1}${f.original.name ? ` (${f.original.name})` : ""}`
+      : `${f.generated}  ->  (no map)`,
   );
   const top = mapped[0].original!;
   const abs = join(repoRoot, top.file);
   if (existsSync(abs)) {
     const src = readFileSync(abs, "utf8").split("\n");
-    const from = Math.max(1, top.line - 3), to = Math.min(src.length, top.line + 3);
+    const from = Math.max(1, top.line - 3),
+      to = Math.min(src.length, top.line + 3);
     lines.push("", `${top.file}:`);
-    for (let i = from; i <= to; i++) lines.push(`${i === top.line ? ">" : " "} ${String(i).padStart(4)} | ${src[i - 1]}`);
+    for (let i = from; i <= to; i++)
+      lines.push(`${i === top.line ? ">" : " "} ${String(i).padStart(4)} | ${src[i - 1]}`);
   }
   return lines.join("\n");
 }

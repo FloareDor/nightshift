@@ -1,14 +1,38 @@
-import { describe, expect, it } from "vitest";
 import { execSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { allowEsbuild, init, looksLikeSecret, nextMajor, pickApp, providerForKey, vitestConfig, writeInstrumentation, type InitIO } from "../src/init.js";
+import { describe, expect, it } from "vitest";
+import {
+  allowEsbuild,
+  type InitIO,
+  init,
+  looksLikeSecret,
+  nextMajor,
+  pickApp,
+  providerForKey,
+  vitestConfig,
+  writeInstrumentation,
+} from "../src/init.js";
 
 function nextApp(opts: { src?: boolean; test?: boolean } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "ns-init-"));
-  writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "web", scripts: { build: "next build", ...(opts.test ? { test: "vitest run" } : {}) }, dependencies: { next: "16.1.0" } }, null, 2));
-  writeFileSync(join(dir, "tsconfig.json"), JSON.stringify({ compilerOptions: { paths: { "@/*": [opts.src ? "./src/*" : "./*"] } } }));
+  writeFileSync(
+    join(dir, "package.json"),
+    JSON.stringify(
+      {
+        name: "web",
+        scripts: { build: "next build", ...(opts.test ? { test: "vitest run" } : {}) },
+        dependencies: { next: "16.1.0" },
+      },
+      null,
+      2,
+    ),
+  );
+  writeFileSync(
+    join(dir, "tsconfig.json"),
+    JSON.stringify({ compilerOptions: { paths: { "@/*": [opts.src ? "./src/*" : "./*"] } } }),
+  );
   mkdirSync(join(dir, opts.src ? "src/app" : "app"), { recursive: true });
   writeFileSync(join(dir, "package-lock.json"), "{}");
   execSync("git init -q -b main && git remote add origin https://github.com/acme/web.git", { cwd: dir });
@@ -24,7 +48,8 @@ function fakeIO(answers: string[], ghWorks = true) {
     ask: async () => answers.shift() ?? "",
     run: async (cmd, args, opts) => {
       calls.push(`${cmd} ${args.join(" ")}${opts?.input !== undefined ? ` <stdin:${opts.input.length}>` : ""}`);
-      if (cmd === "git") return { code: 0, out: execSync(`git ${args.map((a) => `'${a}'`).join(" ")}`, { cwd: opts?.cwd }).toString() };
+      if (cmd === "git")
+        return { code: 0, out: execSync(`git ${args.map((a) => `'${a}'`).join(" ")}`, { cwd: opts?.cwd }).toString() };
       if (cmd === "gh") return { code: ghWorks ? 0 : 1, out: "" };
       if (cmd === "vercel") return { code: 127, out: "not found" };
       return { code: 0, out: "" }; // package installs
@@ -39,21 +64,33 @@ describe("init", () => {
     const { io, calls } = fakeIO(["y", "sk-ant-0123456789abcdefghijklmnop", "", ""]);
     const r = await init({ cwd: dir, io, template: "name: nightshift\n" });
     expect(r.repo).toBe("acme/web");
-    expect(readFileSync(join(dir, "instrumentation.ts"), "utf8")).toContain('export const onRequestError = nightshift();');
+    expect(readFileSync(join(dir, "instrumentation.ts"), "utf8")).toContain(
+      "export const onRequestError = nightshift();",
+    );
     expect(readFileSync(join(dir, ".github/workflows/nightshift.yml"), "utf8")).toBe("name: nightshift\n");
-    expect(JSON.parse(readFileSync(join(dir, "package.json"), "utf8")).scripts.test).toBe("vitest run --passWithNoTests");
+    expect(JSON.parse(readFileSync(join(dir, "package.json"), "utf8")).scripts.test).toBe(
+      "vitest run --passWithNoTests",
+    );
     expect(existsSync(join(dir, "vitest.config.mts"))).toBe(true);
     expect(calls).toContain("npm install nightshift-oncall@0");
     expect(calls).toContain("npm install -D vitest@3");
     expect(calls).toContain("gh secret set ANTHROPIC_API_KEY --repo acme/web <stdin:33>");
     expect(calls).toContain("gh variable set NIGHTSHIFT_MODEL --repo acme/web --body anthropic:claude-sonnet-5-5");
     expect(calls.join("\n")).not.toContain("sk-ant-0123");
-    expect(r.todo.some((t) => t.includes("personal-access-tokens/new?") && t.includes("contents=write") && t.includes("target_name=acme"))).toBe(true);
+    expect(
+      r.todo.some(
+        (t) =>
+          t.includes("personal-access-tokens/new?") && t.includes("contents=write") && t.includes("target_name=acme"),
+      ),
+    ).toBe(true);
   });
 
   it("never puts a key into a variable, and rejects things that are not keys", async () => {
     const dir = nextApp({ test: true });
-    const { io, calls } = fakeIO(["sk-ant-0123456789abcdefghijklmnop", "sk-ant-pasted-into-the-model-prompt-0123456789"]);
+    const { io, calls } = fakeIO([
+      "sk-ant-0123456789abcdefghijklmnop",
+      "sk-ant-pasted-into-the-model-prompt-0123456789",
+    ]);
     await init({ cwd: dir, io, template: "x", skipInstall: true });
     expect(calls).toContain("gh variable set NIGHTSHIFT_MODEL --repo acme/web --body anthropic:claude-sonnet-5-5");
     expect(calls.join("\n")).not.toContain("pasted");
@@ -90,7 +127,10 @@ describe("init", () => {
     writeFileSync(join(root, "pnpm-lock.yaml"), "");
     for (const a of ["docs", "web"]) {
       mkdirSync(join(root, "apps", a, "app"), { recursive: true });
-      writeFileSync(join(root, "apps", a, "package.json"), JSON.stringify({ name: a, scripts: { test: "vitest run" }, dependencies: { next: "16.0.0" } }));
+      writeFileSync(
+        join(root, "apps", a, "package.json"),
+        JSON.stringify({ name: a, scripts: { test: "vitest run" }, dependencies: { next: "16.0.0" } }),
+      );
     }
     execSync("git init -q -b main && git remote add origin git@github.com:acme/mono.git", { cwd: root });
     expect(pickApp(root, ["apps/docs", "apps/web"])).toBe("apps/web");
@@ -109,7 +149,9 @@ describe("init helpers", () => {
     writeFileSync(join(dir, "instrumentation.ts"), "export function register() {}\n");
     expect(writeInstrumentation(dir, true).action).toBe("appended");
     const src = readFileSync(join(dir, "instrumentation.ts"), "utf8");
-    expect(src.startsWith('import { nightshift } from "nightshift-oncall/next";\nexport function register() {}')).toBe(true);
+    expect(src.startsWith('import { nightshift } from "nightshift-oncall/next";\nexport function register() {}')).toBe(
+      true,
+    );
     expect(writeInstrumentation(dir, true).action).toBe("present");
     writeFileSync(join(dir, "instrumentation.ts"), "export async function onRequestError() {}\n");
     expect(writeInstrumentation(dir, true).action).toBe("manual");
@@ -130,7 +172,10 @@ describe("init helpers", () => {
     expect(looksLikeSecret("anthropic:claude-sonnet-5-5")).toBe(false);
     expect(looksLikeSecret("sk-ant-abc")).toBe(true);
     const dir = mkdtempSync(join(tmpdir(), "ns-pnpm-"));
-    writeFileSync(join(dir, "pnpm-workspace.yaml"), "packages:\n  - apps/*\nallowBuilds:\n  esbuild: set this to true or false\n");
+    writeFileSync(
+      join(dir, "pnpm-workspace.yaml"),
+      "packages:\n  - apps/*\nallowBuilds:\n  esbuild: set this to true or false\n",
+    );
     expect(allowEsbuild(dir)).toBe(true);
     expect(readFileSync(join(dir, "pnpm-workspace.yaml"), "utf8")).toContain("  esbuild: true\n");
   });
