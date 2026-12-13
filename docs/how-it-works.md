@@ -22,9 +22,10 @@ A fix only becomes a PR if:
 1. it adds a test and changes source code
 2. it doesn't hide the error (empty `catch`, `@ts-ignore`, `eslint-disable`, ...)
 3. it doesn't touch CI or config files
-4. the new test fails without the fix
-5. the whole suite passes with the fix
-6. the agent's confidence is at least 0.6
+4. the new test checks a value (`toBe`, `toEqual`, `assert.equal`, ...), not just that the code runs or renders
+5. the new test fails without the fix
+6. the whole suite passes with the fix
+7. the agent's confidence is at least 0.6
 
 Otherwise nightshift posts a diagnosis on the issue: root cause, culprit commit, evidence and the unverified patch.
 
@@ -37,11 +38,24 @@ Before the agent starts, nightshift collects hints that the cause is outside the
 
 If one of these explains the error, the verdict is `not_code`. The Slack message names the service or setting, and no PR is opened.
 
+## Learning from earlier fixes
+
+nightshift keeps no database: GitHub issues and PRs are its memory. Before each investigation, the triage job reads its earlier incidents in the repo and gives the agent:
+
+- what happened to each fix: merged, merged after someone edited it, closed without merging, or still open
+- the files a merged fix changed
+- review and issue comments from the repo's owners, members and collaborators (comments from anyone else are ignored, since they go into the prompt)
+- whether the current error was fixed before, so the agent looks at why that fix didn't hold
+
+The most similar incidents come first: the same error, then the same error type on the same route.
+
+So a review comment like "validate coupons when they're loaded, not at checkout" shapes the next fix. For rules that should always apply, write a playbook (below).
+
 ## Other details
 
 - **Source maps.** Production traces point into minified chunks. The investigate job rebuilds the live commit with source maps and maps the frames back to your files. `NIGHTSHIFT_SOURCEMAPS=0` turns this off.
 - **Revert first.** If the culprit commit shipped in the live deploy and `git revert` applies cleanly, the Slack message suggests reverting it first.
-- **Playbooks.** Markdown files in `.nightshift/playbooks/` are added to the agent's prompt, e.g. "never edit `db/migrations`".
+- **Playbooks.** Markdown files in `.nightshift/playbooks/` are added to the agent's prompt, e.g. "never edit `db/migrations`". So are `AGENTS.md`, `CLAUDE.md` and `.cursorrules` if the repo has them.
 
 ## Use your Claude plan
 

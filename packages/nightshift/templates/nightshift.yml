@@ -3,7 +3,7 @@
 #
 # Three jobs on purpose. The agent reads attacker-influenced text (error messages) and
 # runs code, so it gets a machine with no write token at all:
-#   triage      issues: write    dedupe / regression check. Runs no repo code.
+#   triage      issues: write    dedupe / regression check, earlier fixes. Runs no repo code.
 #   investigate contents: read   the agent + fix gate. Only the model key (or Claude plan token).
 #   publish     contents: write  applies the patch, pushes, opens the PR. Runs no repo code.
 name: nightshift
@@ -30,6 +30,8 @@ jobs:
     permissions:
       issues: write
       deployments: read
+      # reads earlier nightshift PRs and reviews, so the agent learns what the team merged or rejected
+      pull-requests: read
     outputs:
       skip: ${{ steps.triage.outputs.skip }}
       issue: ${{ steps.triage.outputs.issue }}

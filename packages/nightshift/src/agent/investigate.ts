@@ -15,6 +15,7 @@ import type { VercelContext } from "../vercel.js";
 import { checkRevert, shouldSuggestRevert, type RevertInfo } from "../revert.js";
 import { makeTools, type ToolState } from "./tools.js";
 import { adaptSystem, isClaudeCode, runClaudeCode, type ClaudeCodeEngine } from "./claude-code.js";
+import { fetchHistory, historyText, type History } from "../history.js";
 
 export interface TriageResult {
   /** Set when an open issue already covers this error group. */
@@ -51,6 +52,8 @@ export interface AnalyzeOptions {
   maxTokens?: number;
   /** Rebuild the live commit to map minified frames. Default on (env NIGHTSHIFT_SOURCEMAPS=0 turns it off). */
   sourceMaps?: boolean;
+  /** Earlier nightshift incidents in this repo, collected by the triage job. */
+  history?: History;
   /** Env var changes, deploys and runtime logs collected from Vercel by the triage job. */
   vercel?: VercelContext;
   /** Benchmark only: false skips the fix gate (any claimed fix is accepted). */
@@ -94,13 +97,15 @@ export async function analyze(o: AnalyzeOptions): Promise<Analysis> {
 
   // Prep work: timeline, live diff, where the frames live.
   const ctx = await buildContext(event, cwd, o.deployments ?? [], { sourceMaps: o.sourceMaps ?? process.env.NIGHTSHIFT_SOURCEMAPS !== "0", vercel: o.vercel });
+  ctx.history = historyText(o.history, { fingerprint: event.fingerprint, name: event.name, route: event.routePath ?? event.path });
+  if (ctx.history) log(`history: ${o.history!.incidents.length} earlier incidents`);
   for (const n of ctx.notes) log(n);
   const base = (await exec("git rev-parse HEAD", { cwd })).out.trim();
 
   // The agent, with a step and token budget.
   const started = Date.now();
-  const playbooks = loadPlaybooks(cwd);
   const engine = o.model;
+  const playbooks = loadPlaybooks(cwd, isClaudeCode(engine) ? ["CLAUDE.md"] : []);
   const run: AgentRun = isClaudeCode(engine)
     ? await runClaudeCode({
         cwd,
@@ -299,7 +304,8 @@ export async function investigate(o: InvestigateOptions): Promise<InvestigateRes
   }
 
   const deployments = o.deployments ?? (gh ? await gh.deployments() : []);
-  const analysis = await analyze({ ...o, deployments, log });
+  const history = o.history ?? (o.github ? await fetchHistory(o.github) : undefined);
+  const analysis = await analyze({ ...o, deployments, history, log });
 
   if (!gh || !o.repo) {
     log(reportMarkdown(o.event, analysis.finding, analysis.gate, undefined, t.regression, analysis));
@@ -347,14 +353,21 @@ async function applyPatch(cwd: string, patch: string): Promise<{ ok: boolean; co
   return { ok: r.code === 0, code: r.code, out: r.out };
 }
 
-function loadPlaybooks(cwd: string): string {
+/**
+ * .nightshift/playbooks/*.md, plus the rule files teams already keep for coding agents.
+ * Claude Code reads CLAUDE.md itself, so it is skipped for that engine.
+ */
+export function loadPlaybooks(cwd: string, skip: string[] = []): string {
   const dir = join(cwd, ".nightshift", "playbooks");
-  if (!existsSync(dir)) return "";
-  return readdirSync(dir)
-    .filter((f) => f.endsWith(".md"))
-    .map((f) => `## ${f}\n${readFileSync(join(dir, f), "utf8")}`)
-    .join("\n\n")
-    .slice(0, 8000);
+  const playbooks = existsSync(dir)
+    ? readdirSync(dir)
+        .filter((f) => f.endsWith(".md"))
+        .map((f) => `## ${f}\n${readFileSync(join(dir, f), "utf8")}`)
+    : [];
+  const rules = ["AGENTS.md", "CLAUDE.md", ".cursorrules"]
+    .filter((f) => !skip.includes(f) && existsSync(join(cwd, f)))
+    .map((f) => `## ${f}\n${readFileSync(join(cwd, f), "utf8").slice(0, 4000)}`);
+  return [...playbooks, ...rules].join("\n\n").slice(0, 12000);
 }
 
 function shq(s: string) {

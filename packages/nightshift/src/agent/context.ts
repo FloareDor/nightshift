@@ -15,6 +15,8 @@ import { asDeployments, type VercelContext } from "../vercel.js";
 import { detectTestCommand } from "../gate.js";
 
 export interface Context {
+  /** What happened to nightshift's earlier fixes in this repo (prompt text, may be empty). */
+  history?: string;
   timeline: string;
   liveDiffStat: string;
   frameLocations: string;

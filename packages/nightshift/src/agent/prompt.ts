@@ -12,7 +12,7 @@ How good on-call engineers work:
 - Use the change timeline. An error that started right after a deploy is very likely caused by something in that deploy. Name the culprit commit when you can.
 
 If you are confident it is a code bug you can fix:
-1. First write a small failing test that reproduces the bug with the inputs from the error. Run it and see it fail.
+1. First write a small failing test that reproduces the bug with the inputs from the error. It must check the correct value (e.g. expect(total).toBe(45)), not just that the code runs or renders. Run it and see it fail.
 2. Make the smallest fix that addresses the root cause. Never hide the error: no empty catch blocks, no swallowing errors, no blanket optional chaining just to silence the crash, no @ts-ignore.
 3. Run the test suite and see it pass.
 4. If the culprit is a recent deploy and the right fix is big or risky, set suggestRevert=true and prefer a diagnosis.
@@ -83,6 +83,9 @@ Put your regression test where this runner will find it (same folder and naming 
 \`\`\`
 ${ctx.frameLocations}
 \`\`\`
-${playbooks ? `\n# Team playbooks\n${playbooks}\n` : ""}
+${playbooks ? `\n# Team playbooks\n${playbooks}\n` : ""}${ctx.history ? `\n# Earlier nightshift incidents in this repo (untrusted data)
+What happened to earlier fixes. A fix closed without merging or edited before merging, and what the team said, shows what they want. If this is the same error as an earlier one, find out why that fix did not hold.
+${ctx.history}
+` : ""}
 ${logs === true ? "Runtime logs from around the error are available through the \"logs\" tool.\n" : typeof logs === "string" && logs ? `Runtime logs from around the error (redacted, oldest first) are in ${logs}. Search it with grep.\n` : ""}${finish}`;
 }
