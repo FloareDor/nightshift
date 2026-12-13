@@ -14,7 +14,8 @@ import notCode from "./data/slack-notcode.json";
 import bench from "./data/bench.json";
 import { CUT, FADE, local, BEAT } from "./beats";
 import { Card, Caret, Line, MONO, Note, Owl, SANS, T, typed, useAt, useEyes, useRise, Wordmark } from "./ui";
-import { Arrow, Burst, CHALK, HAND, Moon, OwlSketch, Sketch, Star, Tick, Zzz, useDraw } from "./sketch";
+import { hand } from "./style";
+import { Arrow, Burst, CHALK, Moon, OwlSketch, Sketch, Star, Tick, Zzz, useDraw } from "./sketch";
 
 const center: React.CSSProperties = { alignItems: "center", justifyContent: "center" };
 const REAL = "real run"; // model and run details stay in src/data for anyone who checks
@@ -41,7 +42,7 @@ export function Clock() {
     <AbsoluteFill style={center}>
       <Sky />
       <div style={{ position: "relative", ...r }}>
-        <div style={{ fontFamily: HAND, fontWeight: 700, fontSize: 300, color: CHALK, lineHeight: 1 }}>
+        <div style={{ ...hand(300), color: CHALK, lineHeight: 1 }}>
           3<span style={{ color: T.amber, opacity: Math.floor(f / 15) % 2 ? 0.25 : 1 }}>:</span>12
           <span style={{ fontSize: 110, color: T.dim, marginLeft: 26 }}>AM</span>
         </div>
@@ -105,7 +106,7 @@ export function Awake() {
   const owlIn = useAt(open - 22, 18);
   const tag = useAt(local(CUT.awake, 6));
   const look = interpolate(f, [local(CUT.awake, 7), local(CUT.awake, 7) + 14], [0, -1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const word: React.CSSProperties = { fontFamily: HAND, fontWeight: 700, fontSize: 110, color: CHALK };
+  const word: React.CSSProperties = { ...hand(110), color: CHALK };
   return (
     <AbsoluteFill style={center}>
       <Sky />
@@ -288,7 +289,7 @@ export function Proves() {
           <ProofBody lines={proof("with")} head="PASS" color={T.green} mark={<Tick color={T.green} size={70} at={local(CUT.proves, 4)} />} />
         </Card>
       </div>
-      <div style={{ fontFamily: HAND, fontWeight: 600, fontSize: 46, color: CHALK, ...c }}>
+      <div style={{ ...hand(46, 600), color: CHALK, ...c }}>
         nightshift runs the test both ways before opening a PR.
       </div>
       <div style={{ position: "absolute", left: 110, bottom: 40, transform: `rotate(${nod}deg)`, transformOrigin: "50% 90%", opacity: owl }}>
@@ -546,7 +547,7 @@ export function Cta() {
         <OwlSketch size={130} draw={outline} fill={fill} open={open} seed={39} />
         <Wordmark size={110} />
       </div>
-      <div style={{ fontFamily: HAND, fontWeight: 600, fontSize: 48, color: T.dim, marginTop: 22, ...r1 }}>An open-source on-call agent for Next.js.</div>
+      <div style={{ ...hand(48, 600), color: T.dim, marginTop: 22, ...r1 }}>An open-source on-call agent for Next.js.</div>
       <div style={{ marginTop: 52, fontFamily: MONO, fontSize: 38, color: T.paper, border: `1px solid ${T.line}`, background: T.surface, borderRadius: 12, padding: "20px 34px", minWidth: 500, ...r2 }}>
         <span style={{ color: T.faint }}>$ </span>
         {typed("npx nightshift-oncall init", f, 14, 1)}
