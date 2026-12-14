@@ -13,7 +13,7 @@ import bench from "./data/bench.json";
 import event from "./data/demo-event.json";
 import slack from "./data/slack.json";
 import notCode from "./data/slack-notcode.json";
-import { Arrow, Burst, CHALK, Moon, OwlSketch, Sketch, Star, Tick, useDraw, Zzz } from "./sketch";
+import { Arrow, Burst, CHALK, Marked, Moon, OwlSketch, Sketch, Star, useDraw, Zzz } from "./sketch";
 import { hand } from "./style";
 import { Card, Caret, Line, MONO, Note, Owl, SANS, T, typed, useAt, useEyes, useRise, Wordmark } from "./ui";
 
@@ -396,21 +396,11 @@ export function Proves() {
     <AbsoluteFill style={{ ...center, gap: 64 }}>
       <Line size={60}>It reproduces the bug in a failing test, then writes the fix.</Line>
       <div style={{ display: "flex", gap: 28 }}>
-        <Card label="without the fix" tone={T.red} style={{ width: 640, ...a }}>
-          <ProofBody
-            lines={proof("without")}
-            head="FAIL"
-            color={T.red}
-            mark={<Tick cross color={T.red} size={64} at={local(CUT.proves, 2)} />}
-          />
+        <Card label="without the fix" style={{ width: 640, ...a }}>
+          <ProofBody lines={proof("without")} color={T.red} at={local(CUT.proves, 2)} />
         </Card>
-        <Card label="with the fix" tone={T.green} style={{ width: 640, ...b }}>
-          <ProofBody
-            lines={proof("with")}
-            head="PASS"
-            color={T.green}
-            mark={<Tick color={T.green} size={70} at={local(CUT.proves, 4)} />}
-          />
+        <Card label="with the fix" style={{ width: 640, ...b }}>
+          <ProofBody lines={proof("with")} color={T.green} at={local(CUT.proves, 4)} />
         </Card>
       </div>
       <div style={{ ...hand(46, 600), color: CHALK, ...c }}>
@@ -433,39 +423,33 @@ export function Proves() {
   );
 }
 
-function ProofBody({
-  lines,
-  head,
-  color,
-  mark,
-}: {
-  lines: string[];
-  head: string;
-  color: string;
-  mark?: React.ReactNode;
-}) {
+/** The real test output. The summary line gets a chalk underline, like a hand mark on a printout. */
+function ProofBody({ lines, color, at }: { lines: string[]; color: string; at: number }) {
   return (
-    <div style={{ padding: "24px 30px" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 18, height: 72 }}>
-        <div style={{ fontFamily: SANS, fontWeight: 600, fontSize: 56, letterSpacing: -2, color }}>{head}</div>
-        {mark}
-      </div>
-      {lines.map((l, i) => (
-        <div
-          key={i}
-          style={{
-            fontFamily: MONO,
-            fontSize: 19,
-            color: T.dim,
-            marginTop: 8,
-            whiteSpace: "nowrap",
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-          }}
-        >
-          {l}
-        </div>
-      ))}
+    <div style={{ padding: "26px 30px 30px" }}>
+      {lines.map((l, i) => {
+        const summary = /^Tests\s/.test(l);
+        return (
+          <div
+            key={i}
+            style={{
+              fontFamily: MONO,
+              fontSize: 24,
+              color: summary ? color : T.dim,
+              marginTop: i ? 12 : 0,
+              whiteSpace: "nowrap",
+            }}
+          >
+            {summary ? (
+              <Marked at={at} color={color}>
+                {l}
+              </Marked>
+            ) : (
+              l
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -855,9 +839,7 @@ export function Cta() {
         <OwlSketch size={130} draw={outline} fill={fill} open={open} seed={39} />
         <Wordmark size={110} />
       </div>
-      <div style={{ ...hand(48, 600), color: T.dim, marginTop: 22, ...r1 }}>
-        An open-source on-call agent for Next.js.
-      </div>
+      <div style={{ ...hand(48, 600), color: T.dim, marginTop: 22, ...r1 }}>A small debugging agent for Next.js.</div>
       <div
         style={{
           marginTop: 52,

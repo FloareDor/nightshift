@@ -61,8 +61,10 @@ interface ApiFile {
 }
 
 const TRUSTED = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
-// nightshift's own comments, in case they were posted with a person's token (NIGHTSHIFT_PR_TOKEN)
-const OWN = /^(## (✅|🔎|⚙️|🤷)|Seen again at |Regression: this error came back)/u;
+// nightshift's own comments, in case they were posted with a person's token (NIGHTSHIFT_PR_TOKEN).
+// Older versions started the report heading with an emoji.
+const OWN =
+  /^(## (?:(?:✅|🔎|⚙️|🤷) )?(?:Fixed \(PR opened\)|Fix verified \(PR not opened\)|Root cause found \(no PR\)|Not a code bug|Not sure):|Seen again at |Regression: this error came back)/u;
 const FP = /<!-- nightshift:fp=([0-9a-f]{6,16}) -->/;
 
 function trusted(comments: ApiComment[] | undefined): string[] {

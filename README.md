@@ -4,7 +4,7 @@
 
 [![npm](https://img.shields.io/npm/v/nightshift-oncall)](https://www.npmjs.com/package/nightshift-oncall) [![ci](https://github.com/FloareDor/nightshift/actions/workflows/ci.yml/badge.svg)](https://github.com/FloareDor/nightshift/actions/workflows/ci.yml) [![license: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-An open-source on-call agent for Next.js. When your app throws in production, nightshift finds the commit that caused it and opens a PR with a failing test and a fix. If the cause isn't in the code, it says so and doesn't open a PR.
+A small, open-source debugging agent for Next.js. When your app throws in production, nightshift finds the commit that caused it and opens a PR with a failing test and a fix. If the cause isn't in the code, it says so and doesn't open a PR.
 
 It runs in your GitHub Actions with your Claude plan or your own API key.
 
@@ -33,6 +33,16 @@ It adds a hook and a workflow to your repo and walks you through the keys. To us
 To change how it works, edit markdown files in `.nightshift/`: rules for the agent, the PR text, and its lessons.
 
 It never merges. More detail: [how it works](https://github.com/FloareDor/nightshift/blob/main/docs/how-it-works.md), [configuration](https://github.com/FloareDor/nightshift/blob/main/docs/configuration.md).
+
+## Why not just use a general agent?
+
+Any coding agent can write the fix. nightshift is the setup around it, done for Next.js errors:
+
+- It catches the error in your app, strips secrets, and keeps one issue per error.
+- It opens a PR only if a new test fails without the fix and passes with it.
+- The job that runs the model can't push, and the job that pushes never runs the model.
+- It runs in GitHub Actions only when something breaks, so there's no server to keep running.
+- It's free. You pay only for the model: your API key, or your Claude plan.
 
 ## Status
 

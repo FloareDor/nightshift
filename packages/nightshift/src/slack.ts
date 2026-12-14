@@ -44,10 +44,10 @@ function oneLine(s: string, max = 280): string {
 }
 
 const HEAD: Record<Finding["verdict"], (title: string) => string> = {
-  fix: (t) => `🟢 *${t}*`,
-  diagnosis: (t) => `🔎 *${t}*`,
-  not_code: (t) => `⚙️ *Not a code bug: ${t}*`,
-  unsure: (t) => `🤷 *Not sure yet: ${t}*`,
+  fix: (t) => `*Fix ready: ${t}*`,
+  diagnosis: (t) => `*Root cause found: ${t}*`,
+  not_code: (t) => `*Not a code bug: ${t}*`,
+  unsure: (t) => `*Not sure yet: ${t}*`,
 };
 
 export function slackMessage(i: SlackInput): SlackMessage {
