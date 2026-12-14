@@ -5,7 +5,7 @@
       "type": "section",
       "text": {
         "type": "mrkdwn",
-        "text": "🟢 *Checkout crashes when applying SAVE10 coupon*"
+        "text": "*Fix ready: Checkout crashes when applying SAVE10 coupon*"
       }
     },
     {

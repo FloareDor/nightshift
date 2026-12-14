@@ -4,7 +4,7 @@
  */
 import type React from "react";
 import { AbsoluteFill } from "remotion";
-import { Arrow, CHALK, Mark, OwlSketch, Sketch, Tick } from "./sketch";
+import { Arrow, CHALK, Mark, Marked, OwlSketch, Sketch } from "./sketch";
 import { hand } from "./style";
 import { MONO, Stage, T, Wordmark } from "./ui";
 
@@ -78,15 +78,21 @@ export function Flow() {
           <Step
             n={3}
             title="writes a test for the bug"
-            detail="without the fix: FAIL"
-            mark={<Tick cross color={T.red} size={54} at={DONE} />}
+            detail={
+              <Marked at={DONE} color={T.red}>
+                without the fix: test fails
+              </Marked>
+            }
           />
           <Down seed={5} />
           <Step
             n={4}
             title="writes the fix"
-            detail="with the fix: PASS"
-            mark={<Tick color={T.green} size={58} at={DONE} />}
+            detail={
+              <Marked at={DONE} color={T.green}>
+                with the fix: test passes
+              </Marked>
+            }
           />
           <Down seed={6} />
           <Step n={5} title="opens a PR" detail="only if the test failed, then passed" color={T.green} />

@@ -49,7 +49,13 @@ export function Push({ children, from = 1, to = 1.025 }: { children: React.React
 
 export function Stage({ children }: { children: React.ReactNode }) {
   return (
-    <AbsoluteFill style={{ background: "#121216", color: T.paper, fontFamily: SANS }}>
+    <AbsoluteFill
+      style={{
+        background: "radial-gradient(ellipse at 50% 40%, #17213a 0%, #0d1322 70%)",
+        color: T.paper,
+        fontFamily: SANS,
+      }}
+    >
       <Paper />
       {children}
     </AbsoluteFill>

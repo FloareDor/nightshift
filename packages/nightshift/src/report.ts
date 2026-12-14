@@ -28,10 +28,10 @@ nightshift is looking into this. Close the issue once it's fixed. If the error c
 }
 
 const VERDICT_LABEL: Record<Finding["verdict"], string> = {
-  fix: "✅ Fixed (PR opened)",
-  diagnosis: "🔎 Root cause found (no PR)",
-  not_code: "⚙️ Not a code bug",
-  unsure: "🤷 Not sure",
+  fix: "Fixed (PR opened)",
+  diagnosis: "Root cause found (no PR)",
+  not_code: "Not a code bug",
+  unsure: "Not sure",
 };
 
 export function reportMarkdown(
@@ -42,7 +42,7 @@ export function reportMarkdown(
   regression: boolean,
   a?: Pick<Analysis, "revert" | "signals">,
 ) {
-  const label = f.verdict === "fix" && !prUrl ? "✅ Fix verified (PR not opened)" : VERDICT_LABEL[f.verdict];
+  const label = f.verdict === "fix" && !prUrl ? "Fix verified (PR not opened)" : VERDICT_LABEL[f.verdict];
   const parts = [
     `## ${label}: ${f.title}`,
     regression ? "_This is a regression: the same error was seen and closed before._\n" : "",

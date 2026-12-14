@@ -35,7 +35,7 @@ describe("slack message", () => {
       commitSubject: "marketing: add SAVE10",
     });
     const s = all(m);
-    expect(s).toContain("🟢 *Checkout crashes when applying SAVE10 coupon*");
+    expect(s).toContain("*Fix ready: Checkout crashes when applying SAVE10 coupon*");
     expect(s).toContain("`GET /checkout`");
     expect(s).toContain("<!date^1796958720^{time}|03:12 UTC>");
     expect(s).toContain(
@@ -71,7 +71,7 @@ describe("slack message", () => {
       issueUrl: "https://x/issues/3",
     });
     const s = all(m);
-    expect(s).toContain("⚙️ *Not a code bug: Stripe rejects the API key*");
+    expect(s).toContain("*Not a code bug: Stripe rejects the API key*");
     expect(s).toContain("No PR opened.");
     expect(s).not.toContain("Review fix PR");
     expect(s).toContain("Details");
