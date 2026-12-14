@@ -34,6 +34,15 @@ To change how it works, edit markdown files in `.nightshift/`: rules for the age
 
 It never merges. More detail: [how it works](https://github.com/FloareDor/nightshift/blob/main/docs/how-it-works.md), [configuration](https://github.com/FloareDor/nightshift/blob/main/docs/configuration.md).
 
+## Why not just use a general agent?
+
+Any coding agent can write the fix. nightshift is the setup around it, done for Next.js errors:
+
+- It catches the error in your app, strips secrets, and keeps one issue per error.
+- It opens a PR only if a new test fails without the fix and passes with it.
+- The job that runs the model can't push, and the job that pushes never runs the model.
+- It runs in GitHub Actions only when something breaks, so there's no machine to keep running.
+
 ## Status
 
 Early. Next.js only, server errors only. If it gets something wrong on your app, please open an issue.
