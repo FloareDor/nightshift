@@ -51,7 +51,7 @@ export function Stage({ children }: { children: React.ReactNode }) {
   return (
     <AbsoluteFill
       style={{
-        background: "radial-gradient(ellipse at 50% 40%, #17213a 0%, #0d1322 70%)",
+        background: "radial-gradient(ellipse at 50% 40%, #13161e 0%, #0b0d12 70%)",
         color: T.paper,
         fontFamily: SANS,
       }}
