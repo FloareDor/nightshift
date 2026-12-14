@@ -29,7 +29,7 @@ import { commitSubjectOf, publish } from "./publish.js";
 import { postSlack, slackMessage } from "./slack.js";
 import { fetchVercelContext, parseVercelContext, type VercelContext } from "./vercel.js";
 
-const HELP = `nightshift: on-call agent for Next.js
+const HELP = `nightshift: a small debugging agent for Next.js
 
 Usage:
   nightshift init [--yes] [--app DIR] [--force] [--skip-install]   set up this repo (Next.js app, workflow, secrets)

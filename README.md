@@ -4,7 +4,7 @@
 
 [![npm](https://img.shields.io/npm/v/nightshift-oncall)](https://www.npmjs.com/package/nightshift-oncall) [![ci](https://github.com/FloareDor/nightshift/actions/workflows/ci.yml/badge.svg)](https://github.com/FloareDor/nightshift/actions/workflows/ci.yml) [![license: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-An open-source on-call agent for Next.js. When your app throws in production, nightshift finds the commit that caused it and opens a PR with a failing test and a fix. If the cause isn't in the code, it says so and doesn't open a PR.
+A small, open-source debugging agent for Next.js. When your app throws in production, nightshift finds the commit that caused it and opens a PR with a failing test and a fix. If the cause isn't in the code, it says so and doesn't open a PR.
 
 It runs in your GitHub Actions with your Claude plan or your own API key.
 

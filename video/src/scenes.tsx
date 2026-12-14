@@ -856,7 +856,7 @@ export function Cta() {
         <Wordmark size={110} />
       </div>
       <div style={{ ...hand(48, 600), color: T.dim, marginTop: 22, ...r1 }}>
-        An open-source on-call agent for Next.js.
+        A small debugging agent for Next.js.
       </div>
       <div
         style={{
