@@ -41,7 +41,8 @@ Any coding agent can write the fix. nightshift is the setup around it, done for 
 - It catches the error in your app, strips secrets, and keeps one issue per error.
 - It opens a PR only if a new test fails without the fix and passes with it.
 - The job that runs the model can't push, and the job that pushes never runs the model.
-- It runs in GitHub Actions only when something breaks, so there's no machine to keep running.
+- It runs in GitHub Actions only when something breaks, so there's no server to keep running.
+- It's free. You pay only for the model: your API key, or your Claude plan.
 
 ## Status
 
