@@ -24,6 +24,23 @@ It adds a hook and a workflow to your repo and walks you through the keys. To us
 
 ## How it works
 
+```mermaid
+flowchart LR
+  err([Error in production]) --> hook[Next.js hook<br/>strips secrets]
+  hook -->|repository_dispatch| triage
+
+  subgraph actions [Your GitHub Actions]
+    triage[triage<br/>one issue per error] --> investigate[investigate<br/>agent writes test + fix<br/>read-only]
+    investigate --> gate{test fails without fix,<br/>passes with it?}
+    gate -->|yes| pr[publish<br/>opens a PR]
+    gate -->|no| issue[publish<br/>posts findings on the issue]
+    feedback([You reject, edit or comment]) --> learn[learn<br/>writes a lesson]
+    learn --> lessons[.nightshift/lessons.md<br/>via a PR you merge]
+  end
+
+  lessons -.->|next run| investigate
+```
+
 1. A Next.js hook catches server errors, strips secrets and sends them to your GitHub Actions.
 2. An agent reads the code and git history, writes a test that reproduces the bug, then a fix.
 3. nightshift runs the test without and with the fix. Only if it fails, then passes, does it open a PR.
